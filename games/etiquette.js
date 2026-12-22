@@ -7,6 +7,7 @@ const { gain, applyGains, awards, active, initScores } = require('./_utils');
 
 // [chose à estimer, prix, unité, emoji, petite précision affichée à la révélation]
 const ITEMS = [
+  ...require('./etiquette-prix'), // 400 prix : vie courante, records, prix de lancement, amendes…
   ['Un ticket de métro à l\'unité à Paris (2025)', 2.5, '€', '🚇', 'Tarif du ticket métro-train-RER depuis janvier 2025'],
   ['Un timbre « lettre verte » (2025)', 1.39, '€', '✉️', 'Tarif La Poste 2025'],
   ['Le pass Navigo mensuel (2025)', 88.8, '€', '🎫', 'Tarif 2025, toutes zones'],
@@ -115,7 +116,7 @@ module.exports = {
   name: 'L\'Étiquette',
   emoji: '🏷️',
   tagline: 'Combien ça coûte ? Le plus proche sans dépasser gagne !',
-  description: 'Devinez le prix de choses de la vie courante et de records d\'enchères. Le plus proche sans dépasser gagne.',
+  description: 'Plus de 400 prix à deviner : courses, sorties, amendes, premières consoles, records d\'enchères… Le plus proche sans dépasser gagne.',
   minPlayers: 2,
   maxPlayers: 16,
   duration: '8 min',
