@@ -10,6 +10,7 @@ window.TV_FIT = (() => {
   const app = document.getElementById('app');
   const canZoom = !!(window.CSS && CSS.supports && CSS.supports('zoom', '1'));
   const MIN = 0.3, PAD_X = 32, PAD_Y = 18;
+  const COL_MIN = 460;   // largeur minimale d'une colonne : en dessous, noms et échelles débordent des cartes
   let last = '';
   const wanted = () => document.body.classList.contains('tv') && innerWidth >= 900 && innerWidth > innerHeight;
 
@@ -23,6 +24,7 @@ window.TV_FIT = (() => {
     app.classList.toggle('fit-2', n === 2);
     app.classList.toggle('fit-3', n === 3);
     const w = Math.floor(Math.min(maxW, W / s));
+    if (n > 1 && w / n < COL_MIN) return Infinity;
     app.style.maxWidth = app.style.width = `${w}px`;
     app.classList.toggle('duo', w / n >= 760);   // cartes assez larges pour une liste sur deux colonnes
     // contenu passé dans une colonne de trop, hors de l'écran (+40 : ombres et étiquettes penchées)
@@ -48,6 +50,7 @@ window.TV_FIT = (() => {
       for (const n of lobby || canvas ? [1] : [1, 2, 3]) {
         const maxW = lobby ? Infinity : n === 1 ? 1280 : Infinity;
         let lo = MIN, hi = cap;
+        if (n > 1 && best.s >= cap * 0.7) break;   // une colonne de moins suffit, à une taille confortable
         // inutile de chercher plus loin si cette mise en page ne peut pas faire nettement mieux
         if (best.s && (best.s * 1.12 >= cap || height(n, best.s * 1.12, maxW, W) * best.s * 1.12 > H)) continue;
         if (height(n, hi, maxW, W) * hi <= H) lo = hi;

@@ -1367,3 +1367,6 @@ body.tvfit { overflow: hidden; padding: 18px 32px; height: 100vh; }
 /* album : les dessins côte à côte, dans l'ordre de lecture */
 #app.fit .dc-album { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; align-items: start; }
 #app.fit .dc-album > * { margin: 0; }
+/* rien ne pousse une carte plus large que sa colonne */
+#app.fit .nt-cell, #app.fit .im-grid > * { min-width: 0; }
+#app.fit .score .n { overflow-wrap: anywhere; }
