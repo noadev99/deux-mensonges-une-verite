@@ -1329,3 +1329,12 @@ button.pb-row { width: 100%; text-align: left; background: transparent; color: v
 .fu-pad .fu-ring { position: relative; width: 190px; height: 190px; margin: 6px auto 0; border-radius: 50%; background: radial-gradient(circle, #f6efe2 60%, #e8dcc6); border: var(--line); box-shadow: var(--pop-sm); touch-action: none; }
 .fu-pad .fu-dot { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--pc, var(--game)); border: 3px solid var(--ink); transition: transform .05s linear; }
 .fu-pad.out { opacity: .55; }
+
+/* ─── 🥸 Les Infiltrés ─── */
+.if-word { font-size: clamp(1.7rem, 8vw, 2.6rem); max-width: 100%; overflow-wrap: anywhere; }
+.if-left { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 12px; }
+.if-tour { font-weight: 700; margin-top: 8px; }
+.if-words { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.if-words b { font-family: var(--display); font-weight: 400; font-size: 1.6rem; overflow-wrap: anywhere; }
+/* compteur de votes lisible sur la télé (pastille claire dans un texte blanc) */
+.white .pill { color: var(--ink); }

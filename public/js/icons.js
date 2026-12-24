@@ -186,6 +186,15 @@ const ICONS = (() => {
       <path d="M48 10q5 2 4 8M52 6q8 4 6 14" stroke="#c86bff" stroke-width="2.5"/>
       <path d="M8 10q-4 3-2 8" stroke="#c86bff" stroke-width="2.5"/>`),
 
+    // 🥸 trois silhouettes, celle du milieu porte des lunettes et une moustache
+    infiltres: art(`
+      <circle cx="13" cy="26" r="8" fill="#fff"/><path d="M3 54c0-12 4-18 10-18s10 6 10 18z" fill="#fff"/>
+      <circle cx="51" cy="26" r="8" fill="#fff"/><path d="M41 54c0-12 4-18 10-18s10 6 10 18z" fill="#fff"/>
+      <path d="M16 58c0-15 6-23 16-23s16 8 16 23z" fill="#8f7bff"/>
+      <circle cx="32" cy="22" r="13" fill="#ffe0b8"/>
+      <circle cx="27" cy="20" r="4.5" fill="#fff"/><circle cx="37" cy="20" r="4.5" fill="#fff"/>
+      <path d="M24 29q4-4 8 0 4-4 8 0-4 4-8 1-4 3-8-1z" fill="${INK}"/>`),
+
     // 📊 un camembert de sondage avec une part qui se détache
     sondage: art(`
       <path d="M30 34V10a24 24 0 1 0 22 32z" fill="#4fc3f7"/>

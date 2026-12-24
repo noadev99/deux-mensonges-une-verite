@@ -6,7 +6,7 @@ const UI = (() => {
 
   // ─── familles de jeux (pour s'y retrouver dans la liste) ───
   const CATS = [
-    ['🤥 Bluff et déduction', ['deux-mensonges', 'intrus', 'image', 'dico', 'complot', 'alliances', 'butin']],
+    ['🤥 Bluff et déduction', ['deux-mensonges', 'intrus', 'infiltres', 'image', 'dico', 'complot', 'alliances', 'butin']],
     ['😂 Pour rigoler', ['chute', 'qui-de-nous', 'sondage', 'classement', 'dessin', 'note', 'patate', 'valise']],
     ['🧠 Quiz et devinettes', ['buzzer', 'mime', 'imitateur', 'fredonnette', 'trombi', 'petitbac', 'curseur', 'etiquette']],
     ['🤝 En équipe', ['demineur']],

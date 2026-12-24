@@ -9,7 +9,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 - **Mode salon** : ouvre `/?ecran=CODE` sur une télé ou un ordi : le jeu s'affiche en grand, les téléphones servent de manettes. Rien de secret ne s'affiche sur l'écran.
 - **Soirée enchaînée** : l'hôte choisit une durée (20 min à 2 h) ou les jeux à jouer, et 3 à 5 manches par jeu ; les jeux s'enchaînent tout seuls. Points du marathon : 10 pour le 1er de chaque jeu, 1 pour le dernier.
 - **Bouille personnalisée** : avant d'entrer, chacun choisit sa bouille (couleur, yeux, bouche, accessoire), modifiable dans le salon.
-- **Réponses à l'oral** (réglage de l'hôte) : Note secrète, 2 Mensonges, L'Intrus et Patate chaude se jouent à voix haute.
+- **Réponses à l'oral** (réglage de l'hôte) : Note secrète, 2 Mensonges, L'Intrus, Les Infiltrés et Patate chaude se jouent à voix haute.
 - Un salon (code à 4 lettres) pour toute la soirée : l'hôte choisit un jeu, on joue, on revient au salon, on enchaîne.
 - **Classement de la soirée** : à chaque partie, le 1er gagne autant de points qu'il y a de joueurs, le dernier 1 point.
 - Reconnexion automatique si on recharge la page ou perd le réseau.
@@ -21,6 +21,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 |---|---|
 | 🎭 2 Mensonges, 1 Vérité — devine qui a écrit, puis la vraie anecdote | 3–16 |
 | 🗳️ Qui de nous ? — « qui est le plus susceptible de… », vote secret | 3–16 |
+| 🥸 Les Infiltrés — tout le monde a le même mot, sauf 1 joueur sans mot et 1 à 3 infiltrés (4–5 joueurs : 1, 6–7 : 2, 8 : 3) qui ont un mot proche sans le savoir ; un indice chacun, vote, élimination, et on recommence | 4–8 |
 | 🕵️ L'Intrus — tout le monde connaît le mot sauf un (ou mode Notes : même note sur 10 sauf un) | 3–12 |
 | 📖 Le Dico des menteurs — fausses définitions de vrais mots rares | 3–12 |
 | ✍️ La Chute — phrases à trou, vote pour la réponse la plus drôle | 3–16 |

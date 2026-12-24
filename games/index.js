@@ -4,6 +4,7 @@ const list = [
   require('./deux-mensonges'),
   require('./qui-de-nous'),
   require('./intrus'),
+  require('./infiltres'),
   require('./dico'),
   require('./chute'),
   require('./patate'),
