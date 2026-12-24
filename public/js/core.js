@@ -238,9 +238,16 @@ const UI = (() => {
   });
   socket.on('watchFailed', () => {
     lastKey = 'tvmissing';
+    S = null;
+    // on quitte le mode télé : sinon la page ne se clique pas (tout s'y joue sur les téléphones)
+    document.body.classList.remove('tv');
+    window.TV_FIT?.(true);
     $app.innerHTML = `<div class="logo"><span>Soirée</span><br><span>Jeux</span></div>
-      <div class="card center"><h2>Salon ${esc(SCREEN)} introuvable</h2><p class="muted">Crée un salon sur ton téléphone, puis ouvre l'adresse affichée dans « Mode salon ».</p>
-      <a class="link" href="/">Retour à l'accueil</a></div>`;
+      <div class="card center"><h2>Salon ${esc(SCREEN)} introuvable</h2><p class="muted">Ce salon est fermé. Crée-en un nouveau sur ton téléphone, touche 📺 Télé, puis ouvre l'adresse affichée.</p>
+      <button class="full" data-home>Retour à l'accueil</button></div>`;
+    const b = $app.querySelector('[data-home]');
+    b.addEventListener('click', () => { location.href = '/'; });
+    b.focus(); // télécommande : la touche OK suffit
   });
   // Le salon n'existe plus (serveur redémarré, salon vide trop longtemps…)
   socket.on('rejoinFailed', ({ code } = {}) => {
