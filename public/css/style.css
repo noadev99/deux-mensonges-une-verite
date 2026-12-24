@@ -1338,3 +1338,32 @@ button.pb-row { width: 100%; text-align: left; background: transparent; color: v
 .if-words b { font-family: var(--display); font-weight: 400; font-size: 1.6rem; overflow-wrap: anywhere; }
 /* compteur de votes lisible sur la télé (pastille claire dans un texte blanc) */
 .white .pill { color: var(--ink); }
+
+/* ─── 📺 Télé : tout tient à l'écran (voir public/js/tv.js) ─── */
+body.tvfit { overflow: hidden; padding: 18px 32px; height: 100vh; }
+#app.fit { margin: 0 auto; }
+#app.fit.fit-2 { columns: 2; column-gap: 22px; }
+#app.fit.fit-3 { columns: 3; column-gap: 22px; }
+#app.fit > .topbar, #app.fit > .progress, #app.fit > .phase, #app.fit > h1, #app.fit > .rg-title, #app.fit > .if-left, #app.fit > p.tv-big { column-span: all; }
+#app.fit .card, #app.fit .board, #app.fit canvas, #app.fit img, #app.fit .score, #app.fit .player, #app.fit .anec { break-inside: avoid; }
+#app.fit > * { max-width: 100%; }
+#app.fit > :last-child { margin-bottom: 0; }
+#app.fit.slim .gains-card { display: none; }
+#app.fit.duo .many { columns: 2; column-gap: 30px; }
+#app.fit .many > h2, #app.fit .many > .cardhead, #app.fit .many > .if-tour { column-span: all; }
+/* les ombres des cartes ne doivent pas être coupées au bord d'une colonne */
+#app.fit.fit-2 > .card, #app.fit.fit-3 > .card { margin-right: 6px; }
+/* accueil du salon : 3 zones côte à côte au lieu d'une longue colonne */
+#app.fit .tv-lobby { grid-template-columns: 340px 1fr; gap: 28px; }
+#app.fit .tv-join { position: static; }
+#app.fit .tv-side { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0 22px; align-items: start; }
+#app.fit .tv-side .rules, #app.fit .tv-side .rules li { font-size: 1.3rem; }
+#app.fit .tv-games { grid-template-columns: repeat(3, 1fr); }
+#app.fit .va-list { columns: 4; }
+#app.fit .va-list li { break-inside: avoid; }
+#app.fit .tv-side .players.figs { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+#app.fit .tv-side .pfig .av.xl { width: 66px; height: 66px; }
+#app.fit.duo .bt-duos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+/* album : les dessins côte à côte, dans l'ordre de lecture */
+#app.fit .dc-album { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; align-items: start; }
+#app.fit .dc-album > * { margin: 0; }

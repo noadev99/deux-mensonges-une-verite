@@ -18,7 +18,7 @@
       <span class="tb-emo">${c.emoji}</span><b>${esc(c.name)}</b><small>${esc(c.series)}</small></${tag}>`;
   };
 
-  const logHtml = (g) => g.log.length ? g.log.slice().reverse().map((l) => l.kind === 'g'
+  const logHtml = (g) => g.log.length ? g.log.slice(UI.state?.spectator ? -12 : 0).reverse().map((l) => l.kind === 'g'
     ? `<div class="tb-log">${av(P(l.asker), 'sm')}<span class="tb-lt">${name(l.asker)} propose <b>« ${esc(l.guess)} »</b></span>${l.ok ? '✅' : '❌'}</div>`
     : `<div class="tb-log">${av(P(l.asker), 'sm')}<span class="tb-lt">${l.q ? `« ${esc(l.q)} »` : '🎤 question à l\'oral'}</span><b class="tb-a ${l.a}">${l.a === 'oui' ? 'Oui' : l.a === 'non' ? 'Non' : 'Bof'}</b></div>`).join('')
     : '<div class="muted center">Pas encore de question…</div>';
