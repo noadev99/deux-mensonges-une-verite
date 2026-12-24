@@ -34,6 +34,15 @@
   };
   const votesHtml = (votes, roles) => Object.entries(votes).filter(([v, t]) => P(v) && P(t)).map(([v, t]) => `<div class="score">${av(P(v), 'sm')}<span class="n">${name(v)} → ${name(t)}</span>${roles ? ROLE[roles[t]][0] : ''}</div>`).join('');
 
+  // second vote : on montre les voix du premier, pour voir qu'il y a bien égalité
+  const tieCard = (g) => {
+    if (!g.among) return '';
+    const n = {};
+    for (const t of Object.values(g.firstVotes || {})) n[t] = (n[t] || 0) + 1;
+    return `<div class="card keep"><h2>⚖️ Égalité au premier vote</h2>${Object.entries(n).filter(([id]) => P(id)).sort((a, b) => b[1] - a[1]).map(([id, v]) => `<div class="score ${g.among.includes(id) ? 'intr-now' : ''}">${av(P(id), 'sm')}<span class="n">${name(id)}</span><span class="p">${v} voix</span></div>`).join('')}
+      <p class="muted" style="margin-bottom:0">Second vote, seulement entre ${g.among.map(name).join(' et ')}.</p></div>`;
+  };
+
   const screens = {
     intro: (S, g) => `${UI.header(1, 1, 'Les Infiltrés', 'À qui se fier ? 🥸')}
       <div class="card">${GAME.rules()}</div>
@@ -54,7 +63,7 @@
     vote(S, g) {
       const list = (g.among || g.alive).filter((id) => id !== S.you);
       return `${UI.header(g.round, g.totalRounds, `${step(g)} · Vote`, g.among ? 'Égalité : on revote ! ⚖️' : 'Qui élimine-t-on ? 🗳️')}
-        ${myCard(g)}
+        ${tieCard(g)}${myCard(g)}
         ${g.amAlive ? `<div class="card keep"><p style="margin-top:0">Discutez, puis votez contre la personne qui a l'air de ne pas avoir <b>votre mot</b>.</p>${UI.playerGrid(list, g.myVote, 'vote')}<p class="center" data-live="count"></p></div>`
           : '<p class="center" data-live="count"></p>'}
         ${leftCard(g)}${cluesCard()}
@@ -74,7 +83,7 @@
       const o = g.lastOut, [e, r] = ROLE[o.role];
       return `${UI.header(g.round, g.totalRounds, step(g), `${name(o.pid)} est hors jeu`)}
         <div class="card center reveal keep">${av(P(o.pid), 'lg')}<h2>${e} ${o.role === 'ok' ? 'C\'était un fidèle… 😬' : r + ' démasqué ! 🎉'}</h2>
-          ${o.drawn ? '<p class="muted">Encore une égalité : le sort a tranché.</p>' : ''}
+          ${o.drawn ? '<p class="muted">Encore une égalité au second vote : le sort a tranché.</p>' : o.second ? '<p class="muted">Départagé au second vote.</p>' : ''}
           ${o.role === 'blank' && g.guess ? `<p class="muted">Sa proposition : « ${esc(g.guess)} » ❌</p>` : ''}</div>
         ${leftCard(g)}
         <div class="card"><h2>Les votes</h2>${votesHtml(o.votes)}</div>
@@ -110,7 +119,7 @@
     // l'écran partagé ne montre jamais de mot avant la fin de la manche
     tv: (S, g) => {
       if (g.phase === 'clues') return `${UI.header(g.round, g.totalRounds, step(g), `Au tour de ${name(g.speaker)} ${g.oral ? '🎤' : '✍️'}`)}${leftCard(g)}${cluesCard()}`;
-      if (g.phase === 'vote') return `${UI.header(g.round, g.totalRounds, `${step(g)} · Vote`, g.among ? `Égalité entre ${g.among.map(name).join(' et ')} : on revote ! ⚖️` : 'Discutez… puis votez ! 🗳️')}${leftCard(g)}<p class="center white tv-big" data-live="count"></p>${cluesCard()}`;
+      if (g.phase === 'vote') return `${UI.header(g.round, g.totalRounds, `${step(g)} · Vote`, g.among ? `Égalité entre ${g.among.map(name).join(' et ')} : on revote ! ⚖️` : 'Discutez… puis votez ! 🗳️')}${tieCard(g)}${leftCard(g)}<p class="center white tv-big" data-live="count"></p>${cluesCard()}`;
       return null;
     },
     key: (S, g) => [g.phase, g.round, g.tour, g.speaker, g.myVote, (g.among || []).join(',')].join('|'),

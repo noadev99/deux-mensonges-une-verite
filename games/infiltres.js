@@ -86,6 +86,8 @@ function newTour(ctx, g) {
   g.turn = 0;
   g.votes = {};
   g.among = null;         // égalité : on revote seulement entre les ex æquo
+  g.firstVotes = null;    // les voix du 1er vote, montrées pendant le second
+  g.early = false;        // l'hôte a demandé à compter alors qu'il manquait des votes
   g.lastOut = null;
   g.phase = 'clues';
   skipAbsent(ctx, g);
@@ -105,14 +107,14 @@ function tally(ctx, g) {
   const max = Math.max(...Object.values(counts));
   let top = Object.keys(counts).filter((id) => counts[id] === max);
   if (top.length > 1) {
-    if (!g.among) { g.among = top; g.votes = {}; return; }   // 1re égalité : second vote
+    if (!g.among) { g.among = top; g.firstVotes = g.votes; g.votes = {}; g.early = false; return; }   // vraie égalité : second vote
     top = [shuffle(top)[0]];                                  // encore égalité : le sort tranche
     g.drawn = true;
   } else g.drawn = false;
   const pid = top[0], role = g.roles[pid];
   if (role !== 'ok') for (const [v, t] of Object.entries(g.votes)) if (t === pid && g.roles[v] === 'ok') g.flair[v] = (g.flair[v] || 0) + 1;
   g.alive = g.alive.filter((id) => id !== pid);
-  g.lastOut = { pid, role, tour: g.tour, votes: { ...g.votes }, drawn: g.drawn };
+  g.lastOut = { pid, role, tour: g.tour, votes: { ...g.votes }, drawn: g.drawn, second: !!g.among };
   g.outs.push({ pid, role, tour: g.tour });
   if (role === 'blank' && ctx.player(pid)?.connected) g.phase = 'guess';
   else afterOut(ctx, g);
@@ -195,6 +197,16 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
     else if (g.phase === 'clues') { nextTurn(g); autoAdvance(ctx, g); }   // passer le tour de quelqu'un
     else if (g.phase === 'vote') {
       if (!Object.keys(g.votes).length) return { error: 'Personne n\'a encore voté' };
+      // une égalité provisoire n'est pas une vraie égalité : on attend les votes manquants
+      // (un 2e appui force quand même, si quelqu'un ne répond plus)
+      const c = {};
+      for (const t of Object.values(g.votes)) c[t] = (c[t] || 0) + 1;
+      const best = Math.max(...Object.values(c));
+      const missing = voters(ctx, g).filter((p) => !(p.id in g.votes)).length;
+      if (missing && !g.early && Object.values(c).filter((x) => x === best).length > 1) {
+        g.early = true;
+        return { error: `Pas encore départagé : il manque ${missing} vote${missing > 1 ? 's' : ''}. Appuie encore pour compter sans attendre.` };
+      }
       tally(ctx, g);
     } else if (g.phase === 'guess') afterOut(ctx, g);
     else if (g.phase === 'out') newTour(ctx, g);
@@ -224,7 +236,7 @@ function stateFor(ctx, g, pid) {
       // un infiltré voit son mot SANS savoir qu'il est infiltré : on n'envoie jamais son rôle
       myWord: role === 'ok' ? g.word : role === 'inf' ? g.near : null,
       isBlank: role === 'blank', amAlive: g.alive.includes(pid),
-      myVote: g.votes[pid] ?? null, among: g.among,
+      myVote: g.votes[pid] ?? null, among: g.among, firstVotes: g.among ? g.firstVotes : null,
       voted: Object.keys(g.votes).length, needed: voters(ctx, g).length, lastOut: g.lastOut,
     });
     if (g.phase === 'out' || g.phase === 'reveal') s.guess = g.guess;
