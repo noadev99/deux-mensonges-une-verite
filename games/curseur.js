@@ -6,8 +6,9 @@
 // Le donneur marque la moyenne des autres : il a intérêt à être clair !
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle, gain, applyGains, awards, active, initScores } = require('./_utils');
+const { ajoute, cle } = require('./contenu');
 
-const SCALES = [
+const SCALES = ajoute([
   ['Froid', 'Chaud'], ['Nul', 'Génial'], ['Facile', 'Difficile'], ['Ringard', 'Stylé'], ['Inutile', 'Indispensable'],
   ['Rassurant', 'Effrayant'], ['Pas cher', 'Hors de prix'], ['Très sain', 'Pas sain du tout'], ['Pour les enfants', 'Pour les adultes'],
   ['Calme', 'Bruyant'], ['Moche', 'Magnifique'], ['Lent', 'Rapide'], ['Petit', 'Énorme'], ['Ennuyeux', 'Passionnant'],
@@ -18,7 +19,7 @@ const SCALES = [
   ['Pas drôle', 'Hilarant'], ['Gênant', 'Classe'], ['Flippant', 'Mignon'], ['Pour un premier rendez-vous : à éviter', 'Pour un premier rendez-vous : parfait'],
   ['Mérite la prison', 'Mérite une médaille'], ['Film à voir seul', 'Film à voir à plusieurs'], ['Animal de compagnie nul', 'Animal de compagnie génial'],
   ['Mauvais à la télé', 'Bon à la télé'], ['Tout le monde aime', 'Tout le monde déteste'], ['Petit déjeuner', 'Dîner'],
-];
+], 'CURSEUR', (x) => cle(x.join(' ')));
 
 const CLUE_MS = 60000;
 const GUESS_MS = 40000;

@@ -11,8 +11,9 @@
 //   3. 🤸 on mime, sans un bruit
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle, gain, applyGains, awards, active, initScores, normalize } = require('./_utils');
+const { ajoute } = require('./contenu');
 
-const WORDS = [
+const WORDS = ajoute(ajoute([
   'pirate', 'vampire', 'astronaute', 'pompier', 'magicien', 'cow-boy', 'sirène', 'robot', 'momie', 'chevalier',
   'ninja', 'clown', 'Père Noël', 'fantôme', 'sorcière', 'dentiste', 'boulanger', 'facteur', 'chirurgien', 'arbitre',
   'jardinier', 'plombier', 'détective', 'pilote de course', 'professeur', 'coiffeur', 'serveur', 'policier', 'chef d\'orchestre', 'photographe',
@@ -30,11 +31,11 @@ const WORDS = [
   'zombie', 'super-héros', 'licorne', 'dragon', 'extraterrestre', 'fée', 'loup-garou', 'géant', 'lutin', 'yéti',
   'ronfler', 'bâiller', 'se brosser les dents', 'faire la vaisselle', 'jongler', 'tricoter', 'se maquiller', 'faire du vélo', 'pleurer', 'chatouiller',
   'cuisiner', 'nager', 'conduire', 'se raser', 'faire un câlin', 'applaudir', 's\'endormir', 'courir après le bus', 'faire ses lacets', 'promener son chien',
-];
+], 'MOTS'), 'ACTIONS');
 
 
 // personnalités et personnages connus (paquet « Célébrités »)
-const CELEBS = [
+const CELEBS = ajoute([
   'Zinedine Zidane', 'Kylian Mbappé', 'Lionel Messi', 'Cristiano Ronaldo', 'Michael Jordan', 'Usain Bolt', 'Teddy Riner', 'Serena Williams', 'Rafael Nadal', 'Muhammad Ali',
   'Léon Marchand', 'Antoine Griezmann', 'Tony Parker', 'Mike Tyson', 'Napoléon', 'Jeanne d\'Arc', 'Louis XIV', 'Cléopâtre', 'Jules César', 'Charles de Gaulle',
   'Marie Curie', 'Albert Einstein', 'Isaac Newton', 'Léonard de Vinci', 'Picasso', 'Van Gogh', 'Mozart', 'Beethoven', 'Molière', 'Victor Hugo',
@@ -47,7 +48,7 @@ const CELEBS = [
   'le capitaine Crochet', 'Pinocchio', 'Gollum', 'Gandalf', 'James Bond', 'Sherlock Holmes', 'Indiana Jones', 'Rocky', 'Terminator', 'Zorro',
   'Robin des bois', 'le Petit Prince', 'Dracula', 'Frankenstein', 'King Kong', 'Godzilla', 'E.T.', 'Jack Sparrow', 'Lara Croft', 'Hercule',
   'Goku', 'Naruto', 'Luffy', 'Garfield', 'Scooby-Doo', 'un Schtroumpf', 'Winnie l\'ourson', 'Le Roi Lion', 'Dora l\'exploratrice', 'Mr Bean',
-];
+], 'CELEBS');
 
 const MANCHES = [
   { id: 'parle', name: 'Parle librement', emoji: '🗣️', rule: 'Dis tout ce que tu veux… sauf le mot lui-même (ni un morceau, ni une traduction).' },

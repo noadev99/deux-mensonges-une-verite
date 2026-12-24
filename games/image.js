@@ -6,12 +6,13 @@
 // celui qui n'a rien. Démasqué, il peut encore gagner en devinant l'image.
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle, normalize, gain, applyGains, awards, active, initScores } = require('./_utils');
+const { ajoute } = require('./contenu');
 
 const MAX_ROUNDS = 6;
 const PTS = { FOUND: 100, TEAM_WIN: 50, ESCAPED: 200, STOLE: 150 };
 
 // [nom de la famille, [[image, nom] × 10]]
-const FAMILIES = [
+const FAMILIES = ajoute([
   ['Les fruits', [['🍎', 'Pomme'], ['🍌', 'Banane'], ['🍇', 'Raisin'], ['🍓', 'Fraise'], ['🍉', 'Pastèque'], ['🍍', 'Ananas'], ['🥝', 'Kiwi'], ['🍒', 'Cerises'], ['🍑', 'Pêche'], ['🍋', 'Citron']]],
   ['Les animaux de la ferme', [['🐄', 'Vache'], ['🐖', 'Cochon'], ['🐑', 'Mouton'], ['🐐', 'Chèvre'], ['🐓', 'Coq'], ['🦆', 'Canard'], ['🐎', 'Cheval'], ['🐇', 'Lapin'], ['🦃', 'Dinde'], ['🐕', 'Chien']]],
   ['Les animaux sauvages', [['🦁', 'Lion'], ['🐘', 'Éléphant'], ['🦒', 'Girafe'], ['🦓', 'Zèbre'], ['🐒', 'Singe'], ['🐅', 'Tigre'], ['🦛', 'Hippopotame'], ['🐊', 'Crocodile'], ['🦘', 'Kangourou'], ['🐻', 'Ours']]],
@@ -36,7 +37,7 @@ const FAMILIES = [
   ['Les loisirs', [['🎲', 'Dé'], ['♟️', 'Échecs'], ['🃏', 'Cartes'], ['🧩', 'Puzzle'], ['🎯', 'Fléchettes'], ['🎳', 'Bowling'], ['🪁', 'Cerf-volant'], ['🎣', 'Pêche'], ['🛹', 'Skate'], ['🎨', 'Peinture']]],
   ['Les outils', [['🔨', 'Marteau'], ['🪚', 'Scie'], ['🔧', 'Clé'], ['🪛', 'Tournevis'], ['✂️', 'Ciseaux'], ['📏', 'Règle'], ['🧲', 'Aimant'], ['🔦', 'Lampe torche'], ['🪣', 'Seau'], ['🧯', 'Extincteur']]],
   ['Les oiseaux', [['🦅', 'Aigle'], ['🦉', 'Hibou'], ['🦜', 'Perroquet'], ['🐧', 'Pingouin'], ['🦩', 'Flamant rose'], ['🦚', 'Paon'], ['🕊️', 'Colombe'], ['🦢', 'Cygne'], ['🐦', 'Moineau'], ['🦤', 'Dodo']]],
-];
+], 'FAMILLES');
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['found', 'escaped', 'stole']);

@@ -85,10 +85,11 @@ const PROMPTS = [
 ];
 
 // Histoires : thèmes classiques et animé mélangés
-const HISTOIRES = [...PROMPTS, ...PLUS.NOTE, ...ANIME, ...PLUS.NOTE_ANIME];
+const { ajoute } = require('./contenu');
+const HISTOIRES = ajoute(ajoute([...PROMPTS, ...PLUS.NOTE, ...ANIME, ...PLUS.NOTE_ANIME], 'NOTE'), 'NOTE_ANIME');
 
 // Interrogatoire : [ce qui est noté, note 0, note 10]
-const GRIL = [
+const GRIL = ajoute([
   ['Ta puissance', 'Ridicule', 'Invincible'], ['Ta méchanceté', 'Gentil comme tout', 'Grand méchant'],
   ['Ton intelligence', 'Pas très malin', 'Génie'], ['Ton courage', 'Froussard', 'Héros sans peur'],
   ['Ton charisme', 'Transparent', 'Leader né'], ['Ta richesse', 'Fauché', 'Milliardaire'],
@@ -99,7 +100,7 @@ const GRIL = [
   ['Ton calme', 'Explosif', 'Zen absolu'], ['Ta force physique', 'Brindille', 'Montagne de muscles'],
   ['Ton côté romantique', 'Cœur de pierre', 'Grand romantique'], ['Ta discrétion', 'Éléphant', 'Ninja de l\'ombre'],
   ['Ta paresse', 'Hyperactif', 'Roi de la sieste'], ['Ta folie', 'Très raisonnable', 'Complètement fou'],
-];
+], 'GRIL');
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['exact', 'close', 'readable']);

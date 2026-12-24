@@ -6,9 +6,10 @@
 // ceux qui ont noté proche de la moyenne gagnent un petit bonus.
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle, gain, applyGains, awards, active, initScores } = require('./_utils');
+const { ajoute } = require('./contenu');
 
 // [nom, famille, phrase culte ou signe distinctif]  — film : films, séries, dessins animés, jeux vidéo · star : personnalités
-const CHARS = [
+const CHARS = ajoute([
   ['Dark Vador', 'film', '« Je suis ton père. » (avec la respiration !)'],
   ['Maître Yoda', 'film', '« Que la Force avec toi soit. » (il parle à l\'envers)'],
   ['Gollum', 'film', '« Mon précieux… »'],
@@ -79,14 +80,14 @@ const CHARS = [
   ['Squeezie', 'star', '« Salut tout le monde, c\'est Squeezie ! »'],
   ['Un commentateur de foot', 'star', '« Et c\'est le buuuut ! »'],
   ['Un présentateur météo', 'star', '« Sortez les parapluies ! »'],
-];
-const SITUATIONS = [
+], 'CHARS');
+const SITUATIONS = ajoute([
   'commande au fast-food', 'présente la météo', 'fait un discours de mariage', 'appelle le service client', 'commente un match de foot',
   'fait une pub pour un shampoing', 'annonce qu\'il quitte la soirée', 'réveille quelqu\'un le matin', 'fait un tuto de cuisine', 'drague à la soirée',
   'passe un entretien d\'embauche', 'lit une histoire pour enfants', 'fait un selfie', 'répond au téléphone', 'vend un aspirateur',
   'fait le GPS de la voiture', 'raconte ses vacances', 'rate son gâteau', 'gagne au loto', 'donne un cours de sport',
   'arrive en retard au travail', 'fait la queue à la boulangerie', 'présente le journal de 20 h', 'chante joyeux anniversaire', 'cherche ses clés',
-];
+], 'SITUATIONS');
 const SHOW_MS = 60000;     // temps pour imiter
 const RATE_MS = 30000;     // temps pour noter
 const N_CARDS = 3;         // l'imitateur choisit parmi 3 personnages

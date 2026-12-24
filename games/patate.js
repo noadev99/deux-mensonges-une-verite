@@ -6,6 +6,7 @@
 const { packOption, byPack, shuffle, sample, normalize, gain, applyGains, awards, active, initScores } = require('./_utils');
 const ANIME = require('./packs-anime');
 const PLUS = require('./contenu-plus');
+const { ajoute } = require('./contenu');
 
 
 const ROUNDS = 5;
@@ -27,8 +28,8 @@ const CATEGORIES = [
   'Des parties du corps', 'Des émotions', 'Des choses qu\'on trouve dans un sac à main', 'Des plats italiens',
 ];
 
-const ALL = [...CATEGORIES, ...PLUS.PATATE];
-const ALL_ANIME = [...ANIME.CATEGORIES, ...PLUS.PATATE_ANIME];
+const ALL = ajoute([...CATEGORIES, ...PLUS.PATATE], 'PATATE');
+const ALL_ANIME = ajoute([...ANIME.CATEGORIES, ...PLUS.PATATE_ANIME], 'PATATE_ANIME');
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['answers', 'booms', 'survived']);

@@ -6,6 +6,7 @@
 const { packOption, byPack, sample, gain, applyGains, awards, active, initScores } = require('./_utils');
 const ANIME = require('./packs-anime');
 const PLUS = require('./contenu-plus');
+const { ajoute } = require('./contenu');
 
 
 const ROUNDS = 10;
@@ -80,8 +81,8 @@ function newRound(g) {
   g.result = null;
 }
 
-const ALL = [...QUESTIONS, ...PLUS.QDN];
-const ALL_ANIME = [...ANIME.QUESTIONS, ...PLUS.QDN_ANIME];
+const ALL = ajoute([...QUESTIONS, ...PLUS.QDN], 'QDN');
+const ALL_ANIME = ajoute([...ANIME.QUESTIONS, ...PLUS.QDN_ANIME], 'QDN_ANIME');
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['elected', 'withCrowd']);

@@ -15,9 +15,10 @@
 // Les 3 dernières questions valent DOUBLE.
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle, sample, gain, applyGains, awards, active, initScores } = require('./_utils');
+const { ajoute } = require('./contenu');
 
 // [question, bonne réponse, 3 mauvaises]
-const QCM = [
+const QCM = ajoute([
   ['Quelle est la capitale de l\'Australie ?', 'Canberra', 'Sydney', 'Melbourne', 'Perth'],
   ['Combien de pattes a une araignée ?', '8', '6', '10', '12'],
   ['Quel est le plus grand océan du monde ?', 'Le Pacifique', 'L\'Atlantique', 'L\'océan Indien', 'L\'Arctique'],
@@ -92,10 +93,10 @@ const QCM = [
   ['Quelle est la capitale de l\'Allemagne ?', 'Berlin', 'Munich', 'Francfort', 'Hambourg'],
   ['Combien de cartes compte un jeu classique (sans jokers) ?', '52', '54', '32', '48'],
   ['Quel est l\'instrument de mesure de la pression atmosphérique ?', 'Le baromètre', 'Le thermomètre', 'L\'anémomètre', 'Le sismographe'],
-];
+], 'QCM');
 
 // [question, réponse, unité]
-const ESTIM = [
+const ESTIM = ajoute([
   ['Quelle est la hauteur de la tour Eiffel (antennes comprises) ?', 330, 'mètres'],
   ['En quelle année a eu lieu la prise de la Bastille ?', 1789, ''],
   ['Combien de pays sont membres de l\'ONU ?', 193, 'pays'],
@@ -119,10 +120,10 @@ const ESTIM = [
   ['En quelle année a été inaugurée la tour Eiffel ?', 1889, ''],
   ['Combien de pays compte l\'Union européenne (en 2025) ?', 27, 'pays'],
   ['Combien de kilomètres mesure la Seine ?', 777, 'km'],
-];
+], 'ESTIM');
 
 // 🔥 Questions difficiles [question, bonne réponse, 3 mauvaises]
-const QCM_HARD = [
+const QCM_HARD = ajoute([
   ['Quelle est la capitale de l\'Islande ?', 'Reykjavik', 'Oslo', 'Helsinki', 'Nuuk'],
   ['Quelle est la capitale du Vietnam ?', 'Hanoï', 'Hô Chi Minh-Ville', 'Phnom Penh', 'Vientiane'],
   ['Quel est l\'élément le plus abondant dans l\'univers ?', 'L\'hydrogène', 'L\'hélium', 'L\'oxygène', 'Le carbone'],
@@ -185,10 +186,10 @@ const QCM_HARD = [
   ['Combien de temps dure un match de handball (sans prolongation) ?', '60 minutes', '90 minutes', '40 minutes', '80 minutes'],
   ['Quel pays compte le plus d\'îles au monde ?', 'La Suède', 'La Norvège', 'L\'Indonésie', 'Les Philippines'],
   ['À combien de kelvins l\'eau gèle-t-elle ?', '273,15 K', '0 K', '100 K', '373,15 K'],
-];
+], 'QCM_HARD');
 
 // [question, réponse, unité]
-const ESTIM_HARD = [
+const ESTIM_HARD = ajoute([
   ['Combien de pays compte l\'Afrique ?', 54, 'pays'],
   ['Combien d\'habitants compte la Terre (en milliards) ?', 8, 'milliards'],
   ['Quelle est la hauteur du Burj Khalifa, la plus haute tour du monde ?', 828, 'mètres'],
@@ -213,10 +214,10 @@ const ESTIM_HARD = [
   ['À quelle vitesse un faucon pèlerin peut-il plonger en piqué ?', 390, 'km/h'],
   ['En quelle année Gutenberg a-t-il mis au point son imprimerie (environ) ?', 1450, ''],
   ['Combien de cheveux a-t-on sur la tête, en moyenne ?', 100000, 'cheveux'],
-];
+], 'ESTIM_HARD');
 
 // « Plutôt ceci ou cela ? » : chacun y répond au début, il faudra deviner ce qu'a dit un ami
-const SURVEY = [
+const SURVEY = ajoute([
   ['Plutôt chat ou chien ?', 'Chat', 'Chien'],
   ['Plutôt mer ou montagne ?', 'Mer', 'Montagne'],
   ['Plutôt sucré ou salé ?', 'Sucré', 'Salé'],
@@ -239,7 +240,7 @@ const SURVEY = [
   ['Plutôt pâtes ou riz ?', 'Pâtes', 'Riz'],
   ['Plutôt livre ou podcast ?', 'Livre', 'Podcast'],
   ['Plutôt à l\'heure pile ou un peu en retard ?', 'À l\'heure', 'En retard'],
-];
+], 'SURVEY');
 
 const N_Q = 12;
 const OPEN = 20000;      // temps pour buzzer

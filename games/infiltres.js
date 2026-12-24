@@ -43,7 +43,9 @@ Sukuna/Kurama, Megumi/Yuji, Edward Elric/Roy Mustang, Denji/Power, Anya/Totoro, 
 Demon Slayer/Jujutsu Kaisen, Dragon Ball/One Punch Man, Pokémon/Digimon, katana/kunaï, Sharingan/Byakugan, Rasengan/Kamehameha, fruit du démon/boules de cristal, titan/bijuu,
 Hokage/roi des pirates, Shinigami/Hollow, manga/anime, cosplay/costume, ramen/onigiri, ninja/samouraï`;
 const parse = (t) => t.split(',').map((x) => x.trim().split('/').map((w) => w.trim()));
-const LIST = parse(PAIRS), LIST_ANIME = parse(PAIRS_ANIME);
+const { ajoute, cle } = require('./contenu');
+const pairId = (p) => p.map(cle).sort().join('/');   // café/thé et thé/café : la même paire
+const LIST = ajoute(parse(PAIRS), 'PAIRES', pairId), LIST_ANIME = ajoute(parse(PAIRS_ANIME), 'PAIRES_ANIME', pairId);
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['flair', 'impWins', 'stole']);

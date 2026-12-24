@@ -5,9 +5,10 @@
 // Le plus proche marque. Les réponses restent anonymes : on ne révèle que le total.
 // ─────────────────────────────────────────────────────────────────────────────
 const { gain, applyGains, awards, active, initScores } = require('./_utils');
+const { ajoute } = require('./contenu');
 
 // « … déjà [x] » : utilisé en « As-tu déjà x ? » et « Combien d'entre nous ont déjà x ? »
-const QUESTIONS = [
+const QUESTIONS = ajoute([
   'dormi à la belle étoile', 'fait du camping sauvage', 'pleuré devant un dessin animé', 'chanté sous la douche',
   'raté un avion ou un train', 'menti sur son âge', 'oublié l\'anniversaire d\'un proche', 'envoyé un message à la mauvaise personne',
   'fait semblant d\'être malade pour ne pas aller en cours ou au travail', 'mangé un plat tombé par terre', 'été pris en photo par un radar',
@@ -22,7 +23,7 @@ const QUESTIONS = [
   'écouté une chanson plus de 20 fois d\'affilée', 'utilisé une excuse bidon pour annuler une soirée', 'reçu une contravention', 'parlé à son animal comme à un humain',
   'fait un vœu en voyant une étoile filante', 'rêvé d\'une personne de cette soirée', 'gardé un cadeau qu\'on n\'aimait pas pour le réoffrir',
   'mangé un pot de glace entier tout seul', 'fait semblant de connaître une chanson', 'pris l\'avion seul', 'joué à un jeu vidéo toute une nuit',
-];
+], 'SONDAGE');
 
 const ROUNDS = 8;
 const VOTE_MS = 45000;

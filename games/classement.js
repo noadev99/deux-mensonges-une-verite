@@ -6,6 +6,7 @@
 const { packOption, byPack, shuffle, sample, gain, applyGains, awards, active, initScores } = require('./_utils');
 const ANIME = require('./packs-anime');
 const PLUS = require('./contenu-plus');
+const { ajoute } = require('./contenu');
 
 
 const MAX_ROUNDS = 6;
@@ -26,8 +27,8 @@ const THEMES = [
   'est le plus dramatique', 'serait le meilleur coloc', 'est le plus créatif',
 ];
 
-const ALL = [...THEMES, ...PLUS.CLASSEMENT];
-const ALL_ANIME = [...ANIME.THEMES, ...PLUS.CLASSEMENT_ANIME];
+const ALL = ajoute([...THEMES, ...PLUS.CLASSEMENT], 'CLASSEMENT');
+const ALL_ANIME = ajoute([...ANIME.THEMES, ...PLUS.CLASSEMENT_ANIME], 'CLASSEMENT_ANIME');
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['exact', 'judgeScore', 'judged']);

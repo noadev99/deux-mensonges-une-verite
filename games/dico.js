@@ -6,6 +6,7 @@
 const { packOption, byPack, shuffle, sample, gain, applyGains, awards, active, initScores } = require('./_utils');
 const ANIME = require('./packs-anime');
 const PLUS = require('./contenu-plus');
+const { ajoute } = require('./contenu');
 
 
 const ROUNDS = 5;
@@ -62,8 +63,8 @@ const ENTRIES = [
   ['Vétille', 'Chose insignifiante, détail sans importance.'],
 ];
 
-const ALL = [...ENTRIES, ...PLUS.DICO];
-const ALL_ANIME = [...ANIME.ENTRIES, ...PLUS.DICO_ANIME];
+const ALL = ajoute([...ENTRIES, ...PLUS.DICO], 'DICO');
+const ALL_ANIME = ajoute([...ANIME.ENTRIES, ...PLUS.DICO_ANIME], 'DICO_ANIME');
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['found', 'fooled']);

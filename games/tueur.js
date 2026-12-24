@@ -7,8 +7,9 @@
 // et on hérite de sa cible et de sa mission. Le dernier en vie gagne.
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle } = require('./_utils');
+const { ajoute } = require('./contenu');
 
-const MISSIONS = [
+const MISSIONS = ajoute([
   'Fais-lui dire le mot « exactement ».',
   'Fais-lui toucher son nez.',
   'Fais-lui prendre un objet que tu lui tends.',
@@ -49,7 +50,7 @@ const MISSIONS = [
   'Fais-lui dire le mot « vacances ».',
   'Fais-lui changer de place.',
   'Fais-lui avouer un plat qu\'il/elle déteste.',
-];
+], 'TUEUR');
 const MIN_PLAYERS = 4;
 const AUTO_CONFIRM = 90000; // la cible ne répond pas : la mission est validée au bout de 1 min 30
 const PTS = { KILL: 2, SURVIVOR: 4 };

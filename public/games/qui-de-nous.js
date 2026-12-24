@@ -1,5 +1,7 @@
 // 🗳️ Qui de nous ? — affichage
 (() => {
+  // « de rater », mais « d'oublier »
+  const de = (verbe) => (/^[aeiouyàâéèêëîïôûœ]/i.test(verbe) ? 'd\'' : 'de ');
   const { esc, P, av, name } = UI;
   // choix en cours (avant validation)
   let pick = { vote: null, round: 0 };
@@ -10,7 +12,7 @@
       const answered = !!g.myVote;
       return `
         ${UI.header(g.round, g.totalRounds, `Question ${g.round} / ${g.totalRounds}`, 'Qui de nous…')}
-        <div class="card center reveal"><div class="qdn-q">…est le plus susceptible de <b>${esc(g.question)} ?</b></div></div>
+        <div class="card center reveal"><div class="qdn-q">…est le plus susceptible ${de(g.question)}<b>${esc(g.question)} ?</b></div></div>
         ${answered ? `
           <div class="card center">
             <h2>C'est voté ✅</h2>
@@ -35,7 +37,7 @@
       return `
         ${UI.header(g.round, g.totalRounds, `Question ${g.round} / ${g.totalRounds}`, 'Le verdict')}
         <div class="card center reveal">
-          <div class="muted">…le plus susceptible de ${esc(g.question)}</div>
+          <div class="muted">…le plus susceptible ${de(g.question)}${esc(g.question)}</div>
           <div style="display:flex;justify-content:center;gap:16px;margin-top:12px;flex-wrap:wrap">
             ${r.top.map((id) => `<div>${av(P(id), 'lg')}<h2 style="margin:8px 0 0">${name(id)}</h2></div>`).join('') || '<div class="muted">Aucun vote</div>'}
           </div>
@@ -65,7 +67,7 @@
 
     tv: (S, g) => g.phase !== 'vote' ? null : `
       ${UI.header(g.round, g.totalRounds, `Question ${g.round} sur ${g.totalRounds}`, 'Qui de nous…')}
-      <div class="card center"><div class="qdn-q">…est le plus susceptible de <b class="tv-big">${esc(g.question)} ?</b></div></div>
+      <div class="card center"><div class="qdn-q">…est le plus susceptible ${de(g.question)}<b class="tv-big">${esc(g.question)} ?</b></div></div>
       <div class="card"><div data-live="progress"></div></div>`,
 
     key: (S, g) => [g.phase, g.round, g.myVote, pick.vote].join('|'),

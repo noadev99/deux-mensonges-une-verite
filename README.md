@@ -69,3 +69,8 @@ public/games/<jeu>.js     écrans d'un jeu
 public/css/style.css      style commun
 ```
 Ajouter un jeu : voir [games/README.md](games/README.md).
+
+## Ajouter des mots et des questions
+
+Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne = une entrée, rangée sous un titre `# NOM`
+(les `|` séparent les champs, par ex. `Question ?|Réponse`). Les doublons sont retirés automatiquement.

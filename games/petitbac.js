@@ -6,14 +6,15 @@
 // Réponse valable et unique : 10 pts · la même qu'un autre : 5 pts.
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle, sample, normalize, gain, applyGains, awards, active, initScores } = require('./_utils');
+const { ajoute } = require('./contenu');
 
-const CATS = [
+const CATS = ajoute([
   'Prénom', 'Pays', 'Ville', 'Animal', 'Fruit ou légume', 'Métier', 'Objet de la maison', 'Sport', 'Personne célèbre',
   'Film ou série', 'Plat ou aliment', 'Instrument de musique', 'Partie du corps', 'Vêtement ou accessoire', 'Marque',
   'Chanteur ou groupe', 'Personnage de dessin animé', 'Moyen de transport', 'Couleur', 'Boisson', 'Chose qui pique',
   'Excuse pour être en retard', 'Chose qu\'on emporte en vacances', 'Insulte gentille', 'Chose qu\'on trouve dans un sac',
   'Mot qui fait peur', 'Super-pouvoir', 'Cadeau nul', 'Chose ronde', 'Métier qui fait rêver',
-];
+], 'PETITBAC');
 const LETTERS = 'ABCDEFGHILMNOPRSTV'.split('');
 const N_CATS = 5;
 const WRITE_MS = 75000;
@@ -28,7 +29,7 @@ function create(ctx) {
 
 function nextRound(ctx, g) {
   g.round++;
-  g.cur = { letter: g.letters[g.round - 1], cats: sample(CATS, N_CATS), answers: {}, stopBy: null, votes: {} };
+  g.cur = { letter: g.letters[g.round - 1], cats: ctx.fresh(CATS, N_CATS), answers: {}, stopBy: null, votes: {} };
   g.phase = 'write';
   arm(ctx, g, WRITE_MS);
 }

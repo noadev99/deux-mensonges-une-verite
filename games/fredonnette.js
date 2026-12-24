@@ -5,9 +5,10 @@
 // Le fredonneur désigne qui a trouvé : +100 pour lui, +50 pour le fredonneur.
 // ─────────────────────────────────────────────────────────────────────────────
 const { shuffle, sample, gain, applyGains, awards, active, initScores } = require('./_utils');
+const { ajoute } = require('./contenu');
 
 // [titre, interprète ou origine, type] — types : fr, inter, film (films, dessins animés, génériques), enfant
-const SONGS = [
+const SONGS = ajoute([
   ['Joyeux anniversaire', 'Tout le monde', 'enfant'], ['Frère Jacques', 'Comptine', 'enfant'], ['Au clair de la lune', 'Comptine', 'enfant'],
   ['Une souris verte', 'Comptine', 'enfant'], ['Il était un petit navire', 'Comptine', 'enfant'], ['Vive le vent', 'Chant de Noël', 'enfant'],
   ['Petit Papa Noël', 'Tino Rossi', 'enfant'], ['Alouette', 'Comptine', 'enfant'], ['Le Petit Bonhomme en mousse', 'Patrick Sébastien', 'fr'],
@@ -32,8 +33,10 @@ const SONGS = [
   ['Le générique de Pokémon', 'Pokémon', 'film'], ['Le thème des Dents de la mer', 'Les Dents de la mer', 'film'], ['Le thème de la Panthère rose', 'La Panthère rose', 'film'],
   ['Le thème de James Bond', 'James Bond', 'film'], ['Le générique de Bob l\'éponge', 'Bob l\'éponge', 'film'], ['Ghostbusters', 'SOS Fantômes', 'film'],
   ['Le thème de Tetris', 'Tetris (air russe)', 'film'], ['Le générique de Dragon Ball Z', 'Dragon Ball Z', 'film'], ['Un jour mon prince viendra', 'Blanche-Neige', 'film'],
-];
-const TYPES = { tout: null, fr: ['fr', 'enfant'], inter: ['inter'], film: ['film'] };
+], 'SONGS');
+// une liste fixe par option : le salon se souvient ainsi des chansons déjà tirées
+const parType = (...t) => SONGS.filter((s) => t.includes(s[2]));
+const POOLS = { tout: SONGS, fr: parType('fr', 'enfant'), inter: parType('inter'), film: parType('film') };
 
 const HUM_MS = 60000;
 const PTS = { FIND: 100, HUM: 50 };
@@ -42,8 +45,7 @@ function create(ctx) {
   const { scores, stats } = initScores(ctx, ['found', 'hummed']);
   const ids = shuffle(Object.keys(scores));
   const n = ctx.rounds(Math.min(10, Math.max(ids.length, 4)));
-  const t = TYPES[ctx.option('type')] || null;
-  const pool = t ? SONGS.filter((s) => t.includes(s[2])) : SONGS;
+  const pool = POOLS[ctx.option('type')] || SONGS;
   return { scores, stats, n, round: 0, tok: 0, hummers: Array.from({ length: n }, (_, i) => ids[i % ids.length]), deck: ctx.fresh(pool, Math.min(pool.length, n * 3)), phase: 'intro' };
 }
 

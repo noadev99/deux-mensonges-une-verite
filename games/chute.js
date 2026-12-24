@@ -6,6 +6,7 @@
 const { packOption, byPack, shuffle, sample, gain, applyGains, awards, active, initScores } = require('./_utils');
 const ANIME = require('./packs-anime');
 const PLUS = require('./contenu-plus');
+const { ajoute } = require('./contenu');
 
 
 const ROUNDS = 6;
@@ -62,8 +63,8 @@ const PROMPTS = [
   'Le pire tatouage à se faire sur le front : « ___ ».',
 ];
 
-const ALL = [...PROMPTS, ...PLUS.CHUTE];
-const ALL_ANIME = [...ANIME.PROMPTS, ...PLUS.CHUTE_ANIME];
+const ALL = ajoute([...PROMPTS, ...PLUS.CHUTE], 'CHUTE');
+const ALL_ANIME = ajoute([...ANIME.PROMPTS, ...PLUS.CHUTE_ANIME], 'CHUTE_ANIME');
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['votes', 'unanimous', 'taste']);

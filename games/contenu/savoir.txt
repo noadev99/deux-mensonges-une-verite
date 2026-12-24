@@ -1,0 +1,1243 @@
+# QCM
+Quelle est la capitale de l'Espagne ?|Madrid
+Quelle est la capitale de l'Italie ?|Rome
+Quelle est la capitale du Portugal ?|Lisbonne
+Quelle est la capitale de la Belgique ?|Bruxelles
+Quelle est la capitale de la Grèce ?|Athènes
+Quelle est la capitale du Royaume-Uni ?|Londres
+Quelle est la capitale de la Russie ?|Moscou
+Quelle est la capitale du Japon ?|Tokyo
+Quelle est la capitale de la Chine ?|Pékin
+Quelle est la capitale des États-Unis ?|Washington
+Quelle est la capitale de l'Égypte ?|Le Caire
+Quelle est la capitale de l'Algérie ?|Alger
+Quelle est la capitale de la Tunisie ?|Tunis
+Quelle est la capitale du Sénégal ?|Dakar
+Quelle est la capitale du Brésil ?|Brasília
+Quelle est la capitale de l'Argentine ?|Buenos Aires
+Quelle est la capitale du Mexique ?|Mexico
+Quelle est la capitale de la Suisse ?|Berne
+Quelle est la capitale de l'Autriche ?|Vienne
+Quelle est la capitale de la Pologne ?|Varsovie
+Quelle est la capitale de la Suède ?|Stockholm
+Quelle est la capitale de la Norvège ?|Oslo
+Quelle est la capitale du Danemark ?|Copenhague
+Quelle est la capitale de l'Irlande ?|Dublin
+Dans quel pays se trouve la ville de Barcelone ?|L'Espagne
+Dans quel pays se trouve la ville de Venise ?|L'Italie
+Dans quel pays se trouve la ville de Marrakech ?|Le Maroc
+Dans quel pays se trouve le Taj Mahal ?|L'Inde
+Dans quel pays se trouvent les pyramides de Gizeh ?|L'Égypte
+Dans quelle ville se trouve la statue de la Liberté ?|New York
+Dans quelle ville se trouve Big Ben ?|Londres
+Dans quelle ville se trouve le musée du Louvre ?|Paris
+Dans quelle ville se trouve le Vieux-Port et Notre-Dame de la Garde ?|Marseille
+Quel fleuve traverse Paris ?|La Seine
+Quel fleuve traverse Londres ?|La Tamise
+Quelle est la plus haute montagne de France ?|Le mont Blanc
+Quelle chaîne de montagnes sépare la France de l'Espagne ?|Les Pyrénées
+Sur quel continent se trouve l'Égypte ?|L'Afrique
+Quelle île française est surnommée « l'île de Beauté » ?|La Corse
+Quelle ville française est célèbre pour sa moutarde ?|Dijon
+Quelle ville française est connue pour ses calissons ?|Aix-en-Provence
+De quelle région vient la choucroute française la plus célèbre ?|L'Alsace
+De quelle région française viennent les galettes de sarrasin ?|La Bretagne
+De quel pays vient la paella ?|L'Espagne
+De quel pays viennent les sushis ?|Le Japon
+De quel pays vient le sirop d'érable le plus célèbre ?|Le Canada
+De quel pays vient la feta ?|La Grèce
+De quel pays vient le tango ?|L'Argentine
+Avec quoi fait-on le vin ?|Du raisin
+Avec quel fruit fait-on le cidre ?|La pomme
+Avec quel légume fait-on les frites ?|La pomme de terre
+Quel est l'ingrédient principal du houmous ?|Le pois chiche
+Quel est l'ingrédient principal du tzatziki, avec le yaourt ?|Le concombre
+Quel ingrédient fait lever le pain ?|La levure
+Quel fruit sec est une prune séchée ?|Le pruneau
+Quel fruit sec est un raisin séché ?|Le raisin sec
+Quel insecte fabrique le miel ?|L'abeille
+Quel animal est le roi de la savane ?|Le lion
+Quel animal a une trompe ?|L'éléphant
+Quel animal est connu pour changer de couleur ?|Le caméléon
+Quel animal construit des barrages ?|Le castor
+Quel est le cri du cheval ?|Il hennit
+Quel est le cri du mouton ?|Il bêle
+Quel est le cri de la vache ?|Elle meugle
+Quel est le petit de la vache ?|Le veau
+Quel est le petit de la jument ?|Le poulain
+Quel est le petit de la poule ?|Le poussin
+Quel est le petit du cochon ?|Le porcelet
+Quelle est la femelle du cheval ?|La jument
+Quelle est la femelle du cerf ?|La biche
+Quel est le mâle de la poule ?|Le coq
+Comment s'appelle la maison des abeilles ?|La ruche
+Comment s'appelle la maison du chien ?|La niche
+Que devient la chenille ?|Un papillon
+Que devient le têtard ?|Une grenouille
+Combien de pattes a un insecte ?|6
+Combien de bras a une pieuvre ?|8
+Combien de bosses a un dromadaire ?|1
+Quel oiseau ne vole pas et court très vite ?|L'autruche
+Quel oiseau est le symbole de la paix ?|La colombe
+Quel animal dort la tête en bas ?|La chauve-souris
+Quel est le plus grand félin du monde ?|Le tigre
+Quel est le plus grand animal terrestre ?|L'éléphant d'Afrique
+Quel est l'animal le plus haut du monde ?|La girafe
+Combien de doigts a-t-on sur les deux mains ?|10
+Combien y a-t-il de sens ?|5
+Quel organe pompe le sang ?|Le cœur
+Quel organe sert à respirer ?|Les poumons
+Quel organe sert à penser ?|Le cerveau
+Comment s'appelle le médecin des enfants ?|Le pédiatre
+Comment s'appelle le médecin des yeux ?|L'ophtalmologue
+Comment s'appelle le médecin des animaux ?|Le vétérinaire
+Comment s'appelle le médecin de la peau ?|Le dermatologue
+Comment s'appelle la peur des araignées ?|L'arachnophobie
+Comment s'appelle la peur des espaces clos ?|La claustrophobie
+Quelle vitamine trouve-t-on surtout dans les oranges ?|La vitamine C
+Quel est le satellite naturel de la Terre ?|La Lune
+Autour de quoi tourne la Terre ?|Le Soleil
+Quelle planète est célèbre pour ses anneaux ?|Saturne
+Combien y a-t-il de planètes dans le système solaire ?|8
+Combien de temps met la Terre pour faire le tour du Soleil ?|Un an
+Quelle est la formule chimique de l'eau ?|H2O
+À quelle température l'eau gèle-t-elle ?|0 °C
+Quels sont les trois états de l'eau ?|Solide, liquide et gazeux
+Quel appareil mesure la température ?|Le thermomètre
+Quel appareil indique le nord ?|La boussole
+Quel instrument sert à voir les étoiles de près ?|Le télescope
+Quel instrument sert à écouter le cœur ?|Le stéthoscope
+Combien de côtés a un triangle ?|3
+Combien de côtés a un pentagone ?|5
+Combien de côtés a un octogone ?|8
+Combien font 7 × 8 ?|56
+Combien font 9 × 6 ?|54
+Combien font 12 × 12 ?|144
+Combien font 15 % de 100 ?|15
+Combien font 25 % de 200 ?|50
+Quelle est la moitié de 250 ?|125
+Combien y a-t-il de grammes dans un kilo ?|1 000
+Combien y a-t-il de centimètres dans un mètre ?|100
+Combien y a-t-il de millilitres dans un litre ?|1 000
+Combien y a-t-il d'heures dans deux jours ?|48
+Combien y a-t-il de semaines dans une année ?|52
+Combien y a-t-il d'années dans un siècle ?|100
+Combien y a-t-il d'années dans un millénaire ?|1 000
+Quels mois ont 28 jours au minimum ?|Tous
+Quel est le mois le plus court ?|Février
+Quel jour fête-t-on Halloween ?|Le 31 octobre
+Quel jour est la Saint-Valentin ?|Le 14 février
+Quel jour est la fête du Travail en France ?|Le 1er mai
+Quel jour fait-on des farces avec des poissons ?|Le 1er avril
+Que cache-t-on dans la galette des rois ?|Une fève
+Que mange-t-on à la Chandeleur ?|Des crêpes
+Quelle est la devise de la France ?|Liberté, égalité, fraternité
+Quelles sont les couleurs du drapeau italien ?|Vert, blanc, rouge
+Quelles sont les couleurs du drapeau allemand ?|Noir, rouge, or
+Quelle feuille figure sur le drapeau du Canada ?|La feuille d'érable
+Quel est l'hymne national français ?|La Marseillaise
+Qui habite au palais de l'Élysée ?|Le président de la République
+Quelle est la monnaie des États-Unis ?|Le dollar
+Quelle est la monnaie du Royaume-Uni ?|La livre sterling
+Quelle était la monnaie de la France avant l'euro ?|Le franc
+Quel empereur français a perdu à Waterloo ?|Napoléon
+Quel roi était surnommé le Roi-Soleil ?|Louis XIV
+Quelle héroïne française a été brûlée à Rouen ?|Jeanne d'Arc
+Quel chef gaulois s'est battu contre Jules César à Alésia ?|Vercingétorix
+Qui était la reine de France mariée à Louis XVI ?|Marie-Antoinette
+Quelle reine d'Égypte a aimé Jules César et Marc Antoine ?|Cléopâtre
+Quel paquebot a coulé après avoir heurté un iceberg en 1912 ?|Le Titanic
+Qui a été le premier homme à marcher sur la Lune ?|Neil Armstrong
+Qui a inventé l'ampoule électrique commercialisée à grande échelle ?|Thomas Edison
+Qui a donné son nom à la tour Eiffel ?|Gustave Eiffel
+Qui a écrit « Le Petit Prince » ?|Antoine de Saint-Exupéry
+Qui a écrit « Harry Potter » ?|J. K. Rowling
+Qui a écrit « Le Malade imaginaire » ?|Molière
+Qui a écrit « Roméo et Juliette » ?|William Shakespeare
+Qui a écrit « Le Corbeau et le Renard » ?|Jean de La Fontaine
+Qui a écrit « Vingt Mille Lieues sous les mers » ?|Jules Verne
+Qui a écrit « Les Trois Mousquetaires » ?|Alexandre Dumas
+Comment s'appelle le chien de Tintin ?|Milou
+Comment s'appelle le chien d'Obélix ?|Idéfix
+Comment s'appelle le cheval de Lucky Luke ?|Jolly Jumper
+Comment s'appelle le druide dans Astérix ?|Panoramix
+Dans quoi Obélix est-il tombé quand il était petit ?|La marmite de potion magique
+Combien de nains accompagnent Blanche-Neige ?|7
+Quel fruit empoisonne Blanche-Neige ?|Une pomme
+Que perd Cendrillon en quittant le bal ?|Sa chaussure (de verre ou de vair)
+Quel nez s'allonge quand il ment ?|Celui de Pinocchio
+Qui vit dans un ananas sous la mer ?|Bob l'éponge
+De quelle couleur sont les Schtroumpfs ?|Bleu
+Quel animal est Simba ?|Un lion
+Quelle espèce de poisson est Nemo ?|Un poisson-clown
+Quel rat devient cuisinier à Paris dans un film Pixar ?|Rémy (Ratatouille)
+Comment s'appelle le cow-boy de Toy Story ?|Woody
+Comment s'appelle la reine des neiges chez Disney ?|Elsa
+Dans quelle école étudie Harry Potter ?|Poudlard
+Comment s'appelle le directeur de Poudlard au début de la saga ?|Dumbledore
+Quel est le vrai nom de Spider-Man ?|Peter Parker
+Quel est le vrai nom de Batman ?|Bruce Wayne
+Quel est le vrai nom de Superman ?|Clark Kent
+Dans quelle ville vit Batman ?|Gotham City
+Quelle arme utilise Thor ?|Un marteau
+De quelle couleur est Hulk ?|Vert
+Quel est le père de Luke Skywalker ?|Dark Vador
+Quelle arme utilisent les Jedi ?|Le sabre laser
+Quel film raconte l'histoire de Jack et Rose ?|Titanic
+Quel réalisateur a fait « Jurassic Park » ?|Steven Spielberg
+Quel acteur joue Jack Sparrow ?|Johnny Depp
+Quel acteur jouait dans « Le Gendarme de Saint-Tropez » ?|Louis de Funès
+Quel chanteur est surnommé le roi de la pop ?|Michael Jackson
+Quel chanteur est surnommé le King ?|Elvis Presley
+Quel groupe a chanté « We Are the Champions » ?|Queen
+Quel groupe a chanté « Yesterday » ?|Les Beatles
+Quel groupe suédois a chanté « Mamma Mia » ?|ABBA
+Qui chante « Papaoutai » ?|Stromae
+Qui chantait « La Vie en rose » ?|Édith Piaf
+Combien de cordes a une basse classique ?|4
+Quel instrument a des touches noires et blanches ?|Le piano
+Tous les combien d'années ont lieu les Jeux olympiques d'été ?|4 ans
+Combien d'anneaux y a-t-il sur le drapeau olympique ?|5
+Dans quelle ville ont eu lieu les Jeux olympiques d'été de 2024 ?|Paris
+Quel pays a gagné la Coupe du monde de football 2018 ?|La France
+Quel pays a gagné la Coupe du monde de football 1998 ?|La France
+Quel pays a gagné la Coupe du monde de football 2022 ?|L'Argentine
+Combien de joueurs une équipe de basket a-t-elle sur le terrain ?|5
+Combien de joueurs une équipe de handball a-t-elle sur le terrain ?|7
+Combien de points vaut un essai au rugby à XV ?|5
+Combien de points vaut un tir derrière la ligne au basket ?|3
+De quelle couleur est le maillot du leader du Tour de France ?|Jaune
+Quel carton entraîne l'expulsion au football ?|Le carton rouge
+Sur quelle surface se joue Roland-Garros ?|La terre battue
+Dans quel sport utilise-t-on un tatami ?|Le judo (ou un autre art martial)
+Dans quel sport parle-t-on de « strike » et de quilles ?|Le bowling
+Quelle pièce est la plus importante aux échecs ?|Le roi
+Quelle pièce des échecs se déplace en L ?|Le cavalier
+Quelle couleur commence aux échecs ?|Les blancs
+Combien de lettres place-t-on sur son chevalet au Scrabble ?|7
+Quel est le métier de Mario ?|Plombier
+Comment s'appelle le frère de Mario ?|Luigi
+De quelle couleur est Pikachu ?|Jaune
+De quel animal Sonic est-il inspiré ?|Un hérisson
+Quelle entreprise fabrique l'iPhone ?|Apple
+Quelle entreprise a créé Windows ?|Microsoft
+Qui a cofondé Facebook ?|Mark Zuckerberg
+Que veut dire « www » ?|World Wide Web
+Quelle couleur obtient-on en mélangeant bleu et jaune ?|Vert
+Quelle couleur obtient-on en mélangeant rouge et bleu ?|Violet
+Quelle couleur obtient-on en mélangeant rouge et jaune ?|Orange
+Quel est le contraire d'un synonyme ?|Un antonyme
+Combien y a-t-il de voyelles dans l'alphabet français, Y compris ?|6
+Quel est le féminin de « empereur » ?|Impératrice
+Quel est le pluriel de « œil » ?|Yeux
+Quel métal rouille ?|Le fer
+Quelle pierre précieuse est rouge ?|Le rubis
+Quelle pierre précieuse est verte ?|L'émeraude
+Quel est le matériau naturel le plus dur ?|Le diamant
+Qui fabrique et répare les chaussures ?|Le cordonnier
+Qui vend de la viande ?|Le boucher
+Qui coupe et sert le poisson au marché ?|Le poissonnier
+Comment appelle-t-on un habitant de Marseille ?|Un Marseillais ou une Marseillaise
+Comment appelle-t-on un habitant de Bordeaux ?|Un Bordelais ou une Bordelaise
+Quel numéro appelle-t-on en France pour les pompiers ?|Le 18 (ou le 112)
+Quel numéro appelle-t-on en France pour la police ?|Le 17 (ou le 112)
+Quel numéro appelle-t-on en France pour le SAMU ?|Le 15 (ou le 112)
+# QCM_HARD
+Quelle est la capitale de la Finlande ?|Helsinki
+Quelle est la capitale de la Hongrie ?|Budapest
+Quelle est la capitale de la Roumanie ?|Bucarest
+Quelle est la capitale de la Bulgarie ?|Sofia
+Quelle est la capitale de la Croatie ?|Zagreb
+Quelle est la capitale de la Slovénie ?|Ljubljana
+Quelle est la capitale de l'Estonie ?|Tallinn
+Quelle est la capitale de la Lettonie ?|Riga
+Quelle est la capitale de la Lituanie ?|Vilnius
+Quelle est la capitale de l'Ukraine ?|Kiev
+Quelle est la capitale de la Thaïlande ?|Bangkok
+Quelle est la capitale de la Corée du Sud ?|Séoul
+Quelle est la capitale des Philippines ?|Manille
+Quelle est la capitale de l'Inde ?|New Delhi
+Quelle est la capitale du Pakistan ?|Islamabad
+Quelle est la capitale du Népal ?|Katmandou
+Quelle est la capitale de l'Iran ?|Téhéran
+Quelle est la capitale de l'Irak ?|Bagdad
+Quelle est la capitale de l'Arabie saoudite ?|Riyad
+Quelle est la capitale de la Mongolie ?|Oulan-Bator
+Quelle est la capitale de l'Éthiopie ?|Addis-Abeba
+Quelle est la capitale du Kenya ?|Nairobi
+Quelle est la capitale du Nigeria ?|Abuja
+Quelle est la capitale du Mali ?|Bamako
+Quelle est la capitale de Madagascar ?|Antananarivo
+Quelle est la capitale du Burkina Faso ?|Ouagadougou
+Quelle est la capitale du Pérou ?|Lima
+Quelle est la capitale de la Colombie ?|Bogota
+Quelle est la capitale du Chili ?|Santiago
+Quelle est la capitale de l'Uruguay ?|Montevideo
+Quelle est la capitale du Venezuela ?|Caracas
+Quelle est la capitale de l'Équateur ?|Quito
+Quelle est la capitale de Cuba ?|La Havane
+Quelle est la capitale de la Jamaïque ?|Kingston
+Dans quel pays se trouve le temple d'Angkor Vat ?|Le Cambodge
+Dans quel pays se trouve la cité de Pétra ?|La Jordanie
+Dans quel pays se trouve le site de Chichén Itzá ?|Le Mexique
+Dans quel pays se trouve la ville de Casablanca ?|Le Maroc
+Dans quel pays se trouve la ville de Cracovie ?|La Pologne
+Quel détroit sépare l'Europe de l'Afrique ?|Le détroit de Gibraltar
+Quel canal relie la mer Rouge à la Méditerranée ?|Le canal de Suez
+Quel canal relie l'Atlantique au Pacifique ?|Le canal de Panama
+Quel est le plus grand lac d'Afrique ?|Le lac Victoria
+Quel est le lac le plus profond du monde ?|Le lac Baïkal
+Quelle est la plus grande île du monde ?|Le Groenland
+Quelle est la plus grande île de la Méditerranée ?|La Sicile
+Quel est le plus long mur construit par l'homme ?|La Grande Muraille de Chine
+Quel est le plus petit État des États-Unis ?|Le Rhode Island
+Quel est le plus grand État des États-Unis ?|L'Alaska
+Quel volcan a détruit Pompéi ?|Le Vésuve
+Quel volcan domine la Sicile ?|L'Etna
+Quel fleuve traverse Budapest, Vienne et Belgrade ?|Le Danube
+Quel fleuve traverse Rome ?|Le Tibre
+Quel fleuve traverse Le Caire ?|Le Nil
+Quel fleuve traverse Lyon avec la Saône ?|Le Rhône
+Quel est le chef-lieu du département du Finistère ?|Quimper
+Quelle est la préfecture de la Corse-du-Sud ?|Ajaccio
+Quel élément chimique a pour symbole Fe ?|Le fer
+Quel élément chimique a pour symbole Pb ?|Le plomb
+Quel élément chimique a pour symbole Hg ?|Le mercure
+Quel élément chimique a pour symbole Sn ?|L'étain
+Quel élément chimique a pour symbole W ?|Le tungstène
+Quel est le premier élément du tableau périodique ?|L'hydrogène
+Quelle est l'unité de la résistance électrique ?|L'ohm
+Quelle est l'unité de la puissance électrique ?|Le watt
+Quelle est l'unité de la force ?|Le newton
+Quelle est l'unité de la fréquence ?|Le hertz
+Quelle est l'unité de la pression dans le système international ?|Le pascal
+Quel savant a formulé la théorie de la relativité ?|Albert Einstein
+Quel savant a énoncé la loi de la gravitation universelle ?|Isaac Newton
+Quel savant a écrit « L'Origine des espèces » ?|Charles Darwin
+Quel savant a mis au point le vaccin contre la rage ?|Louis Pasteur
+Quel astronome polonais a placé le Soleil au centre du système ?|Nicolas Copernic
+Quel savant grec aurait crié « Eurêka ! » dans son bain ?|Archimède
+Quel chimiste a créé le tableau périodique des éléments ?|Dmitri Mendeleïev
+Quel inventeur a donné son nom à une unité et à une marque de voitures ?|Nikola Tesla
+Qui a été la première femme à recevoir un prix Nobel ?|Marie Curie
+Qui a été le premier homme dans l'espace ?|Youri Gagarine
+Qui a été la première femme dans l'espace ?|Valentina Terechkova
+Comment s'appelle notre galaxie ?|La Voie lactée
+Quelle est l'étoile la plus proche de la Terre ?|Le Soleil
+Quelle planète tourne couchée sur le côté ?|Uranus
+Quelle est la plus grande lune de Saturne ?|Titan
+Quelle est la plus grande lune du système solaire ?|Ganymède
+Combien d'os y a-t-il dans le cou d'une girafe (vertèbres) ?|7
+Combien de valves a le cœur humain ?|4
+Quel organe filtre le sang et produit l'urine ?|Les reins
+Où se trouve le muscle du mollet appelé soléaire ?|Dans la jambe
+Quel os relie l'épaule au sternum ?|La clavicule
+Quelle protéine transporte l'oxygène dans le sang ?|L'hémoglobine
+Quelle maladie est due à un manque de vitamine C ?|Le scorbut
+Quel animal est un cachalot : poisson, reptile ou mammifère ?|Un mammifère
+Quel mammifère pond des œufs et a un bec de canard ?|L'ornithorynque
+Quel est le plus grand oiseau du monde ?|L'autruche
+Quel est le plus grand poisson du monde ?|Le requin-baleine
+Quel est le plus grand lézard du monde ?|Le dragon de Komodo
+Quel est le plus petit oiseau du monde ?|Le colibri d'Elena (oiseau-mouche)
+Comment s'appelle le petit du lièvre ?|Le levraut
+Comment s'appelle le petit de l'oie ?|L'oison
+Comment s'appelle le petit de l'aigle ?|L'aiglon
+Comment s'appelle la femelle du sanglier ?|La laie
+Comment s'appelle la femelle du singe ?|La guenon
+Comment s'appelle l'étude des oiseaux ?|L'ornithologie
+Comment s'appelle l'étude des insectes ?|L'entomologie
+Comment s'appelle l'étude des volcans ?|La volcanologie
+Comment s'appelle la peur du vide ou de la hauteur ?|L'acrophobie
+Comment s'appelle la collection de timbres ?|La philatélie
+En quelle année a commencé la Première Guerre mondiale ?|1914
+En quelle année s'est terminée la Première Guerre mondiale ?|1918
+En quelle année a commencé la Seconde Guerre mondiale ?|1939
+En quelle année s'est terminée la Seconde Guerre mondiale ?|1945
+En quelle année a eu lieu le débarquement de Normandie ?|1944
+En quelle année a eu lieu la Révolution française ?|1789
+En quelle année Napoléon est-il devenu empereur ?|1804
+En quelle année a eu lieu la bataille de Waterloo ?|1815
+En quelle année a été abolie la peine de mort en France ?|1981
+En quelle année Charlemagne a-t-il été couronné empereur ?|800
+En quelle année est tombé l'Empire romain d'Occident ?|476
+En quelle année John F. Kennedy a-t-il été assassiné ?|1963
+En quelle année a eu lieu la catastrophe de Tchernobyl ?|1986
+Qui était le père de Louis-Philippe : un roi ou Philippe Égalité ?|Philippe Égalité
+Qui a signé l'édit de Nantes ?|Henri IV
+Qui a révoqué l'édit de Nantes ?|Louis XIV
+Qui a fait construire le château de Chambord ?|François Ier
+Qui a lancé l'appel du 18 juin 1940 ?|Charles de Gaulle
+Qui a porté la loi légalisant l'IVG en France en 1975 ?|Simone Veil
+Qui a peint le plafond de la chapelle Sixtine ?|Michel-Ange
+Qui a peint « Les Nymphéas » ?|Claude Monet
+Qui a peint « La Jeune Fille à la perle » ?|Johannes Vermeer
+Qui a peint « La Liberté guidant le peuple » ?|Eugène Delacroix
+Qui a peint « La Naissance de Vénus » conservée à Florence ?|Sandro Botticelli
+Qui a peint « Le Baiser » couvert d'or ?|Gustav Klimt
+Qui a peint les montres molles ?|Salvador Dalí
+Qui a peint « Le Radeau de la Méduse » ?|Théodore Géricault
+Qui a dessiné la pyramide du Louvre ?|Ieoh Ming Pei
+Quel architecte a conçu la Sagrada Família ?|Antoni Gaudí
+Qui a écrit « Madame Bovary » ?|Gustave Flaubert
+Qui a écrit « L'Étranger » ?|Albert Camus
+Qui a écrit « Les Fleurs du mal » ?|Charles Baudelaire
+Qui a écrit « Candide » ?|Voltaire
+Qui a écrit « Le Rouge et le Noir » ?|Stendhal
+Qui a écrit « À la recherche du temps perdu » ?|Marcel Proust
+Qui a écrit « Cyrano de Bergerac » ?|Edmond Rostand
+Qui a écrit « Bel-Ami » ?|Guy de Maupassant
+Qui a écrit « Don Quichotte » ?|Miguel de Cervantès
+Qui a écrit « Frankenstein » ?|Mary Shelley
+Qui a écrit « Dracula » ?|Bram Stoker
+Qui a écrit « Le Vieil Homme et la Mer » ?|Ernest Hemingway
+Qui a écrit « Guerre et Paix » ?|Léon Tolstoï
+Qui a écrit « Crime et Châtiment » ?|Fiodor Dostoïevski
+Qui a écrit « L'Odyssée » ?|Homère
+Qui a écrit « La Métamorphose » avec un homme changé en insecte ?|Franz Kafka
+Qui a composé « La Flûte enchantée » ?|Mozart
+Qui a composé « Le Lac des cygnes » ?|Tchaïkovski
+Qui a composé l'opéra « Carmen » ?|Georges Bizet
+Qui a composé « La Traviata » ?|Giuseppe Verdi
+Qui a composé la musique de Star Wars ?|John Williams
+Quel compositeur est devenu sourd ?|Beethoven
+Qui a réalisé « Psychose » ?|Alfred Hitchcock
+Qui a réalisé « Pulp Fiction » ?|Quentin Tarantino
+Qui a réalisé « Le Parrain » ?|Francis Ford Coppola
+Qui a réalisé « Inception » ?|Christopher Nolan
+Qui a réalisé « Le Fabuleux Destin d'Amélie Poulain » ?|Jean-Pierre Jeunet
+Qui a réalisé « Le Voyage de Chihiro » ?|Hayao Miyazaki
+Quel film a gagné la Palme d'or à Cannes en 2019 ?|Parasite
+Quel est le dieu grec de la mer ?|Poséidon
+Quelle est la déesse grecque de l'amour ?|Aphrodite
+Quelle est la déesse grecque de la sagesse ?|Athéna
+Quel est le dieu grec des Enfers ?|Hadès
+Quel est le roi des dieux romains ?|Jupiter
+Quel est le dieu romain de la guerre ?|Mars
+Quel dieu égyptien a une tête de chacal ?|Anubis
+Quel héros grec a un talon fragile ?|Achille
+Quel héros a accompli douze travaux ?|Héraclès (Hercule)
+Quel monstre vivait dans le labyrinthe de Crète ?|Le Minotaure
+Combien y avait-il de merveilles du monde antique ?|7
+Quelle merveille antique est encore debout ?|La pyramide de Khéops
+Combien de joueurs une équipe de rugby à VII a-t-elle ?|7
+Combien de joueurs une équipe de hockey sur glace a-t-elle sur la glace ?|6
+Combien de trous compte un parcours de golf complet ?|18
+Quelle est la distance d'un penalty au football, en mètres ?|11
+Combien de sets faut-il gagner en Grand Chelem chez les hommes ?|3
+Quel pays a inventé le judo ?|Le Japon
+Dans quelle ville se joue Wimbledon ?|Londres
+Quel nageur a gagné le plus de médailles olympiques ?|Michael Phelps
+Qui a gagné le plus de titres à Roland-Garros ?|Rafael Nadal
+Quelle est la valeur de la lettre K au Scrabble français ?|10
+Combien de cases a un plateau de Monopoly ?|40
+Quelle langue parle-t-on en Autriche ?|L'allemand
+Quelle langue parle-t-on en Argentine ?|L'espagnol
+Quelle langue parle-t-on au Mozambique, officiellement ?|Le portugais
+Quel alphabet utilise-t-on en Russie ?|L'alphabet cyrillique
+Quelle est la monnaie de la Suisse ?|Le franc suisse
+Quelle est la monnaie de la Pologne ?|Le zloty
+Quelle est la monnaie du Danemark ?|La couronne danoise
+Quelle est la monnaie de la Chine ?|Le yuan
+Quelle est la monnaie de l'Inde ?|La roupie
+Quelle est la monnaie du Maroc ?|Le dirham
+Quel pays a un drapeau qui n'est pas rectangulaire ?|Le Népal
+Quel pays a un cèdre sur son drapeau ?|Le Liban
+Quel pays a pour drapeau un disque rouge sur fond blanc ?|Le Japon
+Combien font 13 × 13 ?|169
+Combien font 25 × 16 ?|400
+Combien font 2 puissance 10 ?|1 024
+Quelle est la racine carrée de 225 ?|15
+Combien vaut la somme des angles d'un triangle ?|180 degrés
+Quels sont les deux premiers chiffres après la virgule de pi ?|14 (3,14)
+Quel est le seul nombre premier pair ?|2
+Que vaut le chiffre romain L ?|50
+Que vaut le chiffre romain D ?|500
+Comment écrit-on 2024 en chiffres romains ?|MMXXIV
+De quelle plante vient la vanille ?|D'une orchidée
+De quelle plante vient la tequila ?|L'agave
+De quelle fleur vient le safran ?|Le crocus
+Avec quelle céréale fait-on le saké ?|Le riz
+Quel est l'alcool de base du mojito ?|Le rhum
+Quel fromage met-on dans un vrai tiramisu ?|Le mascarpone
+Quel métal compose surtout les canettes ?|L'aluminium
+De quoi est composé le bronze ?|De cuivre et d'étain
+De quoi est composé le laiton ?|De cuivre et de zinc
+Que signifient les lettres ADN ?|Acide désoxyribonucléique
+Que signifie l'acronyme laser, en gros ?|Amplification de la lumière par émission stimulée de rayonnement
+Quel est le nom scientifique de l'espèce humaine ?|Homo sapiens
+# ESTIM
+Combien de jours dure une grossesse humaine, en moyenne ?|280|jours
+Combien d'os y a-t-il dans une main ?|27|os
+Combien de cartes compte un jeu d'Uno classique ?|108|cartes
+Combien de dominos compte un jeu classique ?|28|dominos
+En quelle année YouTube a-t-il été créé ?|2005|
+En quelle année Facebook a-t-il été lancé ?|2004|
+En quelle année est sorti le premier film « Star Wars » ?|1977|
+En quelle année est sorti le film « Titanic » ?|1997|
+En quelle année est sorti le premier film Harry Potter ?|2001|
+En quelle année est mort Michael Jackson ?|2009|
+En quelle année Mickey est-il apparu dans « Steamboat Willie » ?|1928|
+En quelle année a ouvert Disneyland Paris ?|1992|
+En quelle année ont eu lieu les premiers Jeux olympiques modernes ?|1896|
+En quelle année est né Albert Einstein ?|1879|
+En quelle année est mort Napoléon ?|1821|
+En quelle année la France a-t-elle gagné sa première Coupe du monde de foot ?|1998|
+En quelle année le premier métro de Paris a-t-il ouvert ?|1900|
+En quelle année ont été inventés les Pokémon ?|1996|
+En quelle année est né Kylian Mbappé ?|1998|
+Combien de films Harry Potter existe-t-il ?|8|films
+Combien d'albums de Tintin sont parus (inachevé compris) ?|24|albums
+Combien d'heures un chat dort-il par jour, environ ?|14|heures
+Combien pèse un ballon de foot officiel, environ ?|430|grammes
+Quelle est la longueur d'une piscine olympique ?|50|mètres
+Quelle est la hauteur d'un panier de basket, en centimètres ?|305|cm
+Quelle est la hauteur de l'Arc de Triomphe ?|50|mètres
+Quelle est la hauteur de la statue de la Liberté, avec le socle ?|93|mètres
+Quelle est la hauteur de la tour Montparnasse ?|210|mètres
+Combien de temps dure le trajet Paris–New York en avion, en heures ?|8|heures
+Quelle est la vitesse maximale d'un guépard ?|110|km/h
+Quelle est la vitesse de croisière d'un TGV ?|300|km/h
+Quelle est la vitesse de croisière d'un avion de ligne ?|900|km/h
+Combien mesure une girafe adulte mâle, environ ?|5|mètres
+Combien pèse un éléphant d'Afrique adulte mâle, environ ?|6000|kg
+Combien pèse le cerveau d'un adulte, environ ?|1400|grammes
+Combien de kilos de pain un Français mange-t-il par an, environ ?|40|kg
+Combien de sortes de fromages la France compte-t-elle, au minimum dit-on ?|1000|fromages
+Combien de communes la France compte-t-elle, environ ?|35000|communes
+Combien d'habitants compte Marseille, environ (en milliers) ?|870|milliers
+Combien de lettres compte le mot « anticonstitutionnellement » ?|25|lettres
+Combien de secondes y a-t-il dans une journée ?|86400|secondes
+Combien d'heures y a-t-il dans une année ?|8760|heures
+Combien de rayures rouges et blanches a le drapeau américain ?|13|rayures
+Combien de boules y a-t-il au billard américain, la blanche comprise ?|16|boules
+Quelle est la distance d'un semi-marathon, arrondie ?|21|km
+# ESTIM_HARD
+En quelle année a eu lieu la bataille d'Hastings ?|1066|
+En quelle année est né Léonard de Vinci ?|1452|
+En quelle année est mort Molière ?|1673|
+En quelle année est né Mozart ?|1756|
+En quelle année Galilée est-il né ?|1564|
+En quelle année les États-Unis ont-ils déclaré leur indépendance ?|1776|
+En quelle année l'esclavage a-t-il été définitivement aboli en France ?|1848|
+En quelle année a eu lieu le premier vol habité des frères Montgolfier ?|1783|
+En quelle année les frères Wright ont-ils fait leur premier vol ?|1903|
+En quelle année les frères Lumière ont-ils fait leur première projection publique payante ?|1895|
+En quelle année a été créée l'ONU ?|1945|
+En quelle année a été signé le traité de Rome ?|1957|
+En quelle année le Concorde a-t-il volé pour la première fois ?|1969|
+En quelle année a été clonée la brebis Dolly ?|1996|
+En quelle année Tintin est-il apparu ?|1929|
+En quelle année Astérix est-il apparu ?|1959|
+En quelle année a été construit le Colisée (fin des travaux, après J.-C.) ?|80|
+Combien de mètres mesure l'Empire State Building, antenne comprise ?|443|mètres
+Combien de mètres mesure la pyramide de Khéops aujourd'hui, environ ?|139|mètres
+Combien de mètres mesurent les tours de Notre-Dame de Paris ?|69|mètres
+Quelle est l'altitude du Kilimandjaro ?|5895|mètres
+Quelle est l'altitude du K2 ?|8611|mètres
+Quelle est la longueur du Nil ?|6650|km
+Quelle est la longueur de la Loire ?|1006|km
+Quelle est la longueur du canal de Panama ?|80|km
+Quelle est la longueur du viaduc de Millau ?|2460|mètres
+Quelle est la distance entre la Terre et le Soleil, en millions de km ?|150|millions de km
+Quel est le diamètre de la Lune ?|3474|km
+Combien de jours Mars met-elle pour faire le tour du Soleil ?|687|jours
+À quelle température le fer fond-il ?|1538|°C
+À quelle température l'or fond-il ?|1064|°C
+À combien de km/h tourne la Station spatiale autour de la Terre, environ ?|28000|km/h
+Combien de minutes la Station spatiale met-elle pour faire le tour de la Terre ?|92|minutes
+Combien de muscles compte le corps humain, environ ?|640|muscles
+Combien de fois le cœur bat-il par jour, environ ?|100000|battements
+Combien de litres d'air respire-t-on par jour, environ ?|11000|litres
+Combien pèse une baleine bleue, environ, en tonnes ?|150|tonnes
+Combien de kilos de bambou un panda mange-t-il par jour, environ ?|15|kg
+Combien de papilles gustatives a la langue, environ ?|10000|papilles
+Combien de personnes étaient à bord du Titanic, environ ?|2200|personnes
+Combien d'îles compte l'Indonésie, environ ?|17000|îles
+Combien de volcans actifs y a-t-il sur Terre, environ ?|1500|volcans
+Combien d'œuvres sont exposées au Louvre, environ ?|35000|œuvres
+Combien de rivets compte la tour Eiffel ?|2500000|rivets
+Combien de tonnes pèse la tour Eiffel, environ ?|10100|tonnes
+Combien de places compte le Stade de France pour le foot, environ ?|80000|places
+Combien de victoires d'étape Mark Cavendish a-t-il sur le Tour de France ?|35|victoires
+Combien de buts Just Fontaine a-t-il marqués à la Coupe du monde 1958 ?|13|buts
+En combien de centièmes de seconde au-dessus de 9 s Usain Bolt court-il le 100 m ?|58|centièmes
+Combien de lettres compte l'alphabet grec ?|24|lettres
+# DICO
+Abscisse|Coordonnée horizontale d'un point sur un graphique.
+Acariâtre|D'une humeur difficile et désagréable.
+Aficionado|Amateur passionné, à l'origine de courses de taureaux.
+Alambiqué|Exagérément compliqué et contourné.
+Algarade|Dispute vive et soudaine.
+Amphigouri|Discours ou écrit confus et incompréhensible.
+Anathème|Condamnation totale et publique.
+Antépénultième|Qui vient juste avant l'avant-dernier.
+Anosmie|Perte de l'odorat.
+Aphone|Qui n'a plus de voix.
+Apiculture|Élevage des abeilles.
+Apostat|Personne qui a renié sa religion ou sa doctrine.
+Arachnéen|Léger et fin comme une toile d'araignée.
+Argutie|Raisonnement trop subtil, chicanerie.
+Aruspice|Devin romain qui lisait l'avenir dans les entrailles des animaux.
+Auriculaire|Le petit doigt de la main.
+Avanie|Affront humiliant fait en public.
+Bagou|Facilité à parler, avec un certain culot.
+Balivernes|Propos sans intérêt, sornettes.
+Baliverner|Dire des choses futiles.
+Bamboche|Petite fête bien arrosée.
+Barbifier|Raser la barbe, ou ennuyer profondément.
+Barguignage|Fait d'hésiter longtemps avant de se décider.
+Bathyscaphe|Engin conçu pour explorer les grandes profondeurs marines.
+Béotien|Personne ignorante d'un sujet, profane.
+Berlue|Vision trompeuse, hallucination passagère.
+Bibliophile|Personne qui aime et collectionne les beaux livres.
+Bichonner|Prendre soin de quelqu'un avec tendresse.
+Billebaude|Désordre, confusion ; à la chasse, tir au hasard.
+Bimbeloterie|Commerce ou fabrication de petits bibelots.
+Blatérer|Crier, en parlant du chameau.
+Bouter|Pousser dehors, chasser.
+Bruire|Produire un son léger et continu.
+Cabotin|Personne qui cherche à se faire remarquer.
+Cagoterie|Attitude de faux dévot.
+Calamistré|Se dit de cheveux ondulés et lustrés.
+Callosité|Épaississement et durcissement de la peau.
+Camarde|La mort, représentée sans nez.
+Capharnaüm|Endroit rempli d'objets en grand désordre.
+Capilotade|État de ce qui est réduit en morceaux.
+Capiteux|Qui monte à la tête, comme un vin ou un parfum.
+Caudataire|Personne qui portait la traîne d'un grand personnage.
+Céladon|Vert pâle, ou amoureux timide et tendre.
+Chantourner|Découper une pièce de bois selon un contour courbe.
+Chiromancie|Divination par les lignes de la main.
+Circonspect|Prudent et réservé.
+Coryza|Le nom savant du rhume de cerveau.
+Cruciverbiste|Amateur de mots croisés.
+Cynégétique|Qui concerne la chasse.
+Débonnaire|D'une bonté tranquille, un peu faible.
+Déambuler|Se promener sans but précis.
+Défenestrer|Jeter quelqu'un par la fenêtre.
+Dilettante|Personne qui fait quelque chose pour le plaisir, sans s'appliquer.
+Ectoplasme|Forme floue qui sortirait du corps d'un médium.
+Édulcorer|Adoucir, rendre plus sucré ou moins dur.
+Égrillard|D'une gaieté un peu grivoise.
+Élucubration|Pensée compliquée et peu sensée.
+Emphytéotique|Se dit d'un bail de très longue durée.
+Épistolaire|Qui concerne la correspondance par lettres.
+Épithalame|Poème composé pour un mariage.
+Escogriffe|Homme grand et mal bâti.
+Estafilade|Longue coupure, surtout au visage.
+Estourbir|Assommer.
+Éthéré|Très léger, presque immatériel.
+Étique|D'une maigreur extrême.
+Exégèse|Explication détaillée d'un texte.
+Fallacieux|Trompeur, destiné à induire en erreur.
+Fatrasie|Poème médiéval volontairement absurde.
+Fesse-mathieu|Vieux mot pour désigner un avare ou un usurier.
+Fieffé|Qui a un défaut au plus haut point.
+Flavescent|Qui tire sur le jaune doré.
+Forfanterie|Vantardise.
+Fuligineux|Qui a la couleur de la suie, ou très obscur.
+Gabegie|Gaspillage dû à une mauvaise gestion.
+Gargariser|Se rincer la gorge avec un liquide.
+Gémellité|Fait d'être jumeaux.
+Glabre|Dépourvu de poils.
+Gobe-mouches|Petit oiseau, ou personne très naïve.
+Gougnafier|Bon à rien, personne grossière.
+Grabataire|Malade qui ne peut plus quitter son lit.
+Gravide|Se dit d'une femelle qui attend des petits.
+Grégaire|Qui aime vivre en groupe, en troupeau.
+Hallali|Cri de chasse annonçant que l'animal est aux abois.
+Harangue|Discours solennel devant une foule.
+Hâve|Pâle et amaigri.
+Hebdomadaire|Qui a lieu chaque semaine.
+Horripilation|Chair de poule, hérissement des poils.
+Immarcescible|Qui ne peut pas se flétrir.
+Impécunieux|Qui manque d'argent.
+Impavide|Qui n'éprouve aucune peur.
+Impéritie|Incapacité, manque d'aptitude dans sa fonction.
+Incunable|Livre imprimé avant l'année 1501.
+Irénique|Qui cherche la paix et évite les conflits.
+Jocrisse|Benêt qui se laisse mener.
+Jouvenceau|Jeune homme, en langage ancien.
+Kakemono|Peinture japonaise suspendue verticalement.
+Laconique|Qui s'exprime en très peu de mots.
+Lapalissade|Affirmation tellement évidente qu'elle fait rire.
+Lénifiant|Qui calme et apaise, parfois trop.
+Ligneux|Qui a la nature du bois.
+Lippu|Qui a de grosses lèvres.
+Loquace|Qui parle volontiers et beaucoup.
+Lycanthrope|Homme qui se change en loup.
+Marivaudage|Badinage galant et raffiné.
+Matois|Rusé sous des airs de bonhomie.
+Matamore|Faux brave, vantard.
+Mégalomane|Personne qui a la folie des grandeurs.
+Mélopée|Chant monotone et mélancolique.
+Mnémotechnique|Qui aide à mémoriser.
+Moribond|Qui est près de mourir.
+Myrmidon|Homme de très petite taille ou insignifiant.
+Nycthémère|Durée de 24 heures comprenant un jour et une nuit.
+Obséquieux|Exagérément poli, presque servile.
+Odalisque|Femme de chambre d'un harem.
+Oisillon|Petit de l'oiseau.
+Olibrius|Personnage au comportement bizarre.
+Onirique|Qui rappelle le rêve.
+Onomastique|Étude des noms propres.
+Ostracisme|Exclusion d'une personne par un groupe.
+Palimpseste|Parchemin dont on a effacé le texte pour écrire dessus.
+Panégyrique|Discours qui fait l'éloge de quelqu'un.
+Parcimonie|Épargne minutieuse, utilisation en très petite quantité.
+Patibulaire|Qui a un air inquiétant, digne d'un gibet.
+Pécuniaire|Qui concerne l'argent.
+Pérégrination|Long voyage avec de nombreux déplacements.
+Péremptoire|Qui n'admet aucune réplique.
+Péronnelle|Jeune femme sotte et bavarde, en vieux français.
+Philistin|Personne fermée aux arts et à la nouveauté.
+Picrocholin|Se dit d'un conflit aux causes ridicules.
+Plantigrade|Animal qui marche sur la plante des pieds.
+Ploutocrate|Personne puissante grâce à sa richesse.
+Pogonophobie|Peur des barbes.
+Procrastination|Habitude de tout remettre au lendemain.
+Prosélyte|Personne récemment convertie, qui veut convaincre les autres.
+Prosopagnosie|Incapacité à reconnaître les visages.
+Pusillanimité|Manque de courage et de caractère.
+Quidam|Individu dont on ne connaît pas le nom.
+Quolibet|Moquerie lancée à quelqu'un.
+Raminagrobis|Nom de gros chat dans la littérature ancienne.
+Rastaquouère|Étranger au luxe voyant et douteux, en vieux français.
+Ratiociner|Raisonner de façon trop longue et subtile.
+Rebouteux|Personne qui remet les membres démis sans être médecin.
+Rémige|Grande plume de l'aile d'un oiseau.
+Rubicond|Très rouge, en parlant du visage.
+Sardonique|D'une moquerie méchante.
+Schadenfreude|Joie ressentie devant le malheur des autres.
+Sibyllin|Mystérieux et difficile à comprendre.
+Soliloque|Discours d'une personne qui se parle à elle-même.
+Somptuaire|Relatif aux dépenses, surtout de luxe.
+Sporadique|Qui se produit de temps en temps, irrégulièrement.
+Stentor|Se dit d'une voix très puissante.
+Stipendier|Payer quelqu'un pour une mauvaise action.
+Superfétatoire|Qui s'ajoute inutilement, superflu.
+Sybarite|Personne qui recherche les plaisirs et le luxe.
+Taciturne|Qui parle peu.
+Tartarinade|Vantardise ridicule.
+Tautologie|Répétition inutile de la même idée.
+Thaumaturge|Personne qui fait des miracles.
+Tintamarre|Grand bruit désordonné.
+Tintinnabuler|Sonner comme un petit grelot.
+Tohu-bohu|Grande confusion bruyante.
+Tonitruant|Bruyant comme le tonnerre.
+Trublion|Personne qui sème le trouble.
+Truculent|Haut en couleur, plein de verve.
+Turlupiner|Tracasser, tourmenter.
+Ultracrépidarianisme|Fait de donner son avis sur un sujet qu'on ne connaît pas.
+Uxorieux|Qui se laisse dominer par sa femme.
+Valétudinaire|Qui est souvent malade.
+Vénal|Prêt à tout pour de l'argent.
+Vermifuge|Produit qui élimine les vers intestinaux.
+Vernaculaire|Propre à un pays ou à une région, en parlant d'une langue.
+Vicinal|Se dit d'un chemin qui relie des villages voisins.
+Vindicatif|Qui cherche à se venger.
+Volubile|Qui parle beaucoup et rapidement.
+Xylophage|Qui se nourrit de bois.
+Zeugme|Figure de style qui relie à un même mot deux termes très différents.
+# DICO_ANIME
+Senpai|Élève ou collègue plus ancien, à qui l'on doit le respect.
+Kōhai|Élève ou collègue plus jeune ou moins expérimenté.
+Sensei|Professeur ou maître.
+Nakama|Compagnon, ami très proche.
+Kawaii|Mignon, adorable.
+Sugoi|Génial, incroyable.
+Yōkai|Créature surnaturelle du folklore japonais.
+Oni|Démon ou ogre à cornes du folklore japonais.
+Kitsune|Renard aux pouvoirs magiques.
+Tanuki|Chien viverrin, réputé farceur et capable de se transformer.
+Shinigami|Dieu de la mort.
+Tsundere|Personnage froid en apparence, mais tendre au fond.
+Yandere|Personnage amoureux jusqu'à la folie dangereuse.
+Isekai|Genre où le héros est envoyé dans un autre monde.
+Shōnen|Manga destiné d'abord aux jeunes garçons.
+Shōjo|Manga destiné d'abord aux jeunes filles.
+Mangaka|Auteur ou autrice de mangas.
+Seiyū|Comédien ou comédienne de doublage japonais.
+Dōjinshi|Manga auto-édité, souvent par des fans.
+Otaku|Fan passionné, souvent de mangas et d'animés.
+Chibi|Version petite et mignonne d'un personnage.
+Mecha|Genre avec des robots géants.
+Bentō|Repas complet présenté dans une boîte.
+Onigiri|Boulette de riz, souvent entourée d'algue.
+Mochi|Gâteau de pâte de riz gluant.
+Yukata|Kimono léger d'été.
+Hakama|Pantalon large plissé porté par les samouraïs.
+Geta|Sandales japonaises en bois.
+Katana|Long sabre courbe des samouraïs.
+Torii|Portail à l'entrée d'un sanctuaire shinto.
+Matsuri|Fête traditionnelle japonaise.
+Dōjō|Salle où l'on pratique les arts martiaux.
+Kaijū|Monstre géant, comme Godzilla.
+Omiyage|Cadeau souvenir rapporté d'un voyage.
+Tadaima|« Je suis rentré », dit en arrivant chez soi.
+Okaeri|« Bon retour », dit à quelqu'un qui rentre.
+# SONGS
+Meunier, tu dors|Comptine|enfant
+Sur le pont d'Avignon|Comptine|enfant
+Ainsi font, font, font|Comptine|enfant
+Promenons-nous dans les bois|Comptine|enfant
+Savez-vous planter les choux ?|Comptine|enfant
+Il court, il court, le furet|Comptine|enfant
+Pomme de reinette et pomme d'api|Comptine|enfant
+Dans la forêt lointaine|Comptine|enfant
+À la claire fontaine|Chanson traditionnelle|enfant
+Cadet Rousselle|Chanson traditionnelle|enfant
+Le bon roi Dagobert|Chanson traditionnelle|enfant
+Un kilomètre à pied|Chanson de marche|enfant
+La famille Tortue|Comptine|enfant
+Mon beau sapin|Chant de Noël|enfant
+Douce nuit|Chant de Noël|enfant
+Il est né le divin enfant|Chant de Noël|enfant
+J'ai du bon tabac|Chanson traditionnelle|enfant
+Sur le pont du Nord|Chanson traditionnelle|enfant
+La Javanaise|Serge Gainsbourg|fr
+Ne me quitte pas|Jacques Brel|fr
+Amsterdam|Jacques Brel|fr
+Emmenez-moi|Charles Aznavour|fr
+Hier encore|Charles Aznavour|fr
+Milord|Édith Piaf|fr
+Hymne à l'amour|Édith Piaf|fr
+Les Copains d'abord|Georges Brassens|fr
+L'Été indien|Joe Dassin|fr
+Et si tu n'existais pas|Joe Dassin|fr
+Siffler sur la colline|Joe Dassin|fr
+Alexandrie Alexandra|Claude François|fr
+Cette année-là|Claude François|fr
+Magnolias for Ever|Claude François|fr
+Comme d'habitude|Claude François|fr
+Laissez-moi danser|Dalida|fr
+Gigi l'amoroso|Dalida|fr
+Poupée de cire, poupée de son|France Gall|fr
+Ella, elle l'a|France Gall|fr
+Résiste|France Gall|fr
+La Maladie d'amour|Michel Sardou|fr
+En chantant|Michel Sardou|fr
+Je vais t'aimer|Michel Sardou|fr
+Que je t'aime|Johnny Hallyday|fr
+Quelque chose de Tennessee|Johnny Hallyday|fr
+Je te promets|Johnny Hallyday|fr
+Gabrielle|Johnny Hallyday|fr
+Je te donne|Jean-Jacques Goldman et Michael Jones|fr
+Quand la musique est bonne|Jean-Jacques Goldman|fr
+Envole-moi|Jean-Jacques Goldman|fr
+Encore un soir|Céline Dion|fr
+Pour que tu m'aimes encore|Céline Dion|fr
+Mistral gagnant|Renaud|fr
+Petite Marie|Francis Cabrel|fr
+La Corrida|Francis Cabrel|fr
+Foule sentimentale|Alain Souchon|fr
+La Groupie du pianiste|Michel Berger|fr
+Le Paradis blanc|Michel Berger|fr
+On va s'aimer|Gilbert Montagné|fr
+Les Démons de minuit|Images|fr
+Voyage, voyage|Desireless|fr
+Macumba|Jean-Pierre Mader|fr
+Nuit de folie|Début de soirée|fr
+Partenaire particulier|Partenaire particulier|fr
+Femme libérée|Cookie Dingler|fr
+Marcia Baïla|Les Rita Mitsouko|fr
+J'ai demandé à la lune|Indochine|fr
+Trois nuits par semaine|Indochine|fr
+Un autre monde|Téléphone|fr
+Ça (c'est vraiment toi)|Téléphone|fr
+Cendrillon|Téléphone|fr
+La Tribu de Dana|Manau|fr
+Belle|Notre-Dame de Paris|fr
+Le Temps des cathédrales|Notre-Dame de Paris|fr
+Les Rois du monde|Roméo et Juliette|fr
+Aimer|Roméo et Juliette|fr
+Casser la voix|Patrick Bruel|fr
+Place des grands hommes|Patrick Bruel|fr
+Sympathique|Pink Martini|fr
+Il jouait du piano debout|France Gall|fr
+Le Sud|Nino Ferrer|fr
+Je suis malade|Serge Lama|fr
+Capri, c'est fini|Hervé Vilard|fr
+Aline|Christophe|fr
+La Ballade des gens heureux|Gérard Lenorman|fr
+Tourner les serviettes|Patrick Sébastien|fr
+La Chenille|La Bande à Basile|fr
+Le Petit Train|Les Rita Mitsouko|fr
+Le Tourbillon de la vie|Jeanne Moreau|fr
+Sous le vent|Garou et Céline Dion|fr
+Je suis un homme|Zazie|fr
+Formidable|Stromae|fr
+Tous les mêmes|Stromae|fr
+L'Enfer|Stromae|fr
+Balance ton quoi|Angèle|fr
+Tout oublier|Angèle et Roméo Elvis|fr
+La Grenade|Clara Luciani|fr
+Basique|Orelsan|fr
+Est-ce que tu m'aimes ?|Gims|fr
+J'me tire|Gims|fr
+Sapés comme jamais|Gims et Niska|fr
+Bande organisée|13'Organisé|fr
+Sur ma route|Black M|fr
+Avenir|Louane|fr
+Je m'en vais|Vianney|fr
+Pas là|Vianney|fr
+Cosmo|Soprano|fr
+À la vie, à l'amour|Soprano|fr
+Elle me dit|Mika|fr
+Caravane|Raphaël|fr
+Pookie|Aya Nakamura|fr
+Louxor j'adore|Philippe Katerine|fr
+Beat It|Michael Jackson|inter
+Smooth Criminal|Michael Jackson|inter
+Black or White|Michael Jackson|inter
+We Are the Champions|Queen|inter
+Another One Bites the Dust|Queen|inter
+Don't Stop Me Now|Queen|inter
+I Want to Break Free|Queen|inter
+Mamma Mia|ABBA|inter
+Gimme! Gimme! Gimme!|ABBA|inter
+Waterloo|ABBA|inter
+Yesterday|The Beatles|inter
+Let It Be|The Beatles|inter
+Yellow Submarine|The Beatles|inter
+Here Comes the Sun|The Beatles|inter
+All You Need Is Love|The Beatles|inter
+Satisfaction|The Rolling Stones|inter
+Paint It Black|The Rolling Stones|inter
+Smoke on the Water|Deep Purple|inter
+Another Brick in the Wall|Pink Floyd|inter
+Back in Black|AC/DC|inter
+Thunderstruck|AC/DC|inter
+The Final Countdown|Europe|inter
+Eye of the Tiger|Survivor|inter
+Jump|Van Halen|inter
+Livin' on a Prayer|Bon Jovi|inter
+Sweet Child o' Mine|Guns N' Roses|inter
+Zombie|The Cranberries|inter
+Wonderwall|Oasis|inter
+Creep|Radiohead|inter
+Californication|Red Hot Chili Peppers|inter
+In the End|Linkin Park|inter
+Boulevard of Broken Dreams|Green Day|inter
+Viva la Vida|Coldplay|inter
+The Scientist|Coldplay|inter
+Radioactive|Imagine Dragons|inter
+Believer|Imagine Dragons|inter
+Take On Me|a-ha|inter
+Sweet Dreams|Eurythmics|inter
+Girls Just Want to Have Fun|Cyndi Lauper|inter
+Like a Virgin|Madonna|inter
+Hung Up|Madonna|inter
+Wannabe|Spice Girls|inter
+Baby One More Time|Britney Spears|inter
+Toxic|Britney Spears|inter
+I Want It That Way|Backstreet Boys|inter
+Barbie Girl|Aqua|inter
+Blue (Da Ba Dee)|Eiffel 65|inter
+Freed from Desire|Gala|inter
+What Is Love|Haddaway|inter
+Rhythm Is a Dancer|Snap!|inter
+Believe|Cher|inter
+Dragostea din tei|O-Zone|inter
+Crazy Frog (Axel F)|Crazy Frog|inter
+Waka Waka|Shakira|inter
+Hips Don't Lie|Shakira|inter
+Crazy in Love|Beyoncé|inter
+Halo|Beyoncé|inter
+Single Ladies|Beyoncé|inter
+Umbrella|Rihanna|inter
+Diamonds|Rihanna|inter
+Poker Face|Lady Gaga|inter
+Bad Romance|Lady Gaga|inter
+Shallow|Lady Gaga et Bradley Cooper|inter
+Firework|Katy Perry|inter
+Someone Like You|Adele|inter
+Hello|Adele|inter
+Uptown Funk|Mark Ronson et Bruno Mars|inter
+Just the Way You Are|Bruno Mars|inter
+Perfect|Ed Sheeran|inter
+Bad Habits|Ed Sheeran|inter
+Shake It Off|Taylor Swift|inter
+Flowers|Miley Cyrus|inter
+Wrecking Ball|Miley Cyrus|inter
+Baby|Justin Bieber|inter
+Levitating|Dua Lipa|inter
+As It Was|Harry Styles|inter
+Bad Guy|Billie Eilish|inter
+Dance Monkey|Tones and I|inter
+Levels|Avicii|inter
+Titanium|David Guetta et Sia|inter
+Get Lucky|Daft Punk|inter
+One More Time|Daft Punk|inter
+Around the World|Daft Punk|inter
+Pump It|The Black Eyed Peas|inter
+I Gotta Feeling|The Black Eyed Peas|inter
+Lose Yourself|Eminem|inter
+Hey Ya!|OutKast|inter
+Take Me Home, Country Roads|John Denver|inter
+Stand by Me|Ben E. King|inter
+What a Wonderful World|Louis Armstrong|inter
+My Way|Frank Sinatra|inter
+New York, New York|Frank Sinatra|inter
+Jailhouse Rock|Elvis Presley|inter
+Can't Help Falling in Love|Elvis Presley|inter
+No Woman, No Cry|Bob Marley|inter
+Three Little Birds|Bob Marley|inter
+Hallelujah|Leonard Cohen|inter
+I Will Always Love You|Whitney Houston|inter
+September|Earth, Wind & Fire|inter
+Stayin' Alive|Bee Gees|inter
+Daddy Cool|Boney M.|inter
+Rasputin|Boney M.|inter
+Sweet Caroline|Neil Diamond|inter
+La Bamba|Ritchie Valens|inter
+Bella ciao|Chant italien|inter
+Volare|Domenico Modugno|inter
+Sarà perché ti amo|Ricchi e Poveri|inter
+All I Want for Christmas Is You|Mariah Carey|inter
+Last Christmas|Wham!|inter
+Le générique de Star Wars|Star Wars|film
+Le thème d'Indiana Jones|Indiana Jones|film
+Le thème de Jurassic Park|Jurassic Park|film
+Le thème de Superman|Superman|film
+Le thème du Parrain|Le Parrain|film
+Le thème de Rocky|Rocky|film
+Le thème du Bon, la Brute et le Truand|Ennio Morricone|film
+Le thème des Avengers|Avengers|film
+Le thème de Retour vers le futur|Retour vers le futur|film
+Le thème de Game of Thrones|Game of Thrones|film
+Le thème de Stranger Things|Stranger Things|film
+Le générique de Friends|Friends|film
+Le générique de La Famille Addams|La Famille Addams|film
+Le générique d'Inspecteur Gadget|Inspecteur Gadget|film
+Le générique des Mystérieuses Cités d'or|Les Mystérieuses Cités d'or|film
+Le générique d'Olive et Tom|Olive et Tom|film
+Le générique de Scooby-Doo|Scooby-Doo|film
+Le générique des Tortues Ninja|Tortues Ninja|film
+Le générique de Spider-Man|Spider-Man|film
+Le générique de Totally Spies|Totally Spies|film
+Le générique de Fort Boyard|Fort Boyard|film
+Le thème de Super Mario|Super Mario Bros.|film
+Le thème de Zelda|The Legend of Zelda|film
+Ce rêve bleu|Aladdin|film
+Je suis ton meilleur ami|Aladdin|film
+L'Histoire de la vie|Le Roi lion|film
+L'amour brille sous les étoiles|Le Roi lion|film
+Il en faut peu pour être heureux|Le Livre de la jungle|film
+Être un homme comme vous|Le Livre de la jungle|film
+Partir là-bas|La Petite Sirène|film
+Histoire éternelle|La Belle et la Bête|film
+Siffler en travaillant|Blanche-Neige|film
+Heigh-Ho|Blanche-Neige|film
+Supercalifragilisticexpialidocious|Mary Poppins|film
+Comme un homme|Mulan|film
+Le Bleu lumière|Vaiana|film
+Ne parlons pas de Bruno|Encanto|film
+Je voudrais un bonhomme de neige|La Reine des neiges|film
+Je veux y croire|Raiponce|film
+Je suis ton ami|Toy Story|film
+Over the Rainbow|Le Magicien d'Oz|film
+Singin' in the Rain|Chantons sous la pluie|film
+You're the One That I Want|Grease|film
+(I've Had) The Time of My Life|Dirty Dancing|film
+Chandelle magique|Le Bossu de Notre-Dame|film
+La Panse de brebis farcie|Kaamelott|film
+# CHARS
+Le Grinch|film|Déteste Noël, ricane et se frotte les mains
+Dumbledore|film|Très calme et mystérieux, puis il crie sur Harry
+Voldemort|film|« Harry Potter ! » (voix sifflante, comme un serpent)
+Rogue (Harry Potter)|film|Parle très lentement : « Mon… sieur… Potter. »
+Dobby|film|« Dobby est un elfe libre ! »
+Edna Mode (Les Indestructibles)|film|« Pas de cape ! »
+Le Chat potté|film|Accent espagnol, puis les yeux tout mignons
+L'Âne de Shrek|film|« On est bientôt arrivés ? » (sans s'arrêter)
+Maléfique|film|Grand rire et malédictions au bout des doigts
+Cruella d'Enfer|film|Hystérique, cigarette au bec, veut des manteaux de dalmatiens
+Le capitaine Crochet|film|Peur panique du tic-tac du crocodile
+Peter Pan|film|Vole partout et refuse de grandir
+Le Chapelier fou|film|« Joyeux non-anniversaire ! »
+La Reine de cœur|film|« Qu'on lui coupe la tête ! »
+Baloo|film|Se gratte le dos et danse, très détendu
+Mufasa|film|« Souviens-toi de qui tu es. » (voix grave et sage)
+Rafiki|film|Rit tout seul et tape sur la tête avec un bâton
+Woody (Toy Story)|film|« Y a un serpent dans ma botte ! »
+WALL-E|film|Petits bruits de robot et « Èèève… »
+Olaf|film|« J'aime les gros câlins ! »
+Groot|film|« Je s'appelle Groot. » (et rien d'autre)
+Iron Man|film|« Je suis Iron Man. » (sûr de lui, très cool)
+Thor|film|Voix de dieu, appelle son marteau en tendant la main
+Captain America|film|« Avengers… rassemblement ! »
+Thanos|film|Claque des doigts : « Je suis inéluctable. »
+Deadpool|film|Parle au public et se moque de tout le monde
+Harley Quinn|film|Rire fou et batte de baseball
+Le Pingouin (Batman)|film|Marche en se dandinant : « Couac couac couac ! »
+Wolverine|film|Grogne et sort ses griffes
+Obi-Wan Kenobi|film|Sage : « Ce ne sont pas ces droïdes-là que vous recherchez. »
+R2-D2|film|Uniquement des bips, très expressifs
+C-3PO|film|Raide comme un piquet, panique poliment
+Jabba le Hutt|film|Énorme rire gras : « Ho ho ho… »
+Neo (Matrix)|film|Esquive des balles au ralenti
+Rambo|film|Bandeau, muscles, regard perdu
+Tony Montana|film|« Dis bonjour à mon petit copain ! »
+Hannibal Lecter|film|Très calme et très inquiétant, bruit de langue
+La fille de L'Exorciste|film|Voix de démon et tête qui tourne
+Ghostface (Scream)|film|« C'est quoi, ton film d'horreur préféré ? » (au téléphone)
+Godzilla|film|Pas lourds, écrase la ville et rugit
+King Kong|film|Se frappe la poitrine et attrape des avions
+Zorro|film|Trace un Z avec son épée
+D'Artagnan|film|« Un pour tous, tous pour un ! »
+Robin des bois|film|Vole aux riches en se vantant
+Merlin (Kaamelott)|film|Vexé qu'on doute de sa magie
+Le roi Arthur (Kaamelott)|film|Désespéré par tous ses chevaliers
+Karadoc (Kaamelott)|film|« Le gras, c'est la vie ! »
+Hubert le majordome très chic|film|« Monsieur est servi. » (en méprisant tout le monde)
+Popeye|film|Avale ses épinards et gonfle les bras
+Bugs Bunny|film|« Quoi d'neuf, docteur ? » (en mangeant une carotte)
+Titi|film|« J'ai cru voir un rominet ! »
+Vil Coyote|film|Tombe d'une falaise au ralenti, avec un panneau
+La Panthère rose|film|Marche sur la pointe des pieds en musique
+Bart Simpson|film|« Ay, caramba ! »
+Monsieur Burns|film|« Excellent… » (en joignant les doigts)
+Eric Cartman|film|Voix nasillarde, boude : « Je rentre chez moi ! »
+Gaston Lagaffe|film|« M'enfin ?! »
+Le capitaine Haddock|film|« Mille milliards de mille sabords ! »
+Le professeur Tournesol|film|N'entend rien : « Un peu plus à l'ouest. »
+Dupond et Dupont|film|« Je dirais même plus… »
+Averell Dalton|film|« Quand est-ce qu'on mange ? »
+Joe Dalton|film|Pique une colère : « Je hais Lucky Luke ! »
+Le Grand Schtroumpf|film|Remplace tous les verbes par « schtroumpfer »
+Gargamel|film|« Je les aurai, ces maudits Schtroumpfs ! »
+Dora l'exploratrice|film|Pose une question au public et attend la réponse
+Peppa Pig|film|Grogne à la fin de chaque phrase
+Un Télétubby|film|« Encore ! Encore ! » et gros câlin
+Vegeta|film|« Je suis le prince des Saiyans ! »
+Naruto|film|Mime les signes ninja : « Multi-clonage ! »
+Zoro (One Piece)|film|Trois sabres, et se perd tout de suite
+Sanji (One Piece)|film|Fond d'amour devant toutes les filles
+L (Death Note)|film|Accroupi sur sa chaise, mange du sucre en réfléchissant
+Ryuk (Death Note)|film|Ricane et réclame une pomme
+Tortue Géniale|film|Vieux coquin avec sa canne et ses lunettes
+Saitama (One Punch Man)|film|Totalement blasé : « OK. »
+Sherlock Holmes version moderne|film|Déduit toute ta vie en te regardant deux secondes
+Mercredi Addams|film|Ne cligne jamais des yeux, ne sourit jamais
+Professeur Farfelu dans son labo|film|« Ça marche ! C'EST VIVANT ! »
+Dracula|film|Accent de Transylvanie et grande cape
+Un zombie|film|« Cerveaauuux… »
+Un pirate|film|« À l'abordage, moussaillons ! »
+Un cow-boy de western|film|« Cette ville est trop petite pour nous deux. »
+Un robot en panne|film|« Erreur… erreur… système… »
+Un extraterrestre en visite|film|« Menez-moi à votre chef. »
+Charles de Gaulle|star|« Je vous ai compris ! »
+Nicolas Sarkozy|star|Épaules qui bougent et « Moi, je vais vous dire… »
+François Hollande|star|« Moi, président… » (et beaucoup d'hésitations)
+Barack Obama|star|« Yes, we can! »
+La reine d'Angleterre|star|Petit salut de la main, très digne
+Napoléon|star|Main dans le gilet, donne des ordres à tout le monde
+Karl Lagerfeld|star|Parle à toute vitesse et trouve tout affreux
+Gérard Depardieu|star|Gros soupirs, grosse voix, parle de nourriture
+Louis de Funès|star|S'énerve en grimaçant : « Ma biche ! » puis explose
+Bourvil|star|Naïf et gentil, « Ah ben ça va, hein ! »
+Jean-Paul Belmondo|star|Grand sourire, cascades et décontraction
+Omar Sy|star|Grand éclat de rire et pas de danse
+Jamel Debbouze|star|Parle vite, invente des mots, bouge partout
+Florence Foresti|star|Mère épuisée qui explose
+Gad Elmaleh|star|« Où est Brian ? Brian is in the kitchen! »
+Cyril Lignac|star|« Gourmand, croquant ! »
+Stéphane Plaza|star|Maladroit, casse tout pendant la visite
+Denis Brogniart|star|« Ah ! » et « La sentence est irrévocable. »
+Jean-Pierre Foucault|star|« C'est votre dernier mot ? »
+Édith Piaf|star|Roule les R, les mains sur le cœur
+Charles Aznavour|star|Chante très triste, la main qui tremble
+Mylène Farmer|star|Voix toute douce et gestes mystérieux
+Aya Nakamura|star|« Oh, Djadja ! » avec beaucoup d'attitude
+Jul|star|Le signe Jul avec les mains, accent marseillais
+Shakira|star|Ne peut pas s'empêcher de bouger les hanches
+Elvis Presley|star|Jambe qui tremble et « Thank you very much »
+Freddie Mercury|star|« Ay-oh ! » et fait chanter toute la salle
+Beyoncé|star|Diva : vent dans les cheveux et regard qui tue
+Kylian Mbappé|star|Bras croisés, pouces vers le haut
+Cristiano Ronaldo|star|Saute, se retourne : « SIUUU ! »
+Didier Deschamps|star|Parle beaucoup sans rien dire : « L'important, c'est le groupe. »
+Éric Cantona|star|Col relevé, parle de mouettes et de sardines
+Usain Bolt|star|Fait l'éclair avec les bras
+Rafael Nadal|star|Rituel interminable avant de servir : nez, oreilles, short
+Mike Tyson|star|Cheveu sur la langue et regard terrifiant
+Un prof de yoga|star|« On inspiiire… et on lâche prise. »
+Un prof de sport survolté|star|« Allez, encore dix ! On lâche rien ! »
+Un agent immobilier|star|« C'est cosy » (pour un placard)
+Un influenceur|star|« Coucou mes amours ! Code promo ! »
+Un guide de musée|star|Chuchote et s'extasie devant un clou
+Un pilote d'avion|star|« Mesdames et messieurs, ici votre commandant… »
+Un vendeur de marché|star|« Allez, elle est belle, ma tomate ! »
+Un voyant|star|« Je vois… je vois… un J… ou un M… »
+Un serveur parisien|star|Soupire et ignore complètement le client
+Un tonton au repas de Noël|star|Blagues lourdes et avis sur tout
+Un ado réveillé trop tôt|star|« Mais laisse-moiiii… »
+Un bébé qui veut son jouet|star|Hurle, boude, puis rit d'un coup
+Une mamie qui te trouve trop maigre|star|« Reprends-en un peu, mon petit ! »
+Un présentateur de téléachat|star|« Mais ce n'est pas tout ! »
+Un candidat de télé-réalité|star|« Franchement, il m'a trop déçue. »
+Un arbitre de foot|star|Court, siffle et sort des cartons à tout le monde
+# SITUATIONS
+commande une pizza au téléphone
+cherche une place de parking
+passe la douane à l'aéroport
+perd au Monopoly
+découvre une araignée dans la douche
+fait un régime devant un gâteau
+essaie de monter un meuble en kit
+attend son bagage à l'aéroport
+passe chez le dentiste
+apprend à faire du vélo
+prend sa première leçon de ski
+rate la dernière marche
+reçoit un cadeau affreux
+demande une augmentation
+se fait contrôler par la police
+fait la vaisselle en chantant
+essaie un jean trop petit
+garde des enfants infernaux
+parle à son chat
+dicte un message vocal trop long
+fait une demande en mariage
+découvre qu'il pleut le jour du barbecue
+fait visiter son appartement
+présente un tour de magie
+anime une soirée karaoké
+essaie de tuer un moustique à 3 h du matin
+prend le métro à l'heure de pointe
+explique les règles d'un jeu
+goûte un plat beaucoup trop épicé
+remercie le jury aux Oscars
+tombe en panne en plein désert
+fait la météo sous la tempête
+se réveille avec la gueule de bois
+fait une crise pour le dernier morceau de pizza
+donne une interview après un match perdu
+cherche du réseau en levant son téléphone
+se dispute avec un distributeur
+fait un footing et le regrette
+lit la notice d'un médicament
+négocie avec un kidnappeur
+# FAMILLES
+Les boissons : ☕ Café, 🍵 Thé, 🥛 Lait, 🧃 Jus de fruits, 🥤 Soda, 🍺 Bière, 🍷 Vin rouge, 🍸 Cocktail, 🍾 Champagne, 🧋 Bubble tea
+Le petit déjeuner : 🥞 Pancakes, 🧇 Gaufre, 🥐 Croissant, 🍞 Pain, 🧈 Beurre, 🍯 Miel, 🥣 Céréales, 🍳 Œuf au plat, 🥓 Bacon, 🥯 Bagel
+Les animaux de la forêt : 🦊 Renard, 🐺 Loup, 🦌 Cerf, 🐗 Sanglier, 🦔 Hérisson, 🐿️ Écureuil, 🦉 Hibou, 🦡 Blaireau, 🐻 Ours, 🦇 Chauve-souris
+Les reptiles et compagnie : 🐍 Serpent, 🦎 Lézard, 🐢 Tortue, 🐊 Crocodile, 🐸 Grenouille, 🦖 T. rex, 🦕 Diplodocus, 🐉 Dragon, 🐌 Escargot, 🦂 Scorpion
+Les animaux préférés : 🐶 Chien, 🐱 Chat, 🐹 Hamster, 🐰 Lapin, 🐼 Panda, 🐨 Koala, 🐵 Singe, 🐷 Cochon, 🐥 Poussin, 🦄 Licorne
+Les engins de secours et de chantier : 🚒 Camion de pompiers, 🚑 Ambulance, 🚓 Voiture de police, 🚜 Tracteur, 🚚 Camion, 🏗️ Grue, 🚁 Hélicoptère, 🚧 Barrière, 🛻 Pick-up, 🚨 Gyrophare
+En bord de mer : 🏖️ Plage, 🐚 Coquillage, 🏄 Surf, ⛱️ Parasol, 🩴 Tongs, 🤿 Masque de plongée, 🌊 Vague, 🦀 Crabe, 🧴 Crème solaire, 🍦 Glace
+L'hiver : ☃️ Bonhomme de neige, ❄️ Flocon, ⛷️ Skieur, 🏂 Snowboard, 🧤 Gants, 🧣 Écharpe, 🛷 Luge, 🔥 Feu, 🏔️ Montagne enneigée, ⛸️ Patin à glace
+L'espace : 🚀 Fusée, 🛰️ Satellite, 🌍 Terre, 🌙 Lune, ☀️ Soleil, ⭐ Étoile, 🪐 Saturne, ☄️ Comète, 👨‍🚀 Astronaute, 🛸 Soucoupe volante
+Dans la trousse : ✏️ Crayon, 🖊️ Stylo, 🖍️ Craie grasse, 📏 Règle, ✂️ Ciseaux, 📎 Trombone, 📌 Punaise, 🖌️ Pinceau, 📐 Équerre, 📓 Cahier
+Les accessoires : 👓 Lunettes, 🕶️ Lunettes de soleil, 👜 Sac à main, 🎒 Sac à dos, 💍 Bague, ⌚ Montre, ☂️ Parapluie, 👑 Couronne, 🎩 Haut-de-forme, 👛 Porte-monnaie
+La salle de bain : 🛁 Baignoire, 🚿 Douche, 🚽 Toilettes, 🧼 Savon, 🪥 Brosse à dents, 🧻 Papier toilette, 🪒 Rasoir, 🧽 Éponge, 🪞 Miroir, 🧴 Shampoing
+Le corps : 👁️ Œil, 👂 Oreille, 👃 Nez, 👄 Bouche, 🦷 Dent, 🧠 Cerveau, 🫀 Cœur, 🦴 Os, 🦶 Pied, 💪 Biceps
+Les gestes : 👍 Pouce levé, 👎 Pouce baissé, ✌️ Victoire, 🤞 Doigts croisés, 👏 Applaudissements, 🙏 Mains jointes, 👋 Coucou, ✊ Poing levé, 🤙 Appelle-moi, 👌 Parfait
+Le Moyen Âge : ⚔️ Épées, 🛡️ Bouclier, 🏰 Château, 👑 Couronne, 🏹 Arc, 🐎 Cheval, 🐉 Dragon, 🗝️ Vieille clé, 📜 Parchemin, 🕯️ Bougie
+Les plats du monde : 🥘 Paella, 🍛 Curry, 🍲 Ragoût, 🥟 Raviolis, 🌯 Burrito, 🍱 Bento, 🍤 Crevette frite, 🫕 Fondue, 🥙 Kebab, 🍢 Brochette
+Halloween : 🎃 Citrouille, 👻 Fantôme, 🧛 Vampire, 🧟 Zombie, 🕷️ Araignée, 🕸️ Toile d'araignée, 🦇 Chauve-souris, 💀 Tête de mort, 🧙 Sorcière, ⚰️ Cercueil
+Les objets anciens : ☎️ Vieux téléphone, 📻 Radio, 📼 Cassette vidéo, 💾 Disquette, 📠 Fax, 🕰️ Horloge, 🎞️ Pellicule, 🪔 Lampe à huile, 📽️ Projecteur, 🧮 Boulier
+Le casino et l'argent : 🎰 Machine à sous, 🎲 Dé, 🃏 Joker, 💰 Sac d'argent, 💵 Billets, 🪙 Pièce, 💎 Diamant, 💳 Carte bancaire, 🏦 Banque, 🧾 Ticket de caisse
+Les fleurs et la nature : 🌸 Fleur de cerisier, 🌺 Hibiscus, 🌼 Marguerite, 💐 Bouquet, 🌳 Arbre, 🍂 Feuilles mortes, 🌱 Pousse, 🪴 Plante en pot, 🪵 Bûche, 🪨 Rocher

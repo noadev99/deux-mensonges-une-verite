@@ -10,6 +10,7 @@
 const { packOption, byPack, shuffle, sample, normalize, gain, applyGains, awards, active, initScores } = require('./_utils');
 const ANIME = require('./packs-anime');
 const PLUS = require('./contenu-plus');
+const { ajoute, cle } = require('./contenu');
 
 
 const TOURS = 2;
@@ -27,8 +28,11 @@ const WORDS = [
   'crêpe', 'magicien', 'tennis', 'arc-en-ciel', 'yoga', 'cactus', 'discothèque', 'pâtes', 'hérisson', 'télécommande',
 ];
 
-const ALL = [...WORDS, ...PLUS.MOTS];
-const ALL_ANIME = [...ANIME.WORDS, ...PLUS.MOTS_ANIME];
+const ALL = ajoute([...WORDS, ...PLUS.MOTS], 'MOTS');
+const ALL_ANIME = ajoute([...ANIME.WORDS, ...PLUS.MOTS_ANIME], 'MOTS_ANIME');
+
+const noteId = (x) => `${cle(x[0])}|${cle(x[1])}`;
+const NOTES = ajoute(PLUS.NOTES, 'NOTES', noteId), NOTES_ANIME = ajoute(PLUS.NOTES_ANIME, 'NOTES_ANIME', noteId);
 
 // note de la majorité, et note de l'intrus (écart d'au moins 3)
 function drawNotes() {
@@ -47,7 +51,7 @@ function create(ctx) {
     round: 0, totalRounds: rounds,
     mode: ctx.option('mode') === 'note' ? 'note' : 'mot',
     words: ctx.option('mode') === 'note'
-      ? ctx.fresh(byPack(ctx, PLUS.NOTES, PLUS.NOTES_ANIME), rounds)
+      ? ctx.fresh(byPack(ctx, NOTES, NOTES_ANIME), rounds)
       : ctx.fresh(byPack(ctx, ALL, ALL_ANIME), rounds),
     // chaque joueur est intrus au plus une fois (si assez de manches)
     intruders: shuffle(ids).concat(shuffle(ids)).slice(0, rounds),
