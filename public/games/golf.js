@@ -85,13 +85,13 @@
     const zone = q('.gf-zone'), e = man.etat, vole = !man.peut && !man.calib; zone.dataset.e = vole ? 'vol' : e;
     const n = man.calib ? man.calib.length + 1 : 0;
     const [gros, petit] = vole ? ['Regarde l\'écran !', man.dernier ? '' : 'La balle est en jeu']
-      : tactile ? (e === 'elan' ? ['Lance vers le haut !', 'Plus tu tires loin et vite, plus ça part fort'] : ['Glisse vers le bas', 'puis lance ton doigt vers le haut'])
-      : e === 'pret' ? ['PRÊT ! Frappe', 'Élan en arrière, puis swing vers l\'avant'] : e === 'elan' || e === 'descente' ? ['Swing !', ''] : e === 'pose' ? ['Ne bouge plus…', man.message || 'Le haut du téléphone vers le sol'] : e === 'fini' ? ['Relève ton pouce', man.message]
-      : [man.calib ? `Swing ${n} sur 3, à fond !` : 'Garde ton pouce ici', man.message || 'Le haut du téléphone vers le sol, comme un club'];
+      : tactile ? (e === 'elan' ? ['Lance vers le haut !', 'Plus tu descends, plus ça part fort'] : ['Glisse vers le bas', 'puis lance ton doigt vers le haut'])
+      : e === 'pret' ? ['PRÊT ! Frappe', 'Élan en arrière, puis swing vers l\'avant'] : e === 'elan' || e === 'descente' ? [`${Math.round(man.annoncee() * 100)} %`, 'Lève ou baisse pour doser, puis frappe d\'un coup'] : e === 'pose' ? ['Ne bouge plus…', man.message || 'Le haut du téléphone vers le sol'] : e === 'fini' ? ['Relève ton pouce', man.message]
+      : [man.calib ? `Swing ${n} sur 3, club bien haut !` : 'Garde ton pouce ici', man.message || 'Le haut du téléphone vers le sol, comme un club'];
     t('[data-g=gros]', gros); t('[data-g=petit]', petit || ''); q('.gf-boule').style.transform = `rotate(${Math.max(-170, Math.min(170, man.detecteur.theta))}deg)`;
     const d = man.dernier; q('.gf-dernier').style.visibility = d ? 'visible' : 'hidden';
     if (d) { q('[data-g=barre]').style.width = `${Math.min(100, (d.power * 100) / 1.1)}%`; t('[data-g=pow]', `${Math.round(d.power * 100)} %`); t('[data-g=face]', Math.abs(d.face) < 1.5 ? '🎯 bien droit' : `${d.face < 0 ? '↖️ à gauche' : '↗️ à droite'}${Math.abs(d.face) > 7 ? ', beaucoup' : ''}`); }
-    t('[data-g=sens]', `${Math.round(man.R.sens * 100)} %`); q('[data-r=gaucher]')?.classList.toggle('on', man.R.gaucher); q('[data-r=tactile]')?.classList.toggle('on', man.R.tactile); { const k = q('.gf-calib'); if (k) { k.classList.toggle('neuf', !man.R.calibre); k.style.display = tactile || reglages || etape === 'autoriser' ? 'none' : ''; if (etape === 'calibrer') k.textContent = 'Annuler le calibrage'; else k.textContent = '💪 Calibrer ma force (3 swings à fond)'; } }
+    t('[data-g=sens]', `${Math.round(man.R.sens * 100)} %`); q('[data-r=gaucher]')?.classList.toggle('on', man.R.gaucher); q('[data-r=tactile]')?.classList.toggle('on', man.R.tactile); { const k = q('.gf-calib'); if (k) { k.classList.toggle('neuf', !man.R.calibre); k.style.display = tactile || reglages || etape === 'autoriser' ? 'none' : ''; if (etape === 'calibrer') k.textContent = 'Annuler le réglage'; else k.textContent = '💪 Régler mon élan maximum (3 swings)'; } }
   }
   function lier(root) {
     const z = root.querySelector('.gf-tel'); if (!z) return;
@@ -124,7 +124,7 @@
       <li><b>Tiens ton téléphone comme un club</b> : le haut vers le sol, bien serré dans les deux mains. Fais de la place autour de toi !</li>
       <li>Choisis ton <b>club</b> et ta <b>direction</b> sur le téléphone.</li>
       <li><b>Garde ton pouce sur la grande zone</b> et ne bouge plus. Au signal « PRÊT », prends ton élan et frappe. Sans le pouce, rien ne part.</li>
-      <li>Plus ton geste est <b>rapide</b>, plus la balle va loin. Si ton <b>poignet tourne</b>, elle part de travers.</li>
+      <li>Plus tu <b>lèves le club</b>, plus la barre monte et plus la balle va loin. Baisse-le pour réduire, puis frappe d'un coup : la force ne bouge plus. Si ton <b>poignet tourne</b>, elle part de travers.</li>
       <li>Le moins de coups gagne. Dans l'eau ou hors limites : <b>+1 coup</b>.</li>
     </ol>`;
   const carte = (g, id) => g.pars.map((_, i) => g.cartes[id]?.[i] ?? '').map((c, i) => c === '' ? '<span class="gf-c vide"></span>' : `<span class="gf-c ${c < g.pars[i] ? 'bien' : c > g.pars[i] ? 'mal' : ''}">${c}</span>`).join('');
@@ -147,7 +147,7 @@
           <div class="gf-etat"><span data-g="lien"></span><span data-g="capt"></span><span data-g="bat"></span><button data-reglages aria-label="Réglages">⚙️</button></div>
           <div class="gf-auto"><p>Pour sentir ton swing, le téléphone doit pouvoir lire ses <b>mouvements</b>.</p><button class="alt" data-g-autoriser>Autoriser les mouvements 📳</button><button class="chipbtn" data-r="tactile">Jouer au doigt à la place</button></div>
           <div class="gf-regl"><h2>Réglages</h2>
-            <button class="alt" data-calibrer>Calibrer ma force (3 swings)</button>
+            <button class="alt" data-calibrer>Régler mon élan maximum (3 swings)</button>
             <div class="gf-l"><span>Sensibilité</span><button data-sens="-0.1">−</button><b data-g="sens"></b><button data-sens="0.1">+</button></div>
             <button class="chipbtn" data-r="gaucher">🫲 Je suis gaucher</button>
             <button class="chipbtn" data-r="tactile">👆 Jouer au doigt</button>
@@ -160,7 +160,7 @@
           </div>
           <div class="gf-zone"><div class="gf-boule"><i></i></div><b data-g="gros"></b><small data-g="petit"></small></div>
           <div class="gf-dernier"><small>Dernier swing</small><div class="gf-b"><i data-g="barre"></i></div><b data-g="pow"></b><span data-g="face"></span></div>
-          ${g.practice ? `<button class="chipbtn gf-calib" data-calibrer>💪 Calibrer ma force (3 swings à fond)</button>` : ''}
+          ${g.practice ? `<button class="chipbtn gf-calib" data-calibrer>💪 Régler mon élan maximum (3 swings)</button>` : ''}
           <div class="gf-bas">${MANETTE.readyBtn(S, g)}${hote}</div>
         </div>`;
     },

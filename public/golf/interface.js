@@ -20,17 +20,17 @@ export function creerInterface(boite, CLUBS) {
     <div class="gf-voile" data-h="voile"></div>`;
   const E = Object.fromEntries([...hud.querySelectorAll('[data-h]')].map((e) => [e.dataset.h, e]));
   const txt = (k, v) => { if (E[k].textContent !== v) E[k].textContent = v; };
-  let fond = null, ech = 1, T = null, tA = 0, dernierP = {}, noms = new Map();
+  let repere = false, fond = null, ech = 1, T = null, tA = 0, dernierP = {}, noms = new Map();
   const v = { x: 0, y: 0, z: 0 };
   function annonce(a, b = '', c = '#ffc23d', ms = 2400) { E.annonce.innerHTML = `<b style="color:${c}">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`; E.annonce.classList.remove('on'); void E.annonce.offsetWidth; E.annonce.classList.add('on'); clearTimeout(tA); tA = setTimeout(() => E.annonce.classList.remove('on'), ms); }
-  // pendant l'élan la jauge suit le club ; à la frappe elle montre la vraie puissance, jusqu'au coup suivant
+  // pendant l'élan la jauge suit le club ; dès que la frappe part elle reste bloquée, jusqu'au coup suivant
   const enElan = (a) => a.phase === 'attend' && (a.e === 'pret' || a.e === 'elan' || a.e === 'descente');
   function jauge(a) { if (enElan(a)) E.plein.style.height = `${Math.min(100, (a.pw * 100) / 1.1)}%`; else if (a.phase === 'attend' && a.e !== 'fini') E.plein.style.height = '0%'; }
   return {
     annonce,
     voile() { E.voile.classList.remove('on'); void E.voile.offsetWidth; E.voile.classList.add('on'); },
     titre(g) {
-      dernierP = {}; E.noms.innerHTML = ''; noms = new Map(); hud.classList.toggle('essai', g.practice); hud.classList.toggle('seul', g.practice && g.players.length === 1); E.plein.style.height = '0%';
+      dernierP = {}; E.noms.innerHTML = ''; noms = new Map(); hud.classList.toggle('essai', g.practice); hud.classList.toggle('seul', g.practice && g.players.length === 1); E.plein.style.height = '0%'; E.cible.style.display = g.repere ? '' : 'none'; repere = g.repere;
       if (!g.practice) annonce(`Trou ${g.round} · Par ${g.trou.par}`, g.trou.nom, '#fff', 4200);
     },
     tour(a, g) { if (g.players.length > 1) annonce(`À ${a.nom} !`, g.balles[a.id].coups ? `Coup n° ${g.balles[a.id].coups + 1}` : '', '#fff', 1900); },
@@ -46,7 +46,7 @@ export function creerInterface(boite, CLUBS) {
       txt('dist', metres(b.dist)); txt('club', CLUBS.clubs[a.club].nom); txt('sol', CLUBS.sols[b.sol]?.nom || '—');
       E.cible.style.bottom = `${Math.min(100, (p * 100) / 1.1)}%`; E.cible.classList.toggle('loin', p > 1.05);
       jauge(a);
-      txt('aide', a.club === 'putter' ? `À fond : ${metres(porteePutter(b.dist))} · le repère jaune montre la force qu'il faut` : a.e === 'pret' ? 'Prêt ! Prends ton élan et frappe' : a.e === 'pose' ? 'Ne bouge plus…' : a.e === 'elan' ? '' : 'Pose ton pouce sur le téléphone, le haut vers le sol');
+      txt('aide', a.club === 'putter' ? `À fond : ${metres(porteePutter(b.dist))}${repere ? ' · le repère jaune montre la force qu\'il faut' : ''}` : a.e === 'pret' ? 'Prêt ! Prends ton élan et frappe' : a.e === 'pose' ? 'Ne bouge plus…' : a.e === 'elan' ? '' : 'Pose ton pouce sur le téléphone, le haut vers le sol');
     },
     // mini-carte : le fond est peint une fois
     carte(terrain) {

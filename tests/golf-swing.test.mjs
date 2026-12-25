@@ -13,7 +13,7 @@ function pose(th, tors, { cap = 0.7, prise = 0.4, cote = 1, penche = 30 } = {}) 
   return mul(ry(cap), mul(rz(cote * th * RAD), mul(rx(penche * RAD), mul(rx(Math.PI), ry(prise + tors * RAD)))));
 }
 function jouer(angle, { torsion = () => 0, duree = 4, hz = 60, bruit = 1, tenir = (t) => t > 0.2, opts = {}, det = {}, axes = 'xyz', putter = false } = {}) {
-  const coups = [], annules = [], etats = [], att = creerAttitude(), ax = creerAxes();
+  const trace = [], coups = [], annules = [], etats = [], att = creerAttitude(), ax = creerAxes();
   const D = creerDetecteur({ ...det, surEvenement: (t, d) => { if (t === 'frappe') coups.push(d); if (t === 'annule') annules.push(d.raison); if (t === 'etat') etats.push(d.etat); } });
   D.putter = putter;
   let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return (s / 2147483647 - 0.5) * 2 * bruit; };
@@ -26,9 +26,9 @@ function jouer(angle, { torsion = () => 0, duree = 4, hz = 60, bruit = 1, tenir 
     // (le bruit du capteur s'ajoute à chaque mesure)
     const d = w.map((v) => v / RAD), r = axes === 'xyz' ? { alpha: d[0], beta: d[1], gamma: d[2] } : { alpha: d[2], beta: d[0], gamma: d[1] };
     ax.apprendre(r, g, dt); const lu = ax.lire(r);
-    D.tenir(tenir(t)); D.maj(att.maj(lu, g, dt), lu, dt);
+    D.tenir(tenir(t)); D.maj(att.maj(lu, g, dt), lu, dt); trace.push([t, D.puissance()]);
   }
-  return { coups, annules, etats, ax };
+  return { coups, annules, etats, ax, barre: (t) => trace.findLast((x) => x[0] <= t)[1] };
 }
 // élan jusqu'à A en 0,9 s, puis descente ; T1 = durée de la descente jusqu'à la balle
 const swing = (A = 100, T1 = 0.28, t0 = 1.2) => (t) => {
@@ -36,16 +36,27 @@ const swing = (A = 100, T1 = 0.28, t0 = 1.2) => (t) => {
   if (t < t0 + 0.9) return A * (0.5 - 0.5 * Math.cos(((t - t0) / 0.9) * Math.PI));
   const u = (t - t0 - 0.9) / T1; return u < 2 ? A * Math.cos((u * Math.PI) / 2) : -A;
 };
-const vmax = (A, T1) => (A * Math.PI) / 2 / T1;
 
-test('un swing complet donne une seule frappe, avec la vraie vitesse', () => {
-  const { coups } = jouer(swing(100, 0.28));
-  assert.equal(coups.length, 1);
-  assert.ok(Math.abs(coups[0].vitesse / vmax(100, 0.28) - 1) < 0.15, `vitesse ${coups[0].vitesse} attendu ${vmax(100, 0.28)}`);
+test('la force est celle de la barre : la hauteur du club, une seule frappe', () => {
+  for (const A of [35, 60, 100, 125]) { const { coups } = jouer(swing(A, 0.28)); assert.equal(coups.length, 1); assert.ok(Math.abs(coups[0].power - A / 125) < 0.05, `${A}° → ${coups[0].power}`); }
 });
-test('plus le geste est rapide, plus la puissance est grande', () => {
-  const p = [0.6, 0.4, 0.28, 0.2].map((T1) => jouer(swing(100, T1)).coups[0].power);
-  for (let i = 1; i < p.length; i++) assert.ok(p[i] > p[i - 1] + 0.05 || p[i] === 1.1, p.join(' '));
+test('taper plus fort ne change pas la force', () => {
+  for (const hz of [30, 60, 100]) { const p = [0.6, 0.4, 0.28, 0.2, 0.12].map((T1) => jouer(swing(75, T1), { hz }).coups[0].power); assert.ok(Math.max(...p) - Math.min(...p) < 0.06, `${hz} Hz ${p.join(' ')}`); }
+});
+test('baisser le club fait baisser la barre, et la frappe garde cette force', () => {
+  // monte à 100°, redescend à 50° en `d` secondes, pause ou non, puis frappe
+  for (const d of [0.5, 0.8, 1.5]) for (const pause of [0.15, 0.6]) {
+    const f = (t) => { if (t < 2.1) return swing(100)(t); const u = t - 2.1; if (u < d) return 75 + 25 * Math.cos((u / d) * Math.PI); const v = u - d - pause; if (v < 0) return 50; return v / 0.2 < 2 ? 50 * Math.cos(((v / 0.2) * Math.PI) / 2) : -50; };
+    const { coups, barre } = jouer(f, { duree: 6 }); assert.equal(coups.length, 1); assert.ok(Math.abs(coups[0].power - 0.4) < 0.05, `${d}/${pause} : ${coups[0].power}`);
+    assert.ok(Math.abs(barre(2.1) - 0.8) < 0.04 && Math.abs(barre(2.1 + d + pause * 0.9) - 0.4) < 0.04, `barre ${barre(2.1)} ${barre(2.1 + d + pause * 0.9)}`);
+  }
+});
+test('putter : baisser le club réduit aussi la force', () => {
+  const f = (t) => { if (t < 2.1) return swing(40)(t); const u = t - 2.1; if (u < 0.8) return 30 + 10 * Math.cos((u / 0.8) * Math.PI); const v = u - 1.1; if (v < 0) return 20; return v / 0.25 < 2 ? 20 * Math.cos(((v / 0.25) * Math.PI) / 2) : -20; };
+  const { coups } = jouer(f, { duree: 5, putter: true, det: { pleine: 56 } }); assert.equal(coups.length, 1); assert.ok(Math.abs(coups[0].power - 20 / 56) < 0.05, `${coups[0].power}`);
+});
+test('pendant la frappe la barre ne bouge plus', () => {
+  const { barre, coups } = jouer(swing(100, 0.28)); for (let t = 2.1; t < 2.37; t += 0.02) assert.ok(Math.abs(barre(t) - 0.8) < 0.04, `${t} : ${barre(t)}`); assert.ok(Math.abs(coups[0].power - barre(2.3)) < 0.01);
 });
 test('marche pour toutes les orientations, tenues de main, droitier ou gaucher', () => {
   for (const cap of [0, 1.5, 3, 4.5]) for (const prise of [0, 1.5, 3.1, 4.7]) for (const cote of [1, -1]) for (const penche of [10, 45]) {
@@ -72,7 +83,7 @@ test('le pouce peut glisser juste avant la balle', () => {
   assert.equal(jouer(swing(), { tenir: (t) => t > 0.2 && t < 2.25 }).coups.length, 1);
 });
 test('putter : un petit geste doux suffit', () => {
-  const { coups } = jouer(swing(22, 0.3), { putter: true });
+  const { coups } = jouer(swing(22, 0.3), { putter: true, det: { pleine: 56 } });
   assert.equal(coups.length, 1); assert.ok(coups[0].power > 0.2 && coups[0].power < 0.7, `${coups[0].power}`);
 });
 test('capteurs lents (30 Hz) ou rapides (100 Hz)', () => {

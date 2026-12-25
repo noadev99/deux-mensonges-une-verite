@@ -7,7 +7,7 @@ function simulateur() {
   const RAD = Math.PI / 180, mul = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0))), T = (A) => A[0].map((_, j) => A.map((r) => r[j]));
   const rx = (a) => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], ry = (a) => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]], rz = (a) => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]];
   let geste = null;
-  const angle = (t) => { if (!geste) return 0; const u = t - geste.t0, { A, T1 } = geste; if (u < 0.8) return 0; if (u < 1.7) return A * (0.5 - 0.5 * Math.cos(((u - 0.8) / 0.9) * Math.PI)); const k = (u - 1.7) / T1; return k < 2 ? A * Math.cos((k * Math.PI) / 2) : -A * Math.max(0, 1 - (k - 2)); };
+  const angle = (t) => { if (!geste) return 0; const u = t - geste.t0, { A, T1, B } = geste; if (u < 0.8) return 0; if (u < 1.7) return A * (0.5 - 0.5 * Math.cos(((u - 0.8) / 0.9) * Math.PI)); if (B && u < 2.7) return (A + B) / 2 + ((A - B) / 2) * Math.cos((u - 1.7) * Math.PI); const H = B || A, k = (u - (B ? 3 : 1.7)) / T1; if (k < 0) return H; return k < 2 ? H * Math.cos((k * Math.PI) / 2) : -H * Math.max(0, 1 - (k - 2)); };   // B : on redescend le club à B degrés avant de frapper
   const tors = (t) => (geste ? geste.tw * Math.min(1, Math.max(0, t - geste.t0 - 0.8)) : 0);
   const pose = (t) => mul(ry(0.7), mul(rz(angle(t) * RAD), mul(rx(0.5), mul(rx(Math.PI), ry(0.4 + tors(t) * RAD)))));
   setInterval(() => {
@@ -15,7 +15,7 @@ function simulateur() {
     const ev = new Event('devicemotion'); Object.assign(ev, { accelerationIncludingGravity: { x: g[0] + n(), y: g[1] + n(), z: g[2] + n() }, rotationRate: { alpha: W[2][1] / RAD + n(), beta: W[0][2] / RAD + n(), gamma: W[1][0] / RAD + n() }, interval: 16 }); window.dispatchEvent(ev);
   }, 16);
   const zone = (type) => document.querySelector('.gf-zone')?.dispatchEvent(new PointerEvent(type, { pointerId: 7, bubbles: true, cancelable: true, clientX: 200, clientY: 600 }));
-  window.swing = ({ A = 100, T1 = 0.28, tw = 0 } = {}) => new Promise((ok) => { zone('pointerdown'); geste = { t0: performance.now() / 1000, A, T1, tw }; setTimeout(() => { zone('pointerup'); geste = null; ok(); }, (0.8 + 0.9 + T1 * 3.2) * 1000 + 150); });
+  window.swing = ({ A = 100, T1 = 0.28, tw = 0, B = 0 } = {}) => new Promise((ok) => { zone('pointerdown'); geste = { t0: performance.now() / 1000, A, T1, tw, B }; setTimeout(() => { zone('pointerup'); geste = null; ok(); }, (0.8 + 0.9 + (B ? 1.3 : 0) + T1 * 3.2) * 1000 + 150); });
 }
 export async function banc({ port = 3199, joueurs = ['Noé'], taille = { width: 1280, height: 720 }, tactile = false, qualite = '' } = {}) {
   const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 900));

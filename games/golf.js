@@ -17,7 +17,7 @@ const distance = (T, x, z) => Math.hypot(T.trou[0] - x, T.trou[1] - z);
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['birdies', 'onePutt', 'eau', 'long', 'ace']);
   const n = Math.max(1, Math.min(TROUS.length, ctx.rounds(TROUS.length)));
-  return { scores, stats, round: 0, totalRounds: n, phase: 'intro', cartes: {}, balles: {}, vols: {}, volId: 0, vent: { x: 0, z: 0 }, tour: null, aide: ctx.option('aide') };
+  return { scores, stats, round: 0, totalRounds: n, phase: 'intro', cartes: {}, balles: {}, vols: {}, volId: 0, vent: { x: 0, z: 0 }, tour: null, aide: ctx.option('aide'), repere: ctx.option('repere') === 'oui' };
 }
 
 const trou = (g) => (g.practice ? DONNEES.essai : TROUS[g.round - 1]);
@@ -152,7 +152,7 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
 function stateFor(ctx, g, pid) {
   const s = {
     phase: g.phase, round: g.round, totalRounds: g.totalRounds, scores: g.scores, participants: Object.keys(g.scores),
-    practice: !!g.practice, ready: g.ready || [], players: g.players || [], aide: g.aide,
+    practice: !!g.practice, ready: g.ready || [], players: g.players || [], aide: g.aide, repere: !!g.repere,
     balles: g.balles, vols: g.vols, vent: g.vent, tour: g.tour, debut: g.debut, cartes: g.cartes,
     pars: TROUS.slice(0, g.totalRounds).map((t) => t.par),
   };
@@ -191,6 +191,12 @@ module.exports = {
       { value: 'facile', label: 'Facile', hint: 'La balle part presque toujours droit' },
       { value: 'normal', label: 'Normal', hint: 'Le poignet compte un peu' },
       { value: 'pro', label: 'Pro', hint: 'Le poignet compte beaucoup : slices garantis' },
+    ],
+  }, {
+    key: 'repere', label: 'Repère de force', default: 'non',
+    choices: [
+      { value: 'non', label: 'Sans', hint: 'À toi de doser' },
+      { value: 'oui', label: 'Avec', hint: 'Un trait jaune sur la barre montre la force à mettre' },
     ],
   }],
   create, onAction, onScreenEvent, onPlayersChanged, stateFor,

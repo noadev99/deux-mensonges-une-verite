@@ -4,7 +4,7 @@
 // 1. pouce posé + téléphone immobile → la position de départ est mémorisée (« prêt »)
 // 2. élan : le manche s'écarte de la verticale        → angle positif
 // 3. descente : l'angle revient vers zéro, vite       → la frappe a lieu au passage à zéro
-// Puissance = vitesse de rotation réelle ; direction = torsion du poignet ; hauteur = inclinaison du manche.
+// Puissance = hauteur du club au moment où la frappe part (celle que montre la barre) ; direction = torsion du poignet ; hauteur = inclinaison du manche.
 const RAD = Math.PI / 180;
 const mulQ = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const conj = (q) => [-q[0], -q[1], -q[2], q[3]];
@@ -41,11 +41,33 @@ export function creerAttitude() {
   };
 }
 
+// ─── Barre de puissance ───
+// Elle suit la hauteur du club, à la montée comme à la descente. Dès que le club part d'un coup vers la balle,
+// elle se bloque sur la hauteur d'où la frappe est partie : taper plus fort n'ajoute rien.
+export function creerJauge() {
+  const J = { niveau: 0, bloque: false };
+  let prec = 0, lis = 0, depart = 0, vif = 0;
+  J.remise = () => { J.niveau = 0; J.bloque = false; prec = lis = depart = vif = 0; };
+  J.maj = (th, dt, putter) => {
+    dt = Math.max(dt, 1e-3);
+    lis += ((prec - th) / dt - lis) * Math.min(1, dt / 0.03); prec = th;      // °/s vers la balle, lissé
+    const seuil = Math.max(putter ? 24 : 70, depart * 1.5);                    // au-delà : c'est une frappe
+    if (J.bloque) { if (lis > seuil * 0.4) return J; J.bloque = false; vif = 0; depart = Math.max(0, th); }   // geste retenu : la barre repart avec le club
+    else if (lis > seuil) { J.bloque = true; J.niveau = depart; return J; }
+    vif = lis > seuil * 0.3 ? vif + dt : 0;
+    if (vif < 0.24 && vif > 0) { J.niveau = depart; return J; }                // début de frappe ou descente voulue ? on tranche vite
+    depart = J.niveau = Math.max(0, th);
+    return J;
+  };
+  return J;
+}
+
 // ─── Détecteur ───
 // etat : 'libre' (pouce levé) → 'pose' (attend l'immobilité) → 'pret' → 'elan' → 'descente' → 'fini'
-export function creerDetecteur({ reference = 700, aide = 0.35, surEvenement = () => {} } = {}) {
-  const D = { etat: 'libre', theta: 0, torsion: 0, reference, aide, putter: false, vitesse: 0 };
-  let q0 = null, s0 = null, dos = null, calme = 0, max = 0, pic = [], prec = null, tenu = false, lache = 0, tPose = 0;
+export function creerDetecteur({ pleine = 125, aide = 0.35, surEvenement = () => {} } = {}) {
+  const D = { etat: 'libre', theta: 0, torsion: 0, pleine, aide, putter: false, vitesse: 0, jauge: creerJauge() };   // pleine : hauteur (en degrés) qui donne 100 %
+  const J = D.jauge;
+  let q0 = null, s0 = null, dos = null, calme = 0, max = 0, prec = null, tenu = false, lache = 0, tPose = 0;
   const dire = (type, d = {}) => surEvenement(type, d);
   const vers = (e) => { if (D.etat !== e) { D.etat = e; dire('etat', { etat: e }); } };
 
@@ -53,9 +75,10 @@ export function creerDetecteur({ reference = 700, aide = 0.35, surEvenement = ()
     if (v === tenu) return;
     tenu = v; lache = 0;
     if (v) { calme = 0; tPose = 0; vers('pose'); }
-    else if (D.etat === 'fini' || D.etat === 'pose' || D.etat === 'pret') { D.theta = 0; vers('libre'); }
+    else if (D.etat === 'fini' || D.etat === 'pose' || D.etat === 'pret') { D.theta = 0; J.remise(); vers('libre'); }
   };
-  const annuler = (raison) => { dire('annule', { raison }); calme = 0; dos = null; max = 0; D.theta = 0; vers(tenu ? 'pose' : 'libre'); };
+  D.puissance = () => Math.min(1.1, J.niveau / D.pleine);
+  const annuler = (raison) => { dire('annule', { raison }); calme = 0; dos = null; max = 0; D.theta = 0; J.remise(); vers(tenu ? 'pose' : 'libre'); };
 
   // q : orientation · w : rotation (rad/s, axes du téléphone) · dt en secondes
   D.maj = (q, w, dt) => {
@@ -70,7 +93,7 @@ export function creerDetecteur({ reference = 700, aide = 0.35, surEvenement = ()
       const total = Math.hypot(...w) / RAD;
       calme = total < 22 ? calme + dt : 0;
       if (D.verticale > 72) { calme = 0; if (tPose > 1.2) { tPose = 0; dire('incline', {}); } return; }
-      if (calme > 0.28) { q0 = q; s0 = s; dos = null; max = 0; D.theta = 0; prec = null; vers('pret'); }
+      if (calme > 0.28) { q0 = q; s0 = s; dos = null; max = 0; D.theta = 0; J.remise(); prec = null; vers('pret'); }
       return;
     }
     if (D.etat !== 'pret' && D.etat !== 'elan' && D.etat !== 'descente' && D.etat !== 'fini') return;
@@ -90,38 +113,30 @@ export function creerDetecteur({ reference = 700, aide = 0.35, surEvenement = ()
     const avant = D.theta; D.theta = th;
 
     if (D.etat === 'fini') return;
-    const seuil = D.putter ? 7 : 24;
+    J.maj(th, dt, D.putter);
+    const seuil = D.putter ? 5 : 18;
     if (D.etat === 'pret') {
-      if (th > seuil) { max = th; pic = []; vers('elan'); }
+      if (th > seuil) { max = th; vers('elan'); }
       return;
     }
-    max = Math.max(max, th); D.sommet = max;
-    const dth = (avant - th) / Math.max(dt, 1e-3);           // °/s vers la balle
+    max = Math.max(max, th);
     if (D.etat === 'elan') {
-      if (th < max - Math.max(4, max * 0.12) && dth > 0) { pic = []; vers('descente'); }
-      else if (th < seuil * 0.5) return annuler('lent');
-    }
+      if (J.bloque) vers('descente');
+      else if (th < seuil * 0.5) return annuler('lent');      // club reposé doucement : pas de frappe
+    } else if (!J.bloque && th > 0) vers('elan');
     if (D.etat === 'descente') {
-      if (th > max - 1) { vers('elan'); return; }
-      pic.push([dt, dth]);
       const r = mulQ(conj(q0), q), tor = 2 * Math.atan2(r[1], r[3]) / RAD, torsion = tor > 180 ? tor - 360 : tor < -180 ? tor + 360 : tor;
       if (th <= 0) {
         // frappe : on revient à l'instant exact du passage à zéro, entre deux mesures
         const k = prec && avant > 0 ? avant / (avant - th || 1) : 1;
         const face0 = prec ? prec.torsion + (torsion - prec.torsion) * k : torsion;
-        // vitesse moyenne des 80 dernières millisecondes, mesurée dans le plan du swing
-        let t = 0, parcouru = 0;
-        for (let i = pic.length - 1; i >= 0 && t < 0.08; i--) { t += pic[i][0]; parcouru += pic[i][0] * pic[i][1]; }
-        const vitesse = parcouru / (t || 1);
-        if (vitesse < (D.putter ? 14 : 80)) return annuler('lent');
-        const ref = D.reference * (D.putter ? 0.42 : 1);
         const mort = Math.sign(face0) * Math.max(0, Math.abs(face0) - 4);         // petite tolérance
         const incl = D.verticale - Math.acos(Math.max(-1, Math.min(1, -s0[1]))) / RAD;
         D.torsion = face0;
         const coup = {
-          power: Math.max(0.04, Math.min(1.1, vitesse / ref)),
+          power: Math.max(0.04, D.puissance()),
           face: Math.max(-14, Math.min(14, mort * D.aide)),
-          loft: Math.max(-4, Math.min(4, incl * 0.25)), vitesse, elan: max,
+          loft: Math.max(-4, Math.min(4, incl * 0.25)), elan: J.niveau,
         };
         vers('fini'); dire('frappe', coup);
         return;
