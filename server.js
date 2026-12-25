@@ -379,7 +379,7 @@ io.on('connection', (socket) => {
     if (now - lastClub < 15) return;
     lastClub = now;
     const n = (v, max) => Math.max(-max, Math.min(max, Number(v) || 0));
-    const msg = { p: player.id, th: n(c?.th, 400), g: !!c?.g, aim: n(c?.aim, 90), club: String(c?.club || '').slice(0, 10), e: String(c?.e || '').slice(0, 10) };
+    const msg = { p: player.id, th: n(c?.th, 400), g: !!c?.g, pw: Math.max(0, n(c?.pw, 1.1)), aim: n(c?.aim, 90), club: String(c?.club || '').slice(0, 10), e: String(c?.e || '').slice(0, 10) };
     for (const sid of room.screens) io.to(sid).volatile.emit('club', msg);
   });
   // Télé → serveur : ce qui se passe dans le jeu (chute, choc, fin de manche). Seul le premier écran fait foi.

@@ -100,7 +100,7 @@ export async function creerGolf({ scene: boite, joueur, envoyer, sons, actif, qu
   // ─── Mouvement du téléphone, en direct ───
   function club(m) {
     const a = acteurs.get(m.p); if (!a || !trou) return;
-    a.e = m.e; a.gaucher = !!m.g; a.golfeur.gaucher(a.gaucher);
+    a.e = m.e; a.pw = m.pw || 0; a.gaucher = !!m.g; a.golfeur.gaucher(a.gaucher);
     if (a.phase !== 'attend') return;
     if (CLUBS.clubs[m.club]) a.club = m.club;
     if (g.practice || g.tour === a.id) { a.aim = m.aim; a.golfeur.angle(m.th, m.e === 'pret' || m.e === 'elan' || m.e === 'descente'); }

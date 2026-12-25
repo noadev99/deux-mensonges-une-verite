@@ -23,11 +23,14 @@ export function creerInterface(boite, CLUBS) {
   let fond = null, ech = 1, T = null, tA = 0, dernierP = {}, noms = new Map();
   const v = { x: 0, y: 0, z: 0 };
   function annonce(a, b = '', c = '#ffc23d', ms = 2400) { E.annonce.innerHTML = `<b style="color:${c}">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`; E.annonce.classList.remove('on'); void E.annonce.offsetWidth; E.annonce.classList.add('on'); clearTimeout(tA); tA = setTimeout(() => E.annonce.classList.remove('on'), ms); }
+  // pendant l'élan la jauge suit le club ; à la frappe elle montre la vraie puissance, jusqu'au coup suivant
+  const enElan = (a) => a.phase === 'attend' && (a.e === 'pret' || a.e === 'elan' || a.e === 'descente');
+  function jauge(a) { if (enElan(a)) E.plein.style.height = `${Math.min(100, (a.pw * 100) / 1.1)}%`; else if (a.phase === 'attend' && a.e !== 'fini') E.plein.style.height = '0%'; }
   return {
     annonce,
     voile() { E.voile.classList.remove('on'); void E.voile.offsetWidth; E.voile.classList.add('on'); },
     titre(g) {
-      dernierP = {}; E.noms.innerHTML = ''; noms = new Map(); hud.classList.toggle('essai', g.practice);
+      dernierP = {}; E.noms.innerHTML = ''; noms = new Map(); hud.classList.toggle('essai', g.practice); hud.classList.toggle('seul', g.practice && g.players.length === 1); E.plein.style.height = '0%';
       if (!g.practice) annonce(`Trou ${g.round} · Par ${g.trou.par}`, g.trou.nom, '#fff', 4200);
     },
     tour(a, g) { if (g.players.length > 1) annonce(`À ${a.nom} !`, g.balles[a.id].coups ? `Coup n° ${g.balles[a.id].coups + 1}` : '', '#fff', 1900); },
@@ -42,7 +45,7 @@ export function creerInterface(boite, CLUBS) {
     viser(a, b, dir, p) {
       txt('dist', metres(b.dist)); txt('club', CLUBS.clubs[a.club].nom); txt('sol', CLUBS.sols[b.sol]?.nom || '—');
       E.cible.style.bottom = `${Math.min(100, (p * 100) / 1.1)}%`; E.cible.classList.toggle('loin', p > 1.05);
-      if (a.e !== 'fini') E.plein.style.height = '0%';
+      jauge(a);
       txt('aide', a.club === 'putter' ? `À fond : ${metres(porteePutter(b.dist))} · le repère jaune montre la force qu'il faut` : a.e === 'pret' ? 'Prêt ! Prends ton élan et frappe' : a.e === 'pose' ? 'Ne bouge plus…' : a.e === 'elan' ? '' : 'Pose ton pouce sur le téléphone, le haut vers le sol');
     },
     // mini-carte : le fond est peint une fois
@@ -64,12 +67,13 @@ export function creerInterface(boite, CLUBS) {
       camera.getWorldDirection(camera.userData.d = camera.userData.d || camera.position.clone()); const d = camera.userData.d, a = Math.atan2(g.vent.x, -g.vent.z) - Math.atan2(d.x, -d.z); E.fleche.style.transform = `rotate(${a}rad)`;
       const t = terrain.trou, dc = Math.hypot(camera.position.x - t.x, camera.position.z - t.z), ph = proj(t.x, t.y + 2.4 * Math.max(1, Math.min(4.5, dc / 45)) + 0.4, t.z);
       if (ph && !g.practice && mode !== 'trou' && dc > 9) { E.pin.style.display = ''; E.pin.style.transform = `translate(${ph.x}px, ${ph.y}px) translate(-50%, -100%)`; if (joue) { const p = principal.balle.p; txt('pin', `⛳ ${metres(Math.hypot(p.x - t.x, p.z - t.z))}`); } } else E.pin.style.display = 'none';
+      if (g.practice && acteurs.size === 1) jauge([...acteurs.values()][0]);
       if (g.practice) for (const x of acteurs.values()) {
         let e = noms.get(x.id); if (!e) { e = document.createElement('div'); e.className = 'gf-nom'; E.noms.append(e); noms.set(x.id, e); }
         const b = g.balles[x.id] || {}, q = x.golfeur.groupe.position, s = proj(q.x - 0.7, q.y + 2.25, q.z);
         const enVol = x.phase === 'vol', ds = enVol ? x.balle.distance : b.dernier?.distance;
-        const h = `<b style="background:${x.couleur}">${esc(x.nom)}</b><span>${CLUBS.clubs[x.club].nom}${ds ? ` · <strong>${metres(ds)}</strong>` : ''}${dernierP[x.id] ? ` · ${Math.round(dernierP[x.id] * 100)} %` : ''}</span>`;
-        if (e.dataset.v !== h) { e.innerHTML = h; e.dataset.v = h; } e.style.display = s ? '' : 'none'; if (s) e.style.transform = `translate(${s.x}px, ${s.y}px) translate(-50%, -100%)`;
+        const h = `<b style="background:${x.couleur}">${esc(x.nom)}</b><span>${CLUBS.clubs[x.club].nom}${ds ? ` · <strong>${metres(ds)}</strong>` : ''}${dernierP[x.id] ? ` · ${Math.round(dernierP[x.id] * 100)} %` : ''}</span><u><i></i></u>`;
+        if (e.dataset.v !== h) { e.innerHTML = h; e.dataset.v = h; } e.querySelector('i').style.width = `${Math.min(100, ((enElan(x) || (x.phase === 'attend' && x.e === 'fini') ? x.pw : x.phase === 'attend' ? 0 : dernierP[x.id] || 0) * 100) / 1.1)}%`; e.style.display = s ? '' : 'none'; if (s) e.style.transform = `translate(${s.x}px, ${s.y}px) translate(-50%, -100%)`;
       }
       if (fond && !g.practice) {
         const k = E.carte.getContext('2d'), CW = E.carte.width, CH = E.carte.height, ox = (CW - T.nx * ech) / 2, oz = (CH - T.nz * ech) / 2, P = (x, z) => [ox + (x - T.x0) * ech, oz + (z - T.z0) * ech];

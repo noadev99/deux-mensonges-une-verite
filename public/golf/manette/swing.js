@@ -95,7 +95,7 @@ export function creerDetecteur({ reference = 700, aide = 0.35, surEvenement = ()
       if (th > seuil) { max = th; pic = []; vers('elan'); }
       return;
     }
-    max = Math.max(max, th);
+    max = Math.max(max, th); D.sommet = max;
     const dth = (avant - th) / Math.max(dt, 1e-3);           // °/s vers la balle
     if (D.etat === 'elan') {
       if (th < max - Math.max(4, max * 0.12) && dth > 0) { pic = []; vers('descente'); }

@@ -1389,7 +1389,7 @@ body.tvfit { overflow: hidden; padding: 18px 32px; height: 100vh; }
 .gf-infos b { font-size: 1.6em; white-space: nowrap; }
 .gf-jauge { right: 1.6em; bottom: 1.6em; text-align: center; transition: opacity .3s; }
 .gf-jt { position: relative; width: 2em; height: 15em; margin: 0 auto .4em; border: .2em solid #fff; border-radius: 1em; overflow: hidden; background: rgba(20, 16, 42, .55); }
-.gf-jt i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #2fd3a7, #ffc23d 65%, #f0506e); transition: height .16s ease-out; }
+.gf-jt i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #2fd3a7, #ffc23d 65%, #f0506e); transition: height .07s linear; }
 .gf-jt em { position: absolute; left: 0; right: 0; height: .28em; margin-bottom: -.14em; background: #ffe14d; box-shadow: 0 0 0 .1em rgba(20, 16, 42, .8); }
 .gf-jt em.loin { background: #ff8a65; }
 .gf-jauge.flash .gf-jt { box-shadow: 0 0 1.4em #ffe14d; }
@@ -1411,6 +1411,9 @@ body.tvfit { overflow: hidden; padding: 18px 32px; height: 100vh; }
 @keyframes gf-voile { from { opacity: 1; } to { opacity: 0; } }
 .gf-hud.vol .gf-aide, .gf-hud.survol :is(.gf-jauge, .gf-infos, .gf-pin) { opacity: 0; }
 .gf-hud.essai :is(.gf-carte, .gf-infos, .gf-jauge, .gf-vent) { display: none; }
+.gf-hud.essai.seul .gf-jauge { display: block; } .gf-hud.essai .gf-jt em, .gf-hud.seul .gf-nom u { display: none; }
+.gf-nom u { width: 7em; height: .7em; border: .13em solid #fff; border-radius: 9em; overflow: hidden; background: rgba(20, 16, 42, .62); }
+.gf-nom u i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2fd3a7, #ffc23d 65%, #f0506e); }
 .gf-charge { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .4em; background: #4cc46a; color: var(--ink); font-family: var(--display); font-size: 2em; }
 .gf-charge span { font-size: 2.4em; }
 
