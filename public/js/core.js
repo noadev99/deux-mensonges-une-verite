@@ -311,8 +311,22 @@ const UI = (() => {
     return true;
   };
   socket.on('hello', ({ build } = {}) => outdated(build));
+  // iPhone : secouer le téléphone après avoir tapé du texte ouvre « Annuler Saisie » par-dessus le jeu.
+  // Safari n'oublie le texte tapé qu'au rechargement : on recharge une fois, pendant l'intro des jeux à mouvement.
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const SHAKE_GAMES = ['golf', 'drapeau', 'duel', 'funambule'];
+  let typed = false;
+  document.addEventListener('input', (e) => { if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])')) typed = true; }, true);
+  const forgetTyping = (s) => {
+    if (!IOS || !typed || SCREEN || s.phase !== 'playing' || !SHAKE_GAMES.includes(s.gameId) || !(s.game?.phase === 'intro' || s.game?.practice || s.game?.phase === 'practice')) return false;
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('session')); } catch (e) { /* stockage bloqué */ }
+    if (saved?.code !== s.code) return false; // sans session gardée, recharger ferait perdre sa place
+    typed = false;
+    location.reload();
+    return true;
+  };
   socket.on('state', (s) => {
-    if (outdated(s.build)) return;
+    if (outdated(s.build) || forgetTyping(s)) return;
     const first = !S;
     if (first) edOpen = false; // on entre dans le salon : éditeur de bouille replié
     S = s;
