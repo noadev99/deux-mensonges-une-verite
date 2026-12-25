@@ -66,7 +66,7 @@
   function suivre() {
     const S = UI.state, g = S?.game; if (!man || !S || S.gameId !== 'golf') return;
     const b = g?.balles?.[S.you], actif = S.phase === 'playing' && g?.phase === 'play' && g.moi === 'joue';
-    man.jeu({ actif, peut: actif && !g.vols[S.you], balle: b, cle: b && `${g.debut}|${b.x}|${b.z}|${b.coups}`, aide: g?.aide });
+    man.jeu({ actif, peut: actif && !g.vols[S.you], balle: b, cle: b && `${g.debut}|${b.x}|${b.z}|${b.coups}`, trou: g.debut, aide: g?.aide });
     peindre();
   }
   const metres = (d) => (d < 10 ? `${d.toFixed(1).replace('.', ',')} m` : `${Math.round(d)} m`);
@@ -122,7 +122,7 @@
 
   const REGLES = `<ol class="rules">
       <li><b>Tiens ton téléphone comme un club</b> : le haut vers le sol, bien serré dans les deux mains. Fais de la place autour de toi !</li>
-      <li>Choisis ton <b>club</b> et ta <b>direction</b> sur le téléphone.</li>
+      <li>Choisis ton <b>club</b> et ta <b>direction</b> sur le téléphone. Tu gardes ton club d'un coup à l'autre ; sur le green, le putter sort tout seul.</li>
       <li><b>Garde ton pouce sur la grande zone</b> et ne bouge plus. Au signal « PRÊT », prends ton élan et frappe. Sans le pouce, rien ne part.</li>
       <li>Plus tu <b>lèves le club</b>, plus la barre monte et plus la balle va loin. Baisse-le pour réduire, puis frappe d'un coup : la force ne bouge plus. Si ton <b>poignet tourne</b>, elle part de travers.</li>
       <li>Le moins de coups gagne. Dans l'eau ou hors limites : <b>+1 coup</b>.</li>

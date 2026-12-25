@@ -12,6 +12,18 @@ export async function creerManette({ emettre, frapper, vibrer, son, surChange })
   const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (e) { /* stockage bloqué */ } };
   const M = { R, CLUBS, club: 'fer', aim: 0, peut: false, dernier: null, calib: null, message: '', etat: 'libre' };
   let envoi = 0, place = '';
+  // Le club reste celui du joueur d'un coup à l'autre. Seul le green sort le putter ; ensuite on retrouve le club d'avant.
+  // Gardé dans l'onglet : recharger la page ne le change pas.
+  const CLE_CLUB = 'golf-club', K = Object.assign({ club: '', garde: '', vert: false, trou: null }, (() => { try { return JSON.parse(sessionStorage.getItem(CLE_CLUB) || '{}'); } catch (e) { return {}; } })());
+  function prendre(club) {
+    M.club = K.club = club; if (!K.vert && club !== 'putter') K.garde = club;
+    try { sessionStorage.setItem(CLE_CLUB, JSON.stringify(K)); } catch (e) { /* stockage bloqué */ }
+  }
+  function choisir(balle, trou) {
+    const vert = balle.sol === 'green', change = vert !== K.vert || trou !== K.trou; K.vert = vert; K.trou = trou;
+    if (vert) return prendre(change || !K.club ? 'putter' : K.club);
+    prendre((change && K.club === 'putter' ? K.garde : K.club) || M.conseil(balle));
+  }
   const D = creerDetecteur({ surEvenement(type, d) {
     if (type === 'etat') { M.etat = d.etat; if (d.etat === 'pret') { vibrer(25); son.pret(); } if (d.etat === 'pose') M.message = ''; diffuser(true); }
     if (type === 'annule') { M.message = d.raison === 'pouce' ? 'Garde ton pouce posé jusqu\'à la frappe' : 'Pour frapper, ramène le club d\'un coup sec'; }
@@ -67,10 +79,10 @@ export async function creerManette({ emettre, frapper, vibrer, son, surChange })
   Object.assign(M, {
     capteurs: C, detecteur: D,
     tenir(v) { regler(); if (v && !M.peut && !M.calib) return; D.tenir(v); },
-    // nouvel état du jeu : club conseillé, visée remise au centre quand la balle a bougé
-    jeu({ actif, peut, balle, cle, aide }) {
+    // nouvel état du jeu : club conservé, visée remise au centre quand la balle a bougé
+    jeu({ actif, peut, balle, cle, trou, aide }) {
       M.actif = actif; M.peut = peut; D.aide = AIDES[aide] || AIDES.normal;
-      if (cle !== place && balle) { place = cle; M.aim = 0; M.club = M.conseil(balle); M.dernier = null; diffuser(true); }
+      if (cle !== place && balle) { place = cle; M.aim = 0; choisir(balle, trou); M.dernier = null; diffuser(true); }
       regler();
     },
     conseil(b) {
@@ -79,7 +91,7 @@ export async function creerManette({ emettre, frapper, vibrer, son, surChange })
       const f = CLUBS.sols[b.sol]?.force || 1; if (b.dist < 12 && b.sol === 'fairway') return 'putter';
       return ['wedge', 'fer', 'bois', 'driver'].find((c) => CLUBS.clubs[c].portee * f >= b.dist * 0.97) || (b.sol === 'depart' ? 'driver' : 'bois');
     },
-    changer(s) { const o = CLUBS.ordre; M.club = o[(o.indexOf(M.club) + s + o.length) % o.length]; regler(); diffuser(true); surChange(); },
+    changer(s) { const o = CLUBS.ordre; prendre(o[(o.indexOf(M.club) + s + o.length) % o.length]); regler(); diffuser(true); surChange(); },
     viser(d) { M.aim = Math.max(-90, Math.min(90, Math.round((M.aim + d) * 10) / 10)); diffuser(true); surChange(); },
     centrer() { M.aim = 0; diffuser(true); surChange(); },
     calibrer() { M.calib = M.calib ? null : []; M.message = ''; regler(); surChange(); },
