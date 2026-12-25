@@ -1,0 +1,18 @@
+{
+  "ordre": ["driver", "bois", "fer", "wedge", "putter"],
+  "clubs": {
+    "driver": { "nom": "Driver", "vitesse": 66, "angle": 12, "spin": 2600, "portee": 260, "erreur": 1, "desc": "Très loin, peu précis" },
+    "bois": { "nom": "Bois", "vitesse": 55, "angle": 14.5, "spin": 3600, "portee": 215, "erreur": 0.85, "desc": "Loin, un peu plus sûr" },
+    "fer": { "nom": "Fer", "vitesse": 45, "angle": 20, "spin": 5600, "portee": 160, "erreur": 0.65, "desc": "Polyvalent" },
+    "wedge": { "nom": "Wedge", "vitesse": 34, "angle": 40, "spin": 8200, "portee": 90, "erreur": 0.5, "desc": "Haut et court, s'arrête vite" },
+    "putter": { "nom": "Putter", "vitesse": 0, "angle": 0, "spin": 0, "portee": 40, "erreur": 0.3, "desc": "Fait rouler sur le green" }
+  },
+  "sols": {
+    "depart": { "nom": "Départ", "force": 1 },
+    "fairway": { "nom": "Fairway", "force": 1 },
+    "green": { "nom": "Green", "force": 1 },
+    "rough": { "nom": "Rough", "force": 0.82 },
+    "bois": { "nom": "Sous-bois", "force": 0.7 },
+    "bunker": { "nom": "Bunker", "force": 0.55, "wedge": 0.9 }
+  }
+}

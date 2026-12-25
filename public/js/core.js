@@ -10,7 +10,7 @@ const UI = (() => {
     ['😂 Pour rigoler', ['chute', 'qui-de-nous', 'sondage', 'classement', 'dessin', 'note', 'patate', 'valise']],
     ['🧠 Quiz et devinettes', ['buzzer', 'mime', 'imitateur', 'fredonnette', 'trombi', 'petitbac', 'curseur', 'etiquette']],
     ['🤝 En équipe', ['demineur']],
-    ['🎮 Action : le téléphone devient une manette', ['ring', 'bolides', 'drapeau', 'duel', 'funambule']],
+    ['🎮 Action : le téléphone devient une manette', ['ring', 'bolides', 'drapeau', 'duel', 'funambule', 'golf']],
   ];
   // +100 / −50 (jamais « +-50 »)
   const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);

@@ -26,6 +26,8 @@ const INDEX = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf
   .replace('<div id="app"></div>', `<div id="app"></div>\n<script>window.BUILD = '${BUILD}';</script>`);
 const sendIndex = (req, res) => { res.set('Cache-Control', 'no-store'); res.type('html').send(INDEX); };
 app.get(['/', '/index.html'], sendIndex);
+// Golf 3D : modules chargés à la demande, donc sans numéro de version → le navigateur vérifie à chaque fois s'ils ont changé
+app.use('/golf', express.static(path.join(__dirname, 'public', 'golf'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '7d' }));
 
 const MAX_PLAYERS = 16;
@@ -90,7 +92,7 @@ const EST = {
   'deux-mensonges': [12, 0], 'qui-de-nous': [1, 1], intrus: [1, 2.5], dico: [1, 2.5], chute: [1, 2.5], patate: [1, 1.5],
   classement: [1, 2.5], dessin: [12, 0], note: [3, 2], butin: [1, 1.5], complot: [22, 0], alliances: [14, 0],
   ring: [2, 1.2], image: [1, 2.5], trombi: [2, 3], bolides: [2, 2.5], drapeau: [1, 1.2], demineur: [2, 5], buzzer: [2, 0.6], mime: [3, 6], imitateur: [1, 2],
-  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], funambule: [2, 1.5],
+  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], funambule: [2, 1.5], golf: [3, 5],
 };
 const estMinutes = (id, rounds) => { const [f, r] = EST[id] || [10, 0]; return Math.round(f + r * rounds); };
 const catalog = Object.values(GAMES).map(({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral, options, requiresTv, keyboard }) =>
@@ -257,7 +259,7 @@ function fitGame(room) {
   const wanted = GAMES[room.wantedGame || room.gameId];
   if (ok(wanted)) { room.gameId = wanted.id; return; }      // le jeu choisi par l'hôte redevient jouable
   if (ok(GAMES[room.gameId])) return;
-  const next = Object.values(GAMES).find(ok) || Object.values(GAMES).find((g) => { const k = playersFor(room, g); return k >= g.minPlayers && k <= g.maxPlayers; });
+  const next = Object.values(GAMES).find(ok) || Object.values(GAMES).find((g) => { if (g.minPlayers < 2) return false; const k = playersFor(room, g); return k >= g.minPlayers && k <= g.maxPlayers; });
   if (next) room.gameId = next.id;
 }
 
@@ -368,6 +370,17 @@ io.on('connection', (socket) => {
     const clamp = (v) => Math.max(-1, Math.min(1, Number(v) || 0));
     const msg = { p: player.id, x: clamp(c?.x), y: clamp(c?.y), a: !!c?.a, b: !!c?.b, c: !!c?.c };
     for (const sid of room.screens) io.to(sid).emit('ctl', msg);
+  });
+  // ⛳ Club de golf : angle du manche, visée et club choisi, en continu. Un message perdu n'est pas renvoyé (volatile).
+  let lastClub = 0;
+  socket.on('club', (c) => {
+    if (!room || !player || room.phase !== 'playing' || room.gameId !== 'golf' || !room.screens.size) return;
+    const now = Date.now();
+    if (now - lastClub < 15) return;
+    lastClub = now;
+    const n = (v, max) => Math.max(-max, Math.min(max, Number(v) || 0));
+    const msg = { p: player.id, th: n(c?.th, 400), g: !!c?.g, aim: n(c?.aim, 90), club: String(c?.club || '').slice(0, 10), e: String(c?.e || '').slice(0, 10) };
+    for (const sid of room.screens) io.to(sid).volatile.emit('club', msg);
   });
   // Télé → serveur : ce qui se passe dans le jeu (chute, choc, fin de manche). Seul le premier écran fait foi.
   socket.on('screenEvent', ({ type, payload } = {}) => {

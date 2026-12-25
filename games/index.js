@@ -31,6 +31,7 @@ const list = [
   require('./fredonnette'),
   require('./duel'),
   require('./funambule'),
+  require('./golf'),
 ];
 
 module.exports = Object.fromEntries(list.map((g) => [g.id, g]));

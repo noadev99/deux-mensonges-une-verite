@@ -252,6 +252,14 @@ const ICONS = (() => {
       <circle cx="38" cy="34" r="6" fill="#ff6fa3"/>
       <path d="M4 14q8-4 16 0t16 0M10 22q6-3 12 0" stroke="#4fc3f7" stroke-width="3"/>`),
 
+    // ⛳ un green, un drapeau et la balle
+    golf: art(`
+      <ellipse cx="32" cy="49" rx="28" ry="10" fill="#4cc46a"/>
+      <ellipse cx="38" cy="47" rx="6" ry="2.2" fill="${INK}"/>
+      <path d="M38 47V8"/><path d="M38 9l18 7-18 8z" fill="#ff5d5d"/>
+      <circle cx="19" cy="45" r="6" fill="#fff"/>
+      <path d="M17 43.5h.1M20.500 43h.1M19 46.500h.1" stroke-width="2"/>`),
+
     // 🏎️ un petit bolide vu de profil qui file, avec un drapeau à damier
     bolides: art(`
       <path d="M44 6v20" stroke-width="2.5"/><rect x="44" y="6" width="14" height="10" fill="#fff"/>
