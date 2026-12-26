@@ -391,7 +391,7 @@ io.on('connection', (socket) => {
     for (const sid of room.screens) io.to(sid).emit('ctl', msg);
   });
   // aller-retour jusqu'au serveur : le téléphone mesure son délai pour réagir juste
-  socket.on('echo', (rep) => { if (typeof rep === 'function') rep(); });
+  socket.on('echo', (rep) => { if (typeof rep === 'function') rep(Date.now()); });   // l'heure du serveur sert à dater un geste (duel)
   // ⛳ Club de golf : angle du manche, visée et club choisi, en continu. Un message perdu n'est pas renvoyé (volatile).
   let lastClub = 0;
   socket.on('club', (c) => {

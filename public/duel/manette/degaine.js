@@ -35,9 +35,10 @@ export function creerDegaine({ surEvenement = () => {} } = {}) {
     const avant = D.theta, th = Math.acos(borne(b[0] * bas0[0] + b[1] * bas0[1] + b[2] * bas0[2])) / RAD; D.theta = th;
     const croise = (a) => tPrec + (t - tPrec) * borne((a - avant) / (th - avant || 1));       // instant du passage par l'angle a
     if (avant < ANGLE_DEBUT && th >= ANGLE_DEBUT) tDebut = croise(ANGLE_DEBUT);
+    if (D.etat === 'pret' && D.vitesse < 30) tDebut = t;             // tant que le bras est calme, même un peu écarté, le geste n'a pas commencé
     if (D.etat === 'pret') {
       if (D.incline > 62 && D.vitesse < 60 && th < ANGLE_LEVE) { D.remise(); tPrec = t; return; }   // il a glissé doucement hors position
-      if (th < 6 && D.vitesse < 14) { bas0 = bas0.map((v, i) => v + (b[i] - v) * Math.min(1, dt * 0.4)); const n = Math.hypot(...bas0); bas0 = bas0.map((v) => v / n); }
+      if (th < 14 && D.vitesse < 14) { bas0 = bas0.map((v, i) => v + (b[i] - v) * Math.min(1, dt * 0.4)); const n = Math.hypot(...bas0); bas0 = bas0.map((v) => v / n); }
       if (th >= ANGLE_LEVE) { vers('leve'); surEvenement('leve', { t: tDebut }); }
     }
     if (D.etat === 'leve') {

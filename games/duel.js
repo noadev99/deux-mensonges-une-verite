@@ -143,9 +143,12 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
     return;
   }
   // le bras s'est levé avant le signal (vu par le téléphone)
+  // at : début du geste à l'heure du serveur. L'écran a pu afficher « FEU ! » avant que ce téléphone soit prévenu : ce n'est pas un faux départ.
   if (type === 'early' && (g.phase === 'aim' || g.phase === 'fire')) {
     if (c.early.includes(pid) || pid in c.rt) return { quiet: true };
-    if (g.phase === 'aim' && Date.now() < g.armedAt) {       // encore la préparation : on reprend place, sans punir
+    const now = Date.now(), at = Number.isFinite(payload?.at) ? Math.max(now - 2000, Math.min(now, payload.at)) : now;
+    if (g.phase === 'fire' && at >= g.fireAt + MIN_RT) return { quiet: true };
+    if (g.phase === 'aim' && at < g.armedAt) {       // encore la préparation : on reprend place, sans punir
       if (c.reprises >= 3) return { quiet: true };
       c.reprises++; c.poses[pid] = false;
       return prendrePlace(ctx, g);
@@ -202,6 +205,7 @@ function stateFor(ctx, g, pid) {
     s.cur = { pair: c.pair, bets: Object.keys(c.bets).length, myBet: c.bets[pid] ?? null, me: c.pair.includes(pid) ? 'duel' : 'watch', drew: pid in c.rt || c.early.includes(pid), poses: c.pair.filter((id) => c.poses[id]), tirs: Object.keys(c.rt), reprises: c.reprises };
     // pendant « aim », on n'envoie PAS l'heure du signal (sinon on pourrait tricher)
     if (g.phase === 'aim') s.cur.armIn = Math.max(0, g.armedAt - Date.now());
+    if (g.phase === 'fire') s.cur.fireAt = g.fireAt;          // seulement une fois le signal donné
     if (g.phase === 'result') Object.assign(s.cur, { winner: c.winner, why: c.why, rt: c.rt, depart: c.depart, early: c.early, betsList: c.bets, gains: c.gains });
   }
   if (g.phase === 'end') { s.awards = g.awards; s.best = g.best; }

@@ -87,9 +87,23 @@
     if (type === 'etat') { if (d.etat === 'pret' && (joue || pr.actif)) { vib(35); tone(640, 0.06, 'triangle', 0.1); } direPose(); if (pr.actif) essaiEtat(d.etat); return; }
     if (cur?.phase === 'practice') return essaiGeste(type, d);
     if (!joue) return;
-    if (type === 'leve' && phase === 'aim') { vib(300); UI.send('early'); }
-    if (type === 'tir' && phase === 'fire') { bang(); UI.send('draw', { rt: Math.round(d.t - fireT), depart: Math.round(d.depart - fireT) }); }
+    // Bras levé alors que ce téléphone n'a pas reçu le signal : l'écran l'affiche peut-être déjà. On attend un instant avant de juger.
+    if (type === 'leve' && phase === 'aim') { const l = leve = { t: d.t, tir: null, dit: false }; setTimeout(() => { if (leve === l && phase === 'aim') fauxDepart(l); }, 450); }
+    if (type === 'tir' && phase === 'aim' && leve) leve.tir = d;
+    if (type === 'tir' && phase === 'fire') tirer(d);
   }
+  const MIN_RT = 90; let leve = null, commun = 0;
+  function fauxDepart(l) { if (l.dit) return; l.dit = true; vib(300); UI.send('early', horloge ? { at: Math.round(l.t + horloge.ecart) } : null); }
+  // Temps compté depuis le signal : le même instant pour tous s'il y a un écran partagé, sinon son affichage sur ce téléphone
+  function tirer(d) { bang(); const r = UI.state?.tv || d.depart - fireT < MIN_RT ? commun : fireT; UI.send('draw', { rt: Math.round(d.t - r), depart: Math.round(d.depart - r) }); }
+  function signalRecu(g) {
+    fireT = performance.now(); commun = horloge && g.cur.fireAt ? Math.max(fireT - 2000, Math.min(fireT, g.cur.fireAt - horloge.ecart)) : fireT;
+    const l = leve; if (!joue || !l) return; if (l.t - commun < MIN_RT) fauxDepart(l); else if (l.tir) tirer(l.tir);
+  }
+  // Écart entre l'horloge du téléphone et celle du serveur, d'après l'aller-retour le plus rapide
+  let horloge = null; const mesures = [];
+  function mesurer() { const a = performance.now(); UI.emit('echo', (s) => { const b = performance.now(); if (!Number.isFinite(s)) return; mesures.push({ rtt: b - a, ecart: s - (a + b) / 2 }); if (mesures.length > 12) mesures.shift(); horloge = mesures.reduce((m, x) => (x.rtt < m.rtt ? x : m)); }); }
+  setInterval(() => { if (cur && !UI.state?.spectator && ['practice', 'place', 'aim'].includes(phase)) mesurer(); }, 900);
 
   // ═══ Entraînement local : mêmes règles, temps affiché ═══
   const pr = { actif: false, etat: 'repos', t0: 0, minuteur: 0, meilleur: null, msg: '' };
@@ -210,7 +224,8 @@
       if (g.phase !== 'practice') { pr.actif = false; clearTimeout(pr.minuteur); pr.etat = 'repos'; }
       if (g.phase === 'place' && (neuf || avant === '')) { envoyePose = null; if (joue && man && !g.cur.reprises) man.recalibrer(); }
       if (g.phase === 'aim' && neuf) armedAt = Date.now() + (g.cur.armIn || 0);
-      if (g.phase === 'fire' && neuf) { fireT = performance.now(); if (joue) signal(); else if (!S.tv) signal(); }
+      if (!['aim', 'fire'].includes(g.phase)) leve = null;
+      if (g.phase === 'fire' && neuf) { signalRecu(g); if (joue) signal(); else if (!S.tv) signal(); }
       if (!joue && g.phase !== 'practice') document.body.classList.remove('duelmode');
       direPose(); peindre(); vueIci();
       if (g.phase === 'intro' && ici()) import('/duel/ecran.js').catch(() => {});   // on télécharge la 3D pendant la lecture des règles
