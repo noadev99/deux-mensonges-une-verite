@@ -28,6 +28,7 @@ const sendIndex = (req, res) => { res.set('Cache-Control', 'no-store'); res.type
 app.get(['/', '/index.html'], sendIndex);
 // Golf 3D : modules chargés à la demande, donc sans numéro de version → le navigateur vérifie à chaque fois s'ils ont changé
 app.use('/golf', express.static(path.join(__dirname, 'public', 'golf'), { maxAge: 0 }));
+app.use('/duel', express.static(path.join(__dirname, 'public', 'duel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '7d' }));
 
 const MAX_PLAYERS = 16;
@@ -383,6 +384,16 @@ io.on('connection', (socket) => {
     const n = (v, max) => Math.max(-max, Math.min(max, Number(v) || 0));
     const msg = { p: player.id, th: n(c?.th, 400), g: !!c?.g, pw: Math.max(0, n(c?.pw, 1.1)), aim: n(c?.aim, 90), club: String(c?.club || '').slice(0, 10), e: String(c?.e || '').slice(0, 10) };
     for (const sid of room.screens) io.to(sid).volatile.emit('club', msg);
+  });
+  // 🤠 Duel : angle du bras en direct (0 = le long du corps, 90 = à l'horizontale), pour animer le cow-boy sur l'écran
+  let lastBras = 0;
+  socket.on('bras', (c) => {
+    if (!room || !player || room.phase !== 'playing' || room.gameId !== 'duel' || !room.screens.size) return;
+    const now = Date.now();
+    if (now - lastBras < 15) return;
+    lastBras = now;
+    const msg = { p: player.id, th: Math.max(0, Math.min(180, Number(c?.th) || 0)), e: String(c?.e || '').slice(0, 10) };
+    for (const sid of room.screens) io.to(sid).volatile.emit('bras', msg);
   });
   // Télé → serveur : ce qui se passe dans le jeu (chute, choc, fin de manche). Seul le premier écran fait foi.
   socket.on('screenEvent', ({ type, payload } = {}) => {

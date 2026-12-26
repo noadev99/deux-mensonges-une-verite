@@ -8,6 +8,8 @@
     "golf:vendor": "node outils/golf-vendor.mjs",
     "test:golf": "node --test tests/golf-*.test.mjs",
     "test:golf:partie": "node tests/golf-partie.mjs",
+    "test:duel": "node --test tests/duel-*.test.mjs",
+    "test:duel:partie": "node tests/duel-partie.mjs",
     "test:kart": "node --test tests/kart-course.test.mjs",
     "test:kart:partie": "node tests/kart-partie.mjs"
   },

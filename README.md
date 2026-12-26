@@ -45,7 +45,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🔤 Le Petit Bac express — une lettre, 5 catégories, 75 s ; STOP laisse 10 s aux autres ; réponses contestables, uniques 10 pts / partagées 5 pts | 2–12 |
 | 🧳 La Valise — « Dans ma valise, je mets… » : réciter la liste à voix haute et ajouter un objet ; le joueur suivant arbitre (lui seul voit la liste), 2 cœurs | 2–12 |
 | 🎶 La Fredonnette — fredonner une chanson sans les paroles (tubes, comptines, musiques de films), le fredonneur désigne qui a trouvé | 2–16 |
-| 🤠 Le Duel de cowboys (manette) — téléphone baissé, au signal « FEU ! » le premier qui le lève gagne ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
+| 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
 | 🎪 Le Funambule (manette) — garder une bille au centre en penchant le téléphone malgré le vent qui forcit et le plateau qui rétrécit ; dernier debout gagne (3 manches) ; avec la télé : tout le monde sur le même plateau affiché à l'écran, les billes se poussent (+20 par adversaire éjecté) | 1–16 |
 | ⛳ Le Golf (manette, 3D) — le téléphone est le club : vrai swing détecté par les capteurs, parcours en 3D sur l'ordinateur (par 3, 4 et 5), practice avant de jouer | 1–4 |
 | 🖼️ L'Image cachée — 10 images à l'écran, tous ont la même sauf un qui n'a rien : démasquez-le | 3–12 |
@@ -75,6 +75,13 @@ Ajouter un jeu : voir [games/README.md](games/README.md).
 
 Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne = une entrée, rangée sous un titre `# NOM`
 (les `|` séparent les champs, par ex. `Question ?|Réponse`). Les doublons sont retirés automatiquement.
+
+## 🤠 Le Duel de cowboys (western 3D)
+
+- **Écran partagé** : `public/duel/ecran.js` (chef d'orchestre), `moteur/` (rue, ciel, caméra, effets), `personnage/cowboy.js`. Tout est modélisé par le code avec Three.js, sans fichier 3D à charger. L'écran allège l'image tout seul s'il rame ; `?qualite=0` à `3` force un niveau. Sans 3D possible, un affichage simple prend le relais.
+- **Téléphone** : `manette/degaine.js` mesure l'angle du bras (gyroscope et gravité). Position de départ mémorisée bras baissé, geste vu à 18°, tir à 80° (90° avec 10° de tolérance). Sans capteur, on glisse le pouce vers le haut.
+- **Règles** : `games/duel.js` (mise en place, préparation, silence, signal, résultat). Le temps est mesuré par le téléphone ; l'événement `bras` transmet l'angle en direct pour animer le cow-boy.
+- **Tests** : `npm run test:duel` (règles et détection), `npm run test:duel:partie -- android` ou `iphone` (partie complète avec téléphones simulés).
 
 ## 🏎️ Les Bolides (karting 3D)
 

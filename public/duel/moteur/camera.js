@@ -1,0 +1,33 @@
+// 🤠 Le cadreur : des plans de cinéma. Pendant le tir, les deux duellistes sont toujours à l'image.
+import * as THREE from '../../golf/vendor/three.js';
+import { doux, melange } from './matieres.js';
+export const ECART = 2.75; // distance de chacun au centre de la rue
+const V = (x, y, z) => new THREE.Vector3(x, y, z), E = ECART;
+// plan(t, s, o) → [position, point visé, ouverture] ; s = −1 pour le joueur de gauche, +1 pour celui de droite
+const PLANS = {
+  grue: (t) => { const k = doux(t / 3.4); return [V(melange(-9, -0.5, k), melange(5.6, 1.5, k), melange(10.5, 6.7, k)), V(melange(3, 0, k), melange(2.6, 1.2, k), melange(-5, 0, k)), melange(48, 40, k)]; },
+  large: (t) => [V(Math.sin(t * 0.25) * 0.35, 1.32, 6.1 - Math.min(t, 8) * 0.05), V(0, 1.22, 0), 40],
+  visage: (t, s) => [V(s * (E - 1.12 + t * 0.03), 1.69, 0.52), V(s * E, 1.745, 0.02), 27],
+  main: (t, s) => [V(s * (E - 0.62), 1.02, 1.35 - t * 0.04), V(s * E, 0.97, 0.2), 27],
+  epaule: (t, s) => [V(s * (E + 1.35), 1.72, 0.72 - t * 0.03), V(-s * E, 1.3, 0), 36],
+  bottes: (t, s) => [V(s * (E + 0.75), 0.24, 0.85), V(-s * (E - 0.4), 0.95, 0), 40],
+  tir: (t) => [V(0, 1.2, 5.75 - doux(t / 1.2) * 0.45), V(0, 1.18, 0), 41],
+  chute: (t, s) => { const k = doux(t / 0.9); return [V(s * 1.15 * k, melange(1.2, 1.0, k), melange(5.4, 5.9, k)), V(s * 1.25 * k, melange(1.18, 0.95, k), 0), 41]; },
+  gagnant: (t, s) => { const a = -0.55 + t * 0.13, r = 2.35 - Math.min(t, 5) * 0.06; return [V(s * E - s * Math.cos(a) * r, 1.05 + t * 0.03, Math.abs(Math.sin(a)) * r * 0.9 + 0.75), V(s * E, 1.32, 0), 38]; },
+  resultat: (t, s, o) => [V(s * E - s * 2.5 + Math.sin(t * 0.2) * 0.1, 1.35, 2.5), V(s * E + o.decale, 1.25, 0), 42],
+  deux: (t) => [V(1.6 + Math.sin(t * 0.2) * 0.4, 1.5, 9.6), V(2.6, 1.3, 0), 42],
+  faute: (t, s) => [V(s * (E - 2.1) + t * 0.05, 1.42, 1.9), V(s * E, 1.32, 0.05), 40],
+  essai: (t, s, o) => [V(2.6 + Math.sin(t * 0.22) * 0.6, 1.7, 3.6 + o.nb * 0.62), V(0.1, 1.1, 0), 42],
+};
+export function creerCamera(camera) {
+  let nom = '', cote = -1, t = 0, secousse = 0, phase = 0; const p = V(0, 2, 8), r = V(0, 1, 0), o = { decale: 0, nb: 2 };
+  return {
+    o, get nom() { return nom; }, get temps() { return t; },
+    aller(n, s = cote, souple = false) { if (n === nom && s === cote) return; nom = n; cote = s; t = 0; if (!souple) phase = 1; else phase = 0; },
+    secouer(f) { secousse = Math.max(secousse, f); },
+    maj(dt) {
+      t += dt; const [a, b, f] = (PLANS[nom] || PLANS.large)(t, cote, o); if (phase >= 1) { p.copy(a); r.copy(b); camera.fov = f; } else { phase = Math.min(1, phase + dt / 1.4); const k = 1 - Math.exp(-dt * 4.5); p.lerp(a, k); r.lerp(b, k); camera.fov += (f - camera.fov) * k; }
+      secousse *= Math.exp(-dt * 7); const m = (q) => Math.sin(t * q) * 0.5 + Math.sin(t * q * 1.7 + 1) * 0.5; camera.position.copy(p); camera.position.x += m(1.1) * 0.006 + m(61) * secousse; camera.position.y += m(1.4) * 0.006 + m(73) * secousse; camera.lookAt(r); camera.rotation.z += m(47) * secousse * 0.25;
+    },
+  };
+}

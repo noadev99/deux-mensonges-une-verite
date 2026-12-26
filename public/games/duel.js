@@ -1,80 +1,127 @@
-// 🤠 Le Duel de cowboys — le téléphone détecte quand on le lève (accéléromètre).
-// Pas de capteur (ordi, autorisation refusée) ? On touche l'écran pour tirer.
+// 🤠 Le Duel de cowboys — ce fichier relie le salon au duel 3D (public/duel/), chargé seulement quand on joue.
+//   écran partagé → /duel/ecran.js (rue, cow-boys, caméra)
+//   téléphone     → /duel/manette/telephone.js (angle du bras, faux départ, tir à 90°)
+// Sans écran partagé, le duel se joue entièrement sur les téléphones, avec les mêmes règles.
 (() => {
   const { esc, P, av, name } = UI;
+  const { tone, noise, colorOf } = MANETTE;
+  const vib = (p) => navigator.vibrate?.(p);
 
-  // ═══ Capteur : un geste brusque = on dégaine ═══
-  const THRESH = 140;           // « à-coup » (m/s³) : main immobile ≈ 0–20, geste vif ≈ 200+
-  const motion = { events: 0, prev: null, lastT: 0, on: false, denied: false };
-  let onDraw = null;            // fonction appelée quand on dégaine (selon la phase)
-  function onMotion(e) {
-    const a = e.accelerationIncludingGravity || e.acceleration;
-    if (!a || a.x == null) return;
-    motion.events++;
-    const t = performance.now();
-    const dt = Math.min(0.1, motion.lastT ? (t - motion.lastT) / 1000 : 1 / 60);
-    motion.lastT = t;
-    const cur = [a.x, a.y, a.z];
-    if (motion.prev && onDraw) {
-      const j = Math.hypot(cur[0] - motion.prev[0], cur[1] - motion.prev[1], cur[2] - motion.prev[2]) / dt;
-      if (j > THRESH) onDraw('motion');
-    }
-    motion.prev = cur;
+  // ═══ Bruitages (générés, aucun fichier) ═══
+  let vent = null;
+  function souffler() {
+    const a = MANETTE.audio(); if (!a || vent) return;
+    const b = a.createBuffer(1, a.sampleRate * 4, a.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < d.length; i++) { v += (Math.random() * 2 - 1 - v) * 0.12; d[i] = v; } for (let i = 0; i < 8000; i++) d[i] = d[i] * (i / 8000) + d[d.length - 8000 + i] * (1 - i / 8000);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), og = a.createGain(); s.buffer = b; s.loop = true; s.loopEnd = (d.length - 8000) / a.sampleRate; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.8; g.gain.value = 0.16; o.frequency.value = 0.13; og.gain.value = 190; o.connect(og).connect(f.frequency); s.connect(f).connect(g).connect(a.destination); s.start(); o.start(); vent = { s, o };
   }
-  if (window.DeviceMotionEvent) window.addEventListener('devicemotion', onMotion);
-  const askable = () => !!window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function';
-  const hasSensor = () => motion.events > 5;
-  const needsPermission = () => askable() && !motion.on && !motion.denied && !hasSensor();
-  const enableMotion = () => (!askable() || motion.on ? Promise.resolve(true)
-    : DeviceMotionEvent.requestPermission().then((r) => { motion.on = r === 'granted'; motion.denied = !motion.on; return motion.on; }).catch(() => false));
-  const sensorLine = () => (needsPermission() ? '<button class="big dr-perm" data-perm>📳 Activer le capteur de mouvement</button>'
-    : hasSensor() ? '<p class="center dr-ok">📳 Capteur prêt</p>' : '<p class="muted center">Pas de capteur : tu tireras en <b>touchant l\'écran</b>.</p>');
+  const cloche = (f, v, d = 0) => [1, 2.01, 2.76, 5.4].forEach((k, i) => tone(f * k, 1.7 / (i + 1), 'sine', v / (i + 1), 0, d));
+  const SONS = {
+    arrivee: () => { souffler(); for (let i = 0; i < 5; i++) setTimeout(() => { noise(0.07, 0.12, 900, -500); tone(3900 + i * 60, 0.05, 'sine', 0.025); }, 500 + i * 460); },
+    preparation: () => { tone(147, 1.5, 'triangle', 0.13); tone(220, 1.5, 'triangle', 0.08, 0, 0.12); tone(294, 1.2, 'triangle', 0.06, 0, 0.24); },
+    silence: () => tone(1180, 0.9, 'sine', 0.035, -420),
+    coeur: () => { tone(58, 0.13, 'sine', 0.42, -14); tone(50, 0.15, 'sine', 0.3, -12, 0.2); },
+    feu: () => { cloche(620, 0.22); tone(880, 0.14, 'square', 0.12); },
+    tir: (v = 1) => { noise(0.05, 0.9 * v, 9000, -5000); noise(0.32, 0.7 * v, 2600, -2300); tone(95, 0.22, 'sine', 0.55 * v, -50); [0.14, 0.3, 0.52].forEach((t, i) => setTimeout(() => noise(0.5, (0.17 * v) / (i + 1), 900, -600), t * 1000)); },
+    touche: () => { noise(0.12, 0.45, 700, -450); tone(110, 0.16, 'sine', 0.35, -50); }, chute: () => { noise(0.35, 0.5, 340, -230); tone(55, 0.25, 'sine', 0.45, -15); },
+    metal: () => { tone(2300, 0.07, 'triangle', 0.07); tone(3400, 0.05, 'triangle', 0.05, 0, 0.03); },
+    faute: () => { tone(233, 0.28, 'sawtooth', 0.1); tone(208, 0.28, 'sawtooth', 0.1, 0, 0.26); tone(175, 0.7, 'sawtooth', 0.11, -30, 0.52); },
+    victoire: () => [392, 523, 659, 784, 659, 1047].forEach((f, i) => tone(f, i === 5 ? 0.7 : 0.17, 'triangle', 0.13, 0, i * 0.13)),
+    tonnerre: () => setTimeout(() => { noise(2.4, 0.4, 260, -190); noise(1.2, 0.25, 500, -400); }, 700),
+    fin: () => { try { vent?.s.stop(); vent?.o.stop(); } catch (e) { /* déjà arrêté */ } vent = null; },
+  };
+  const bang = () => { SONS.tir(0.8); vib([70]); };
+  const signal = () => { tone(880, 0.12, 'square', 0.22); tone(1320, 0.2, 'square', 0.22, 0, 0.09); vib(110); };
 
-  const bang = () => { MANETTE.noise(0.35, 0.4, 2400, -2000); navigator.vibrate?.([60]); };
-  const fireSound = () => { MANETTE.tone(880, 0.12, 'square', 0.15); MANETTE.tone(1320, 0.18, 'square', 0.15, 0, 0.1); };
+  // ═══ Écran partagé en 3D ═══
+  let jeu = null, enCharge = false, erreur3d = false;
+  const enPartie = () => { const S = UI.state; return !!(S && S.spectator && S.phase === 'playing' && S.gameId === 'duel' && S.game && S.game.phase !== 'end' && S.game.phase !== 'intro'); };
+  async function ecran() {
+    if (enCharge || erreur3d || (jeu && !jeu.mort)) return;
+    enCharge = true;
+    const boite = document.createElement('div'); boite.className = 'dw-ecran'; boite.innerHTML = '<canvas></canvas><div class="dw-hud"></div><div class="dw-charge"><b>Le Duel</b><span>La ville se réveille…</span></div>'; document.body.append(boite);
+    try {
+      const { creerDuel } = await import('/duel/ecran.js'), q = new URLSearchParams(location.search).get('qualite');
+      jeu = await creerDuel({ scene: boite, sons: SONS, actif: enPartie, quality: q == null ? undefined : Number(q), panneau: affiche, esc,
+        joueur: (id) => (P(id) ? { nom: P(id).name, couleur: colorOf(id), avatar: av(P(id)), graine: Math.max(0, UI.state.game.participants.indexOf(id)) } : null) });
+      window.__duel = jeu;                                  // aide au débogage
+      if (enPartie()) jeu.maj(UI.state.game); else jeu.detruire();
+      boite.querySelector('.dw-charge')?.classList.add('fini'); setTimeout(() => boite.querySelector('.dw-charge')?.remove(), 700);
+    } catch (e) { console.error(e); boite.remove(); jeu = null; erreur3d = true; }   // pas de 3D ici : l'affichage simple, dessous, prend le relais
+    enCharge = false;
+  }
+  UI.on('bras', (m) => jeu && !jeu.mort && jeu.bras(m));
 
-  // ═══ Entraînement local : signal factice, temps de réaction affiché ═══
-  const pr = { state: 'idle', t0: 0, timer: 0, last: null, best: null, msg: '' };
-  function practiceGo() {
-    clearTimeout(pr.timer);
-    pr.state = 'lower'; pr.msg = 'Baisse ton téléphone contre ta jambe…';
-    paintPractice();
-    pr.timer = setTimeout(() => {
-      pr.state = 'wait'; pr.msg = 'Attends le signal… ne bouge pas !'; paintPractice();
-      pr.timer = setTimeout(() => { pr.state = 'fire'; pr.t0 = performance.now(); fireSound(); navigator.vibrate?.(80); paintPractice(); }, 1500 + Math.random() * 3000);
-    }, 2000);
-  }
-  function practiceDraw() {
-    if (pr.state === 'wait') { clearTimeout(pr.timer); pr.state = 'idle'; pr.msg = '😬 Faux départ ! Tu as bougé avant le signal.'; navigator.vibrate?.(300); }
-    else if (pr.state === 'fire') {
-      const rt = Math.round(performance.now() - pr.t0);
-      bang();
-      pr.last = rt; pr.best = Math.min(pr.best ?? Infinity, rt); pr.state = 'idle';
-      pr.msg = `💥 ${rt} ms ${rt < 300 ? '⚡ Rapide !' : rt < 500 ? '👍' : '🐢'}`;
-    } else return;
-    paintPractice();
-  }
-  function paintPractice() {
-    const el = document.querySelector('[data-pr]');
-    if (!el) return;
-    el.className = `du-zone ${pr.state}`;
-    el.innerHTML = pr.state === 'fire' ? '<b class="du-fire">FEU !</b>'
-      : `<b>${pr.state === 'idle' ? '🤠' : pr.state === 'lower' ? '⬇️' : '🤫'}</b><span>${esc(pr.msg || 'Touche « Essayer » pour un duel d\'essai')}</span>${pr.best ? `<small>Meilleur temps : ${pr.best} ms</small>` : ''}`;
+  // affiche du résultat posée sur la scène
+  function affiche(g) {
+    const c = g.cur, w = c.winner, S = UI.state, tot = UI.gainTotals(c.gains), t = (id) => (c.early.includes(id) ? 'faux départ' : c.rt[id] != null ? `${c.rt[id]} ms` : 'touché avant de tirer');
+    const paris = Object.entries(c.betsList).filter(([id]) => P(id)), bons = paris.filter(([, b]) => b === w);
+    return `<div class="dw-affiche"><small>${w ? (c.early.length ? 'Victoire sur faux départ' : 'La gâchette la plus rapide') : 'Pas de vainqueur'}</small><h2>${w ? name(w) : esc(c.why)}</h2>
+      ${w ? `<div class="dw-temps">${c.pair.map((id) => `<div class="${id === w ? 'gagne' : ''}">${av(P(id))}<b>${name(id)}</b><span>${w ? t(id) : ''}</span></div>`).join('')}</div>` : ''}
+      ${paris.length ? `<p>💰 ${bons.length ? `Bien vu : ${bons.map(([id]) => name(id)).join(', ')}` : 'Aucun bon pari'}</p>` : ''}</div>
+      <div class="dw-affiche"><h3>Classement</h3>${UI.scoreboard(g.scores, tot)}</div>
+      ${g.histo.length > 1 ? `<div class="dw-affiche"><h3>Derniers duels</h3><ol class="dw-histo">${g.histo.slice(-5).reverse().map((h) => `<li>${h.winner ? `<b>${name(h.winner)}</b> bat ${name(h.pair.find((x) => x !== h.winner))}<span>${h.rt != null ? `${h.rt} ms` : 'faux départ'}</span>` : `${h.pair.map((x) => name(x)).join(' et ')}<span>nul</span>`}</li>`).join('')}</ol></div>` : ''}
+      <p class="dw-suite">${name(S.hostId)} lance la suite sur son téléphone 📱</p>`;
   }
 
-  // ═══ Vrai duel ═══
-  let round = 0, armedAt = 0, fireT = 0, sent = false, cur = null, S0 = null;
-  function draw(how) {
-    if (!cur || sent) return;
-    const g = cur;
-    if (g.cur?.me !== 'duel' || g.cur.drew) return;
-    if (g.phase === 'aim') {
-      if (Date.now() < armedAt) return;                 // on baisse encore son arme : rien ne compte
-      sent = true; UI.send('draw', 0); navigator.vibrate?.(300);
-    } else if (g.phase === 'fire') {
-      sent = true; bang();
-      UI.send('draw', Math.round(performance.now() - fireT));
-    }
+  // ═══ Téléphone : le bras ═══
+  let man = null, charge = null, cur = null, phase = '', fireT = 0, armedAt = 0, envoyePose = null, joue = false;
+  function manette() {
+    charge = charge || import('/duel/manette/telephone.js').then((m) => { man = m.creerManette({ emettre: (d) => { if (joue || cur?.phase === 'practice') UI.emit('bras', d); }, surEvenement: evenement, surChange: peindre }); setTimeout(peindre, 2700); peindre(); return man; }).catch((e) => { charge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
+    return charge;
+  }
+  const direPose = () => { if (phase !== 'place' || !joue || !man) return; const ok = man.etat === 'pret'; if (ok !== envoyePose) { envoyePose = ok; UI.send('pose', ok); } };
+  function evenement(type, d) {
+    if (type === 'etat') { if (d.etat === 'pret' && (joue || pr.actif)) { vib(35); tone(640, 0.06, 'triangle', 0.1); } direPose(); if (pr.actif) essaiEtat(d.etat); return; }
+    if (cur?.phase === 'practice') return essaiGeste(type, d);
+    if (!joue) return;
+    if (type === 'leve' && phase === 'aim') { vib(300); UI.send('early'); }
+    if (type === 'tir' && phase === 'fire') { bang(); UI.send('draw', { rt: Math.round(d.t - fireT), depart: Math.round(d.depart - fireT) }); }
+  }
+
+  // ═══ Entraînement local : mêmes règles, temps affiché ═══
+  const pr = { actif: false, etat: 'repos', t0: 0, minuteur: 0, meilleur: null, msg: '' };
+  function essayer() { MANETTE.audio(); clearTimeout(pr.minuteur); pr.actif = true; pr.etat = 'place'; pr.msg = ''; if (!man.doigt) man.recalibrer(); peindre(); }
+  function essaiEtat(e) { if (pr.etat === 'place' && e === 'pret') { pr.etat = 'attend'; pr.minuteur = setTimeout(() => { pr.etat = 'feu'; pr.t0 = performance.now(); signal(); peindre(); }, 1800 + Math.random() * 3000); } peindre(); }
+  function essaiGeste(type, d) {
+    if (!pr.actif) { if (type === 'tir') bang(); return; }
+    if (type === 'leve' && pr.etat === 'attend') { clearTimeout(pr.minuteur); vib(300); pr.actif = false; pr.etat = 'repos'; pr.msg = '😬 Faux départ ! Ton bras a bougé avant le signal.'; }
+    if (type === 'tir' && pr.etat === 'feu') { bang(); const rt = Math.round(d.t - pr.t0), tot = d.depart - pr.t0 < 90; pr.actif = false; pr.etat = 'repos'; if (tot) pr.msg = '😬 Trop tôt : tu as anticipé le signal.'; else { pr.meilleur = Math.min(pr.meilleur ?? Infinity, rt); pr.msg = `💥 ${rt} ms ${rt < 450 ? '⚡ Rapide !' : rt < 750 ? '👍' : '🐢'}`; } }
+    peindre();
+  }
+
+  // ═══ Affichage du téléphone : mis à jour sans tout redessiner ═══
+  const zone = (S, g) => `<div class="dw-tel" data-etape="jouer">
+      <div class="dw-auto"><p>Pour suivre ton bras, le téléphone doit pouvoir lire ses <b>mouvements</b>.</p><button class="alt" data-dw-autoriser>Autoriser les mouvements 📳</button><button class="chipbtn" data-dw-doigt="1">Jouer au doigt à la place</button></div>
+      <div class="dw-zone" data-dw-zone><svg viewBox="0 0 220 150" aria-hidden="true"><path class="arc" d="M40 128 A100 100 0 0 0 140 28"/><path class="but" d="M122.6 29.5 A100 100 0 0 0 140 28"/><g class="bras"><path d="M40 28 V104"/><path class="arme" d="M40 100 V126 M40 104 H30"/></g><circle cx="40" cy="28" r="9"/></svg>
+        <b data-d="gros"></b><span data-d="petit"></span></div>
+      <div class="dw-bas"><span data-d="capt"></span><button class="chipbtn" data-dw-doigt></button></div></div>`;
+  function peindre() {
+    const z = document.querySelector('.dw-tel'), g = cur; if (!z || !g) return;
+    const q = (s) => z.querySelector(s), t = (s, v) => { const e = q(`[data-d=${s}]`); if (e && e.textContent !== v) e.textContent = v; }, zn = q('.dw-zone');
+    if (!man) { t('gros', 'Un instant…'); return; }
+    const C = man.capteurs; if (!man.doigt && (C.etat === 'absent' || C.etat === 'refuse')) man.auDoigt(true);
+    z.dataset.etape = !man.doigt && C.aDemander() ? 'autoriser' : 'jouer'; z.classList.toggle('doigt', man.doigt);
+    q('.bras').style.transform = `rotate(${-Math.min(110, man.theta)}deg)`; t('capt', man.doigt ? '👆 Au doigt' : C.etat === 'ok' ? `📳 Bras : ${Math.round(man.theta)}°` : '📳 Recherche des capteurs…'); const bd = q('.dw-bas [data-dw-doigt]'); bd.dataset.dwDoigt = man.doigt ? '0' : '1'; bd.textContent = man.doigt ? 'Utiliser les mouvements' : 'Jouer au doigt';
+    const ps = document.querySelector('.dw-passer'); if (ps) ps.style.visibility = phase === 'place' ? '' : 'hidden';
+    const position = man.doigt ? ['Pose ton pouce en bas', 'et garde-le là, sans bouger'] : ['Bras le long du corps', man.message === 'incline' ? 'Le haut du téléphone doit pointer vers le sol' : 'haut du téléphone vers le sol, puis ne bouge plus'], tirer = man.doigt ? 'Glisse ton pouce vers le haut !' : 'Lève le bras à l\'horizontale !';
+    let e = 'place', T = position; const pret = man.etat === 'pret';
+    if (g.phase === 'practice') { if (pr.etat === 'feu') { e = 'feu'; T = ['FEU !', tirer]; } else if (pr.etat === 'attend') { e = 'attend'; T = ['Ne bouge plus…', 'Attends le signal']; } else if (pr.etat === 'place') T = position; else { e = 'repos'; T = [pr.msg || 'Prêt à essayer ?', pr.meilleur ? `Ton meilleur temps : ${pr.meilleur} ms` : 'Touche « Essayer un duel »']; } }
+    else if (g.cur?.drew) { e = 'fini'; T = ['💥 Tiré !', 'Résultat…']; }
+    else if (phase === 'fire') { e = 'feu'; T = ['FEU !', tirer]; }
+    else if (phase === 'aim') { const arme = Date.now() >= armedAt; e = arme ? 'attend' : 'prep'; T = arme ? ['Ne bouge plus…', 'Bouger maintenant = faux départ'] : ['Prépare-toi', 'Garde le bras baissé']; }
+    else if (pret) { e = 'pret'; T = ['En position ✔', g.cur && g.cur.poses.length < 2 ? 'On attend ton adversaire' : 'Reste comme ça']; }
+    if (zn.dataset.e !== e) zn.dataset.e = e; t('gros', T[0]); t('petit', T[1]);
+  }
+  setInterval(() => { if (phase === 'aim') peindre(); }, 200);
+  function lier(root) {
+    const z = root.querySelector('.dw-tel'); if (!z) return; document.body.classList.add('duelmode'); manette();
+    z.querySelector('[data-dw-autoriser]').addEventListener('click', async () => { MANETTE.audio(); if (!man) return; const r = await man.capteurs.demander(); if (r !== 'ok') { man.auDoigt(true); UI.toast(r === 'refuse' ? 'Mouvements refusés : tu joues au doigt' : 'Pas de capteur : tu joues au doigt'); } direPose(); peindre(); });
+    z.querySelectorAll('[data-dw-doigt]').forEach((b) => b.addEventListener('click', async (ev) => { ev.stopPropagation(); if (!man) return; const v = b.dataset.dwDoigt === '1'; if (!v) { const r = await man.capteurs.demander(); if (r !== 'ok') return UI.toast('Les capteurs ne répondent pas sur ce téléphone'); } man.auDoigt(v); direPose(); }));
+    const zn = z.querySelector('.dw-zone'); let doigt = null; if (man?.doigt) man.lacher();
+    zn.addEventListener('pointerdown', (e) => { MANETTE.audio(); if (!man?.doigt || doigt != null) return; e.preventDefault(); doigt = e.pointerId; try { zn.setPointerCapture(doigt); } catch (x) { /* rien */ } man.poser(e.clientY, zn.clientHeight); });
+    zn.addEventListener('pointermove', (e) => { if (e.pointerId === doigt) man.glisser(e.clientY); });
+    const fin = (e) => { if (e.pointerId === doigt) { doigt = null; man.lacher(); } }; zn.addEventListener('pointerup', fin); zn.addEventListener('pointercancel', fin); zn.addEventListener('touchstart', (e) => { if (man?.doigt) e.preventDefault(); }, { passive: false }); z.addEventListener('contextmenu', (e) => e.preventDefault());
+    peindre();
   }
 
   const duelists = (g, big) => {
@@ -83,11 +130,16 @@
   };
   const step = (g) => `Duel ${g.round} / ${g.totalRounds}`;
 
+  const parier = (g) => `<div class="card keep center"><p style="margin-top:0"><b>Qui va gagner ?</b> Bon pari : +30</p>
+          <div class="row">${g.cur.pair.map((id) => `<button class="${g.cur.myBet === id ? '' : 'ghost'}" data-bet="${esc(id)}">${name(id)}</button>`).join('')}</div>
+          <p class="muted" style="margin-bottom:0">Les paris ferment au signal 🤫</p></div>`;
+  const passer = (t) => (UI.isHost() ? `<p class="center"><a class="link" data-host-action="next">${t}</a></p>` : '');
+  const duel = (S, g) => (g.cur.me === 'duel' ? `${UI.header(g.round, g.totalRounds, step(g), 'À toi de jouer ! 🤠')}${zone(S, g)}` : `${UI.header(g.round, g.totalRounds, step(g), g.phase === 'fire' ? 'FEU ! 🔫' : 'Faites vos paris 💰')}${duelists(g)}${g.phase === 'fire' ? '' : parier(g)}`) + (g.phase === 'place' || g.cur.me === 'duel' ? `<div class="dw-passer">${passer('Commencer sans attendre')}</div>` : '');
+
   const screens = {
     intro(S, g) {
       return `${UI.header(1, 1, 'Le Duel de cowboys', 'Qui dégaine le plus vite ? 🤠')}
-        <div class="card">${GAME.rules()}</div>
-        <div class="card keep">${sensorLine()}</div>
+        <div class="card keep">${GAME.rules()}</div>
         <p class="center muted">On commence par un <b>entraînement</b> pour essayer.</p>
         ${UI.hostButton('Entraînement 🎯')}`;
     },
@@ -95,40 +147,17 @@
     practice(S, g) {
       if (S.spectator) return `<div class="dr-tv">${MANETTE.practiceBanner('Chacun fait des duels d\'essai sur son téléphone. Appuyez sur « Je suis prêt » quand vous avez compris.')}</div>`;
       return `${UI.header(1, 1, '🎯 Entraînement · rien ne compte', 'Essaie de dégainer !')}
-        <div class="card keep center">
-          <p style="margin-top:0">1. Tiens ton téléphone <b>baissé contre ta jambe</b>, écran vers toi.<br>2. Au signal <b>FEU !</b> lève-le d'un coup sec.</p>
-          ${sensorLine()}
-          <button class="du-zone idle" data-pr data-tapdraw></button>
-          <button class="full" data-try>🔫 Essayer</button>
+        ${zone(S, g)}
+        <div class="card keep center dw-essai"><button class="full" data-try>🔫 Essayer un duel</button>
           <div style="margin-top:10px">${MANETTE.readyBtn(S, g)}</div></div>
         <div class="card"><div class="pr-chips" data-live="ready"></div></div>
-        ${UI.isHost() ? '<div class="center"><a class="link" data-host-action="next">Passer l\'entraînement</a></div>' : ''}`;
+        ${passer('Passer l\'entraînement')}`;
     },
-
-    aim(S, g) {
-      const c = g.cur;
-      if (c.me === 'duel') {
-        return `${UI.header(g.round, g.totalRounds, step(g), 'Duel ! 🤠')}${duelists(g)}
-          <button class="du-zone ${c.drew ? 'early' : 'wait'}" data-tapdraw><b>${c.drew ? '😬' : '🤫'}</b><span data-live="aimtxt"></span></button>`;
-      }
-      return `${UI.header(g.round, g.totalRounds, step(g), 'Faites vos paris 💰')}${duelists(g)}
-        <div class="card keep center"><p style="margin-top:0"><b>Qui va gagner ?</b> Bon pari : +30</p>
-          <div class="row">${c.pair.map((id) => `<button class="${c.myBet === id ? '' : 'ghost'}" data-bet="${esc(id)}">${name(id)}</button>`).join('')}</div>
-          <p class="muted" style="margin-bottom:0">Silence… on attend le signal 🤫</p></div>`;
-    },
-
-    fire(S, g) {
-      const c = g.cur;
-      if (c.me === 'duel') {
-        return `${UI.header(g.round, g.totalRounds, step(g), 'FEU ! 🔫')}${duelists(g)}
-          <button class="du-zone ${c.drew ? 'done' : 'fire'}" data-tapdraw>${c.drew ? '<b>💥</b><span>Tiré ! Résultat…</span>' : '<b class="du-fire">FEU !</b><span>Lève ton téléphone (ou touche ici) !</span>'}</button>`;
-      }
-      return `${UI.header(g.round, g.totalRounds, step(g), 'FEU ! 🔫')}${duelists(g)}<div class="du-zone fire"><b class="du-fire">FEU !</b></div>`;
-    },
+    place: duel, aim: duel, fire: duel,
 
     result(S, g) {
       const c = g.cur;
-      const line = (id) => `<div class="score">${av(P(id))}<span class="n">${name(id)}${c.winner === id ? ' 🏆' : ''}</span><span class="p">${c.early.includes(id) ? '😬 faux départ' : c.rt[id] != null ? `${c.rt[id]} ms` : '😴 pas tiré'}</span></div>`;
+      const line = (id) => `<div class="score">${av(P(id))}<span class="n">${name(id)}${c.winner === id ? ' 🏆' : ''}</span><span class="p">${c.early.includes(id) ? '😬 faux départ' : c.rt[id] != null ? `${c.rt[id]} ms` : c.winner ? '💥 touché avant de tirer' : '😴 pas tiré'}</span></div>`;
       return `${UI.header(g.round + 1, g.totalRounds + 1, step(g), c.winner ? `${name(c.winner)} gagne le duel ! 🤠` : esc(c.why))}
         <div class="card center reveal">${c.winner ? `${av(P(c.winner), 'lg')}<h2>${c.why === 'early' ? 'Victoire sur faux départ adverse !' : 'La gâchette la plus rapide !'}</h2>` : `<h2>${esc(c.why)}</h2>`}</div>
         <div class="card">${c.pair.map(line).join('')}</div>
@@ -143,47 +172,40 @@
 
   const GAME = {
     rules: () => `<ol class="rules">
-        <li>Deux duellistes tiennent leur téléphone <b>baissé contre la jambe</b>.</li>
-        <li>Après un silence imprévisible : <b>FEU !</b> Le premier qui <b>lève son téléphone</b> gagne.</li>
-        <li>Bouger avant le signal = <b>faux départ</b>, duel perdu ! Les autres parient sur le gagnant.</li>
+        <li>Deux duellistes, <b>bras le long du corps</b>, le haut du téléphone <b>vers le sol</b>. Ton cow-boy fait les mêmes gestes que toi.</li>
+        <li>Après un silence imprévisible : <b>FEU !</b> Lève le bras <b>jusqu'à l'horizontale</b> : le premier arrivé à 90° tire.</li>
+        <li>Lever le bras avant le signal = <b>faux départ</b>, duel perdu ! Les autres parient sur le gagnant.</li>
+        <li>Tiens bien ton téléphone, et garde de la place devant toi.</li>
       </ol>
-      <div class="muted" style="font-size:.92rem">Duel gagné : <b>+100</b> · bon pari : <b>+30</b> · pas de capteur ? on touche l'écran</div>`,
+      <div class="muted" style="font-size:.92rem">Duel gagné : <b>+100</b> · bon pari : <b>+30</b> · pas de capteur ? tu joues au doigt</div>`,
+    // affichage simple, sous la 3D : il prend le relais si l'écran ne sait pas afficher la 3D
     tv: (S, g) => {
       if (g.phase === 'practice') return screens.practice(S, g);
-      if (g.phase === 'aim') return `${UI.header(g.round, g.totalRounds, step(g), 'Silence… 🤫')}${duelists(g, true)}<div class="du-zone wait big"><b>🤫</b><span>Baissez vos armes… attendez le signal</span><small>${g.cur.bets} pari${g.cur.bets > 1 ? 's' : ''}</small></div>`;
+      if (g.phase === 'place' || g.phase === 'aim') return `${UI.header(g.round, g.totalRounds, step(g), g.phase === 'place' ? 'En position…' : 'Silence… 🤫')}${duelists(g, true)}<div class="du-zone wait big"><b>🤫</b><span>${g.phase === 'place' ? 'Bras le long du corps, haut du téléphone vers le sol' : 'Attendez le signal'}</span><small>${g.cur.bets} pari${g.cur.bets > 1 ? 's' : ''}</small></div>`;
       if (g.phase === 'fire') return `${UI.header(g.round, g.totalRounds, step(g), 'FEU ! 🔫')}${duelists(g, true)}<div class="du-zone fire big"><b class="du-fire">FEU !</b></div>`;
       return null;
     },
-    key: (S, g) => [g.phase, g.round, g.cur?.myBet, g.cur?.drew, MANETTE.isReady(g, S.you), needsPermission(), hasSensor()].join('|'),
+    // un duelliste garde le même écran de la mise en place au tir : rien ne se redessine sous ses doigts
+    key: (S, g) => [g.cur?.me === 'duel' && ['place', 'aim', 'fire'].includes(g.phase) ? 'duel' : g.phase, g.round, g.cur?.myBet, MANETTE.isReady(g, S.you)].join('|'),
     screen: (S, g) => screens[g.phase](S, g),
     onState: (S, g) => {
-      cur = g; S0 = S;
-      if (g.phase === 'aim' && round !== g.round) { round = g.round; sent = false; armedAt = Date.now() + (g.cur.armIn || 0); }
-      if (g.phase === 'fire' && fireT === 0) {
-        fireT = performance.now();
-        if (!S.spectator) { fireSound(); if (g.cur.me === 'duel') navigator.vibrate?.(80); }
-        else fireSound();
-      }
-      if (g.phase !== 'fire') fireT = 0;
-      onDraw = g.phase === 'practice' ? practiceDraw : (g.phase === 'aim' || g.phase === 'fire') && !S.spectator ? draw : null;
+      cur = g; const avant = phase, neuf = g.phase !== phase; phase = g.phase;
+      if (S.spectator) { if (enPartie()) { if (jeu && !jeu.mort) jeu.maj(g); else ecran(); } if (g.phase === 'fire' && neuf && (!jeu || jeu.mort)) signal(); return; }
+      joue = g.cur?.me === 'duel' && ['place', 'aim', 'fire'].includes(g.phase);
+      if (g.phase !== 'practice') { pr.actif = false; clearTimeout(pr.minuteur); pr.etat = 'repos'; }
+      if (g.phase === 'place' && (neuf || avant === '')) { envoyePose = null; if (joue && man && !g.cur.reprises) man.recalibrer(); }
+      if (g.phase === 'aim' && neuf) armedAt = Date.now() + (g.cur.armIn || 0);
+      if (g.phase === 'fire' && neuf) { fireT = performance.now(); if (joue) signal(); else if (!S.tv) signal(); }
+      if (!joue && g.phase !== 'practice') document.body.classList.remove('duelmode');
+      direPose(); peindre();
     },
-    live: {
-      ready: (S, g) => MANETTE.readyChips(g),
-      aimtxt: () => (Date.now() < armedAt ? 'Baisse ton téléphone contre ta jambe…' : 'Ne bouge plus… attends « FEU ! »'),
-    },
+    live: { ready: (S, g) => MANETTE.readyChips(g) },
     bind: (S, g, root) => {
-      root.querySelectorAll('[data-perm]').forEach((b) => b.addEventListener('click', () => enableMotion().then(() => UI.refresh())));
       root.querySelectorAll('[data-bet]').forEach((b) => b.addEventListener('click', () => UI.send('bet', b.dataset.bet)));
-      root.querySelector('[data-try]')?.addEventListener('click', () => { enableMotion(); practiceGo(); });
-      root.querySelectorAll('[data-tapdraw]').forEach((z) => z.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (g.phase === 'practice') practiceDraw(); else draw('tap');
-      }));
-      paintPractice();
-      if (!hasSensor() && motion.on) setTimeout(() => hasSensor() && UI.refresh(), 1500);
+      root.querySelector('[data-try]')?.addEventListener('click', () => man && essayer());
+      if (!S.spectator) lier(root);
     },
   };
-  // le texte « baisse ton arme / ne bouge plus » change tout seul
-  setInterval(() => { const el = document.querySelector('[data-live="aimtxt"]'); if (el && cur?.phase === 'aim') el.textContent = GAME.live.aimtxt(); }, 250);
+  UI.on('state', (S) => { if (!S || S.phase !== 'playing' || S.gameId !== 'duel') { document.body.classList.remove('duelmode'); joue = false; cur = null; phase = ''; } });
   UI.registerGame('duel', GAME);
 })();
