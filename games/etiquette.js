@@ -2,6 +2,11 @@
 // 🏷️ L'Étiquette
 // Combien ça coûte ? Chacun tape un prix en secret. Le plus proche SANS DÉPASSER gagne.
 // Si tout le monde a dépassé, le plus proche gagne quand même un peu.
+//   intro  : les candidats arrivent sur le plateau
+//   guess  : l'objet est présenté, chacun tape son prix en secret
+//   lock   : réponses verrouillées, les pupitres montrent les propositions (le vrai prix n'est PAS envoyé)
+//   reveal : le vrai prix, les gagnants, les points
+// L'écran (public/prix/) met en scène ces étapes : « age » (temps écoulé dans l'étape) garde tous les écrans au même moment.
 // ─────────────────────────────────────────────────────────────────────────────
 const { gain, applyGains, awards, active, initScores } = require('./_utils');
 
@@ -28,26 +33,35 @@ const ITEMS = [
 
 const ROUNDS = 8;
 const GUESS_MS = 35000;
+const LOCK_MS = 5400;             // le suspense avant le prix ; l'hôte peut le passer
 const PTS = { WIN: 100, EXACT: 50, OVER: 50 };
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['wins', 'over']);
   const n = ctx.rounds(ROUNDS);
-  return { scores, stats, n, round: 0, tok: 0, items: ctx.fresh(ITEMS, n), phase: 'intro' };
+  return { scores, stats, n, round: 0, tok: 0, items: ctx.fresh(ITEMS, n), phase: 'intro', phaseAt: Date.now() };
 }
+const passer = (g, phase) => { g.phase = phase; g.phaseAt = Date.now(); return ++g.tok; };
 
 function nextRound(ctx, g) {
   g.round++;
   g.cur = { item: g.items[g.round - 1], answers: {} };
-  g.phase = 'guess';
-  const tok = ++g.tok;
+  const tok = passer(g, 'guess');
   g.until = Date.now() + GUESS_MS;
-  ctx.schedule(GUESS_MS, () => { if (g.tok === tok) reveal(ctx, g); });
+  ctx.schedule(GUESS_MS, () => { if (g.tok === tok) lock(ctx, g); });
+}
+
+// plus personne ne peut changer son prix
+function lock(ctx, g) {
+  if (g.phase !== 'guess') return;
+  g.until = 0;
+  if (!Object.keys(g.cur.answers).length) { g.phase = 'lock'; return reveal(ctx, g); }   // aucune réponse : pas de suspense
+  const tok = passer(g, 'lock');
+  ctx.schedule(LOCK_MS, () => { if (g.tok === tok) reveal(ctx, g); });
 }
 
 function reveal(ctx, g) {
-  if (g.phase !== 'guess') return;
-  g.tok++;
+  if (g.phase !== 'lock') return;
   const c = g.cur, price = c.item[1];
   const list = Object.entries(c.answers).map(([id, v]) => ({ id, v, over: v > price + 1e-9, d: Math.abs(v - price) })).sort((a, b) => a.v - b.v);
   const gains = {};
@@ -67,7 +81,7 @@ function reveal(ctx, g) {
   applyGains(g.scores, gains);
   c.list = list;
   c.gains = gains;
-  g.phase = 'reveal';
+  passer(g, 'reveal');
 }
 
 function onAction(ctx, g, pid, type, payload, { isHost }) {
@@ -76,15 +90,16 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
     const v = Number(String(payload).replace(/\s/g, '').replace(',', '.'));
     if (!Number.isFinite(v) || v < 0 || v > 1e9) return { error: 'Tape un prix' };
     g.cur.answers[pid] = Math.round(v * 100) / 100;
-    if (active(ctx, g).every((p) => p.id in g.cur.answers)) reveal(ctx, g);
+    if (active(ctx, g).every((p) => p.id in g.cur.answers)) lock(ctx, g);
     return;
   }
   if (type === 'next' && isHost) {
     if (g.phase === 'intro') return nextRound(ctx, g);
-    if (g.phase === 'guess') return reveal(ctx, g);
+    if (g.phase === 'guess') return lock(ctx, g);
+    if (g.phase === 'lock') return reveal(ctx, g);
     if (g.phase === 'reveal') {
       if (g.round >= g.n) {
-        g.phase = 'end';
+        passer(g, 'end');
         g.awards = awards(g.stats, [
           ['wins', 'Œil d\'expert', '🏷️', 'a gagné le plus de manches'],
           ['over', 'Panier percé', '💸', 'a dépassé le prix le plus souvent'],
@@ -96,14 +111,15 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
 }
 
 function onPlayersChanged(ctx, g) {
-  if (g.phase === 'guess' && Object.keys(g.cur.answers).length && active(ctx, g).every((p) => p.id in g.cur.answers)) reveal(ctx, g);
+  if (g.phase === 'guess' && Object.keys(g.cur.answers).length && active(ctx, g).every((p) => p.id in g.cur.answers)) lock(ctx, g);
 }
 
 function stateFor(ctx, g, pid) {
-  const s = { phase: g.phase, round: g.round, totalRounds: g.n, scores: g.scores, participants: Object.keys(g.scores), left: g.until ? Math.max(0, g.until - Date.now()) : 0 };
+  const s = { phase: g.phase, round: g.round, totalRounds: g.n, scores: g.scores, participants: Object.keys(g.scores), age: Date.now() - g.phaseAt, left: g.until ? Math.max(0, g.until - Date.now()) : 0 };
   if (g.cur) {
     const [label, price, unit, emoji, note] = g.cur.item;
     s.cur = { label, unit, emoji, done: Object.keys(g.cur.answers), mine: g.cur.answers[pid] ?? null };
+    if (g.phase === 'lock') s.cur.props = g.cur.answers;      // les propositions seulement, jamais le prix ni qui a dépassé
     if (g.phase === 'reveal') Object.assign(s.cur, { price, note, list: g.cur.list, gains: g.cur.gains });
   }
   if (g.phase === 'end') s.awards = g.awards;
@@ -124,5 +140,5 @@ module.exports = {
   onAction,
   onPlayersChanged,
   stateFor,
-  _test: { ITEMS },
+  _test: { ITEMS, GUESS_MS, LOCK_MS },
 };

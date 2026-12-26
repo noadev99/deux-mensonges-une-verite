@@ -1663,3 +1663,36 @@ body.rondici .rd-pad .pad-hint { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 
   .rd-pad:not(.x) .pad-rotate { display: none; }
 }
 @media (orientation: landscape) { body.rondici .rd-pad .pad-right { align-items: flex-end; justify-content: flex-end; padding: 0 calc(14px + env(safe-area-inset-right)) 18px 0; } body.rondici .rd-pad .pad-a { width: 104px; height: 104px; } body.rondici .rd-pad .pad-hint { top: auto; bottom: 8px; } body.rondici .rd-pad .pad-base { top: 66%; left: 42%; } .ici .rd-fil { left: 38%; bottom: 8px; } }
+
+/* ═══ 🏷️ L'Étiquette : plateau télé en 3D (public/prix/) ═══ */
+.px-ecran { position: fixed; inset: 0; z-index: 30; background: #07041a; overflow: hidden; font-size: clamp(11px, .95vw + .55vh, 34px); }
+.px-ecran > canvas { display: block; width: 100%; height: 100%; }
+.px-hud { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--body); font-weight: 600; }
+.px-hud > * { position: absolute; }
+.px-manche { top: 1.1em; left: 1.4em; background: #2b1470; border: .14em solid #ffc23d; border-radius: .6em; padding: .25em .9em; font-size: 1.25em; opacity: 0; transition: opacity .4s; } .px-manche.on { opacity: 1; } .px-manche b { color: #ffd45c; }
+.px-sous { left: 50%; bottom: 1em; width: max-content; max-width: 78%; transform: translate(-50%, 140%); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.2, .4, 1), opacity .3s; display: flex; align-items: stretch; border-radius: .7em; overflow: hidden; box-shadow: 0 .35em 1.3em rgba(5, 0, 30, .55); }
+.px-sous.on { transform: translate(-50%, 0); opacity: 1; } .px-sous small { background: #ffc23d; color: #2a1060; font-family: var(--display); font-weight: 400; font-size: 1.25em; padding: .5em .8em; display: grid; place-items: center; } .px-sous span { background: rgba(30, 12, 90, .93); padding: .42em .95em; font-size: 1.55em; line-height: 1.2; text-wrap: balance; } .px-sous b { color: #ffd98a; }
+.px-son { top: 1em; right: 1.2em; width: 2.5em; height: 2.5em; min-height: 0; padding: 0; font-size: 1.1em; line-height: 1; border-radius: 50%; border: .12em solid rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .88); box-shadow: none; pointer-events: auto; cursor: pointer; display: grid; place-items: center; }
+.px-son:focus-visible { outline: .18em solid #ffc23d; outline-offset: .12em; }
+.px-panneau { right: 0; top: 0; bottom: 0; width: min(38%, 27em); padding: 4.2em 1.4em 1.2em 0; display: flex; flex-direction: column; justify-content: center; gap: .7em; opacity: 0; transform: translateX(9%); transition: opacity .5s, transform .6s; } .px-panneau.on { opacity: 1; transform: none; }
+.px-carte { background: rgba(38, 18, 108, .94); border: .16em solid #ffc23d; border-radius: 1em; padding: .8em 1em; } .px-carte small { color: #cfc4ff; font-size: 1.05em; } .px-carte h2 { margin: 0 0 .3em; font-size: 2em; color: #ffe08a; }
+.px-carte .score { color: #fff; background: none; border: 0; box-shadow: none; padding: .2em 0; margin: 0; font-size: 1.2em; min-height: 0; } .px-carte .score .av { width: 1.9em; height: 1.9em; } .px-carte .score .p { color: #ffd45c; } .px-carte .score:nth-of-type(n+9) { font-size: .95em; padding: .06em 0; } .px-suite { margin: 0; text-align: center; text-shadow: 0 .1em .4em #000; }
+.px-hud.resultat .px-sous { left: 31%; max-width: 56%; }
+.px-charge { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .3em; background: radial-gradient(#5b2bb8, #150a45); color: #fff; transition: opacity .6s; } .px-charge b { font-family: var(--display); font-weight: 400; font-size: 5em; line-height: 1; color: #ffe08a; } .px-charge span { font-size: 1.5em; } .px-charge.fini { opacity: 0; }
+.px-mien { font-size: 1.5rem; }
+.px-avant { animation: px-part .01s linear forwards; } @keyframes px-part { to { height: 0; overflow: hidden; visibility: hidden; } }
+.px-apres { visibility: hidden; height: 0; overflow: hidden; animation: px-vient .01s linear forwards; } @keyframes px-vient { to { visibility: visible; height: auto; overflow: visible; } }
+/* téléphone sans écran partagé : le plateau en haut, le jeu dessous */
+.px-ecran.ici { bottom: auto; height: 44vh; height: 44svh; z-index: 1; font-size: 10.5px; }
+body.prixici #app { padding-top: calc(44svh + 12px); }
+body.prixici #app .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 3; margin: 0; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: linear-gradient(rgba(10, 4, 40, .75), transparent); }
+.px-ecran.ici .px-manche { display: none; } .px-ecran.ici .px-sous { bottom: .7em; max-width: 96%; width: max-content; } .px-ecran.ici .px-sous small { font-size: 1.05em; } .px-ecran.ici .px-sous span { font-size: 1.3em; } .px-ecran.ici .px-son { top: auto; bottom: .6em; right: .7em; font-size: 1.35em; } .px-ecran.ici .px-sous.on { transform: translate(-50%, -3.4em); }
+body.prixici #app .et-item .et-emoji { display: none; } body.prixici #app .et-item { padding: 12px 14px; }
+@media (max-aspect-ratio: 1/1) { .px-ecran:not(.ici) .px-panneau { left: 0; top: auto; width: auto; padding: 0 1.4em 1.2em; } }
+.px-avant h2, .px-bilan h2 { text-align: center; } .px-bilan p { margin: .3em 0 0; } .px-bilan.gagne { border-color: #ffb02e; } .px-plus { font-size: 1.4rem; }
+/* pendant la saisie, tout doit tenir sous le plateau, même sur un petit téléphone */
+body.prixsaisie .px-ecran.ici { height: 37vh; height: 37svh; } body.prixsaisie #app { padding-top: calc(37svh + 8px); }
+body.prixsaisie #app .phase .t, body.prixsaisie #app .phase::after, body.prixsaisie #app .phase::before { display: none; } body.prixsaisie #app .et-item { padding: 8px 14px; margin-bottom: 8px; } body.prixsaisie #app .et-item .muted { display: none; } body.prixsaisie #app .stack { padding: 10px 14px; gap: 6px; }
+.px-avant .card > h2, .px-bilan > h2 { width: fit-content; margin-inline: auto; }
+.px-panneau:has(.score:nth-of-type(11)) { padding-top: 1em; padding-bottom: .6em; right: 0; } .px-panneau:has(.score:nth-of-type(11)) .px-carte { font-size: .8em; margin-right: 3.4em; } .px-panneau:has(.score:nth-of-type(11)) .score { font-size: 1.02em; padding: 0; }
+.px-carte .score .plus { color: #7dffb0; }

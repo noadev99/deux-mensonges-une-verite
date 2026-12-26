@@ -12,6 +12,8 @@
     "test:duel:partie": "node tests/duel-partie.mjs",
     "test:rondins": "node --test tests/rondins-regles.test.mjs",
     "test:rondins:partie": "node tests/rondins-partie.mjs",
+    "test:prix": "node --test tests/prix-regles.test.mjs",
+    "test:prix:partie": "node tests/prix-partie.mjs",
     "test:kart": "node --test tests/kart-course.test.mjs",
     "test:kart:partie": "node tests/kart-partie.mjs"
   },

@@ -1,0 +1,37 @@
+// 🏷️ Le produit en relief sur son présentoir, les confettis et les étincelles.
+import * as THREE from '../../golf/vendor/three.js';
+import { creerLot, cylindre, doux } from '../../duel/moteur/matieres.js';
+const EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+export function creerProduit() {
+  const G = new THREE.Group(), l = creerLot(), laque = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.4 }), lum = new THREE.MeshBasicMaterial({ color: 0xffc97a }), c = document.createElement('canvas'); c.width = c.height = 320; const k = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  l.mettre(laque, cylindre(0.62, 0.7, 0.14, 0, 0.07, 0, 0, 0, 0, 40), '#1b1140'); l.mettre(laque, cylindre(0.36, 0.44, 0.72, 0, 0.5, 0, 0, 0, 0, 40), '#3a2390'); l.mettre(laque, cylindre(0.62, 0.5, 0.1, 0, 0.9, 0, 0, 0, 0, 40), '#1b1140'); l.fondre(G); const an = new THREE.Mesh(new THREE.TorusGeometry(0.625, 0.022, 8, 48).rotateX(Math.PI / 2).translate(0, 0.93, 0), lum); G.add(an); const an2 = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.02, 8, 48).rotateX(Math.PI / 2).translate(0, 0.13, 0), lum); G.add(an2);
+  // l'image de l'objet, découpée et empilée sur 9 cm : un vrai volume qui tourne et prend la lumière
+  const N = 14, m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.45, side: THREE.DoubleSide, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.22 }), o = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.25, 1.25), m, N), M = new THREE.Matrix4(), K = new THREE.Color(); for (let i = 0; i < N; i++) { o.setMatrixAt(i, M.makeTranslation(0, 0, (i / (N - 1) - 0.5) * 0.1)); o.setColorAt(i, K.setScalar(i === 0 || i === N - 1 ? 1 : 0.55)); } o.castShadow = true; o.frustumCulled = false; o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 }); G.add(o);
+  // rideau de lumière qui monte quand l'objet apparaît
+  const mR = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vUv; uniform float k; void main(){ float a = pow(1. - vUv.y, 1.6) * k * (.6 + .4 * sin(vUv.x * 80.)); gl_FragColor = vec4(vec3(1., .82, .45) * a, a); }' }), rid = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.55, 1.9, 40, 1, true).translate(0, 1.88, 0), mR); G.add(rid);
+  let t = 9, la = 0, but = 0, cle = '';
+  return {
+    groupe: G, get present() { return but; },
+    montrer(e, deja = 0) { if (e !== cle) { cle = e; k.clearRect(0, 0, 320, 320); k.font = `250px ${EMOJI}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#fff'; k.fillText(e || '🏷️', 160, 172); tex.needsUpdate = true; } but = 1; t = deja; if (deja > 1.5) la = 1; else la = 0; }, cacher() { but = 0; },
+    maj(dt, T) { t += dt; la += (but - la) * (1 - Math.exp(-dt * 5)); const s = Math.max(0.001, doux(la) * (t < 1 ? 1 + 0.18 * Math.sin(Math.min(1, t / 0.8) * Math.PI) : 1)); o.scale.setScalar(s); o.position.y = 1.02 + 0.62 * s + Math.sin(T * 1.6) * 0.03; o.rotation.y = Math.sin(T * 0.9) * 0.6 + (1 - doux(t / 0.9)) * 5; o.visible = la > 0.02; mR.uniforms.k.value = but ? Math.exp(-t * 1.6) * 0.9 + 0.07 : 0; rid.visible = mR.uniforms.k.value > 0.01; },
+    detruire() { G.traverse((x) => { x.geometry?.dispose(); }); o.customDepthMaterial.dispose(); o.dispose(); [laque, lum, m, mR, tex].forEach((x) => x.dispose()); },
+  };
+}
+export function creerEffets(scene) {
+  // confettis : tout le mouvement est calculé par la carte graphique
+  const N = 520, g = new THREE.PlaneGeometry(0.09, 0.055), a = new Float32Array(N * 4), c = new Float32Array(N * 3), K = new THREE.Color(), PAL = ['#ff5f98', '#ffc23d', '#45c9f0', '#8a6bff', '#5fe3a1', '#ffffff']; for (let i = 0; i < N; i++) { a.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4); K.set(PAL[i % PAL.length]).toArray(c, i * 3); }
+  g.setAttribute('al', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('co', new THREE.InstancedBufferAttribute(c, 3)); const U = { t: { value: 99 }, o: { value: new THREE.Vector3() }, larg: { value: 5 } };
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec4 al; attribute vec3 co; varying vec3 vC; uniform float t, larg; uniform vec3 o;
+    mat3 rot(vec3 a){ vec3 s = sin(a), c = cos(a); return mat3(c.y*c.z, c.y*s.z, -s.y, s.x*s.y*c.z-c.x*s.z, s.x*s.y*s.z+c.x*c.z, s.x*c.y, c.x*s.y*c.z+s.x*s.z, c.x*s.y*s.z-s.x*c.z, c.x*c.y); }
+    void main(){ float tt = max(0., t - al.w * .9), v = 1.3 + al.y * .7; vec3 p = o + vec3((al.x - .5) * larg * 2. + sin(tt * (1. + al.z * 2.) + al.x * 30.) * .35, 8.6 + al.y * 1.5 - v * tt, (al.z - .4) * 5. + cos(tt * 1.7 + al.y * 20.) * .3); float sol = step(p.y, .02); p.y = max(p.y, .02 + al.z * .01);
+      vec3 n = rot(mix(vec3(tt * (3. + al.x * 5.), al.y * 6. + tt, tt * (2. + al.z * 4.)), vec3(1.57, al.y * 6., 0.), sol)) * position; vC = co * (.75 + .35 * abs(sin(tt * 5. + al.x * 9.))); gl_Position = projectionMatrix * viewMatrix * vec4(p + n * step(t, 30.) * step(.001, tt), 1.); }`, fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const conf = new THREE.InstancedMesh(g, m, N), I = new THREE.Matrix4(); for (let i = 0; i < N; i++) conf.setMatrixAt(i, I); conf.frustumCulled = false; conf.visible = false; scene.add(conf);
+  // étincelles
+  const E = 180, ep = new Float32Array(E * 3).fill(-50), ec = new Float32Array(E * 3), ev = Array.from({ length: E }, () => ({ v: new THREE.Vector3(), r: 0, c: new THREE.Color() })), eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); eg.setAttribute('color', new THREE.BufferAttribute(ec, 3)); const em = new THREE.PointsMaterial({ size: 0.06, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }), pts = new THREE.Points(eg, em); pts.frustumCulled = false; scene.add(pts); let i0 = 0;
+  return {
+    confettis(x, z, larg, nb) { conf.count = nb; U.t.value = 0; U.o.value.set(x, 0, z); U.larg.value = larg; conf.visible = true; }, rangerConfettis() { conf.visible = false; },
+    etincelles(p, couleur, n = 22, f = 2) { for (let i = 0; i < n; i++) { const j = i0++ % E, e = ev[j]; ep.set([p.x, p.y, p.z], j * 3); e.v.set((Math.random() - 0.5) * f, Math.random() * f * 1.1 + 0.5, (Math.random() - 0.3) * f); e.r = 0.5 + Math.random() * 0.5; e.c.set(couleur); } },
+    maj(dt) { if (conf.visible) { U.t.value += dt; if (U.t.value > 16) conf.visible = false; } let vif = false; ev.forEach((e, i) => { if (e.r <= 0) return; vif = true; e.r -= dt; e.v.y -= 5 * dt; if (e.r <= 0) ep[i * 3 + 1] = -50; else { ep[i * 3] += e.v.x * dt; ep[i * 3 + 1] += e.v.y * dt; ep[i * 3 + 2] += e.v.z * dt; } const k = Math.max(0, e.r) * 2; ec[i * 3] = e.c.r * k; ec[i * 3 + 1] = e.c.g * k; ec[i * 3 + 2] = e.c.b * k; }); if (vif) eg.attributes.position.needsUpdate = eg.attributes.color.needsUpdate = true; },
+    detruire() { for (const o of [conf, pts]) { scene.remove(o); o.geometry.dispose(); } m.dispose(); em.dispose(); },
+  };
+}

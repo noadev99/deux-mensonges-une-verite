@@ -29,6 +29,7 @@ app.get(['/', '/index.html'], sendIndex);
 // Golf 3D : modules chargés à la demande, donc sans numéro de version → le navigateur vérifie à chaque fois s'ils ont changé
 app.use('/golf', express.static(path.join(__dirname, 'public', 'golf'), { maxAge: 0 }));
 app.use('/rondins', express.static(path.join(__dirname, 'public', 'rondins'), { maxAge: 0 }));
+app.use('/prix', express.static(path.join(__dirname, 'public', 'prix'), { maxAge: 0 }));
 app.use('/duel', express.static(path.join(__dirname, 'public', 'duel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '7d' }));
 
