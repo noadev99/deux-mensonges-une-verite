@@ -129,7 +129,7 @@
     const R = 60;
     const flush = (force) => {
       if (!pad) return;
-      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c, n: pad.na, ...(pad.ta != null && { t: pad.ta }) };   // n : nombre d'appuis sur A, pour ne jamais en perdre un
+      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c, n: pad.na, ...(pad.ta != null && { t: pad.ta }), ...(pad.h && { h: pad.h }) };   // n : nombre d'appuis sur A, pour ne jamais en perdre un
       const k = JSON.stringify(msg);
       const now = Date.now();
       if (k === pad.sent && now - pad.lastSend < 300) return;           // rien n'a changé

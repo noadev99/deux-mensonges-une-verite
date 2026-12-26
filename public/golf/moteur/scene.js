@@ -54,7 +54,9 @@ export function creerScene(canvas) {
     }
     L = 0;
   }
+  let nMesure = 0;   // la taille de l'écran change rarement : on ne la relit que toutes les 12 images
   function taille() {
+    if (L && ++nMesure % 12) return;
     const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     if (l === L && h === H) return;
     L = l; H = h;

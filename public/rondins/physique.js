@@ -7,7 +7,8 @@
     rayon: 0.34, haut: 1.5,                     // le personnage : une capsule
     vitesse: 5.6, g: 24, saut: 9,               // saut : 1,69 m de haut, 0,75 s
     tampon: 0.14, coyote: 0.1,                  // saut demandé juste avant de toucher le sol / juste après l'avoir quitté
-    grace: 0.09, marge: 0.09, frole: 0.08,      // tolérance avant d'être vraiment touché : temps de contact, profondeur, et un peu plus en l'air
+    grace: 0.09, enfonce: 0.7, marge: 0.09, frole: 0.08,   // tolérance avant d'être vraiment touché : temps de contact (ou distance parcourue par le rondin), profondeur, et un peu plus en l'air
+    attente: 0.06,                              // le serveur laisse ce temps en plus à un saut déjà parti du téléphone pour arriver
     retard: 0.18,                               // un saut parti du téléphone est compté à partir du moment où le joueur a appuyé
   };
   // Plateformes : 5 couronnes de même largeur. Les deux couronnes du bord peuvent tomber à t = chutes[0] puis chutes[1].
@@ -71,6 +72,21 @@
     }
     if (a.pivot) { const l = Math.hypot(j.x, j.z), q = 0.55 + P.rayon; if (l < q) { const f = q / (l || 1); j.x = l ? j.x * f : q; j.z *= f; } }   // le poteau central
   }
+  // ─── Touché ou pas ? Même règle sur le serveur et sur le téléphone ───
+  // Chaque rondin a son propre contact : deux rondins en même temps ne s'annulent pas, et un rondin très rapide ne traverse personne.
+  const delaiTouche = (j, r, t) => Math.min(P.grace, P.enfonce / Math.max(1, r.type === 'pivot' ? vAngle(t) * Math.hypot(j.x, j.z) : r.v));
+  function juger(j, liste, t, attente = 0) {
+    if (j.etat > 1) return null; let touche = null; const avant = j.contacts || {}, apres = {};
+    for (const r of liste) {
+      const c = contact(j, r, t); let k = avant[r.id]; if (c <= 0 && !k) continue;
+      if (j.sauve === r.id && j.etat === 1 && t - j.sauveT < 0.6) { if (c > 0) apres[r.id] = k; continue; }         // sauvé de justesse : le saut est parti pendant la tolérance
+      if (!k) k = { t, d: delaiTouche(j, r, t), sol: j.etat === 0, max: c, passe: false }; else if (c > k.max) k = { ...k, max: c };
+      if (j.etat === 1 && j.saut > k.t - 0.03 && j.saut <= k.t + k.d + 0.001) { j.sauve = r.id; j.sauveT = t; if (c > 0) apres[r.id] = k; continue; }
+      if (c <= 0 && !k.passe) { if (!k.sol || k.max < 0.3) continue; k = { ...k, passe: true }; }    // à peine frôlé : rien ; traversé de part en part : touché
+      if (t - k.t >= k.d + attente) touche = r; else apres[r.id] = k;
+    }
+    j.contacts = apres; return touche;
+  }
   // projeté : la vitesse est choisie pour retomber à coup sûr dans le vide
   function projeter(j, r, a, t) {
     const o = rondin(r, t, {}); let dx, dz, v = r.v;
@@ -87,6 +103,6 @@
     p.x -= dx * c * fp; p.z -= dz * c * fp; q.x += dx * c * fq; q.z += dz * c * fq;
     const v = (p.vx - q.vx) * dx + (p.vz - q.vz) * dz; if (v <= 0) return 0; const i = v * 0.95; p.vx -= dx * i * fp; p.vz -= dz * i * fp; q.vx += dx * i * fq; q.vz += dz * i * fq; return v;
   }
-  const API = { DT, P, ARENES, borne, taille, marge, rondin, contact, creer, pas, projeter, bousculer, angle, vAngle };
+  const API = { DT, P, ARENES, borne, taille, marge, rondin, contact, juger, creer, pas, projeter, bousculer, angle, vAngle };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else racine.RONDINS = API;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

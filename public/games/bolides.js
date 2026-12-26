@@ -205,6 +205,7 @@
         return;
       }
       MANETTE.charger(ENREGISTRES);
+      if (g.phase === 'intro') import('/kart/ecran.js').catch(() => {});   // la 3D se télécharge pendant la lecture des règles
       if (enPartie()) { if (!jeu || jeu.mort) ecran(); else { jeu.maj(g); montrer(g); } }
       if (g.phase === 'roundEnd' && gagne !== g.round) { gagne = g.round; joue('hourra', 0.45) || SONS.victoire(); }
     },

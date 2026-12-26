@@ -45,7 +45,9 @@ export function creerScene(canvas) {
     soleil.color.set(A.couleur); soleil.intensity = A.force; amb.color.set(A.ciel); amb.groundColor.set(A.sol); amb.intensity = A.amb; scene.fog.color.set(A.brume); renderer.toneMappingExposure = A.expo; soleil.position.copy(dir).multiplyScalar(32);
     U.disque.value = 0; aPart.add(ciel); env?.dispose(); env = pmrem.fromScene(aPart, 0, 0.1, 1200); scene.add(ciel); U.disque.value = 1; scene.environment = env.texture; scene.environmentIntensity = A.env; return A;
   }
+  let nMesure = 0;   // la taille de l'écran change rarement : on ne la relit que toutes les 12 images
   function taille() {
+    if (L && ++nMesure % 12) return false;
     const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (l === L && h === H) return false; L = l; H = h;
     renderer.setPixelRatio(Math.min(Q.ratio, devicePixelRatio || 1)); renderer.setSize(l, h, false); composer?.setPixelRatio(renderer.getPixelRatio()); composer?.setSize(l, h); camera.aspect = l / h; camera.updateProjectionMatrix(); return true;
   }

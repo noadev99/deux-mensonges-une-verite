@@ -78,18 +78,15 @@ function creerPartie({ arene, ids, robots = [], niveau = 'normal', manche = 1, e
     for (const j of L) { const e = j.etat; PHY.pas(j, S.fin ? { x: 0, y: 0, n: j.n } : j.cmd, a, S.t); if (j.etat === 3 && e < 2 && !S.fin) eliminer(j, 'chute'); if (e === 1 && j.etat === 0 && j.vy < -4) j.recu = S.t; }
     for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) { const v = PHY.bousculer(L[i], L[k], !L[i].robot && L[k].robot ? 0.2 : 1, !L[k].robot && L[i].robot ? 0.2 : 1); if (v > 1.2) { L[i].pousse = { id: L[k].id, t: S.t }; L[k].pousse = { id: L[i].id, t: S.t }; if (v > 2.2) S.evts.push({ e: 'choc', a: L[i].id, b: L[k].id }); } }
     if (libre && !S.fin) for (const j of L) {
-      if (j.etat > 1) continue; let touche = null;
-      for (const r of S.rondins) {
-        const c = contact(j, r, S.t);
-        if (c <= 0) { if (j.contact?.id === r.id) j.contact = null; if (j.etat === 1 && j.y > 0.3 && j.dessus !== r.id && contact({ x: j.x, y: 0, z: j.z }, r, S.t) > 0.2) { j.dessus = r.id; j.esquives++; S.evts.push({ e: 'esquive', id: j.id }); } continue; }
-        if (j.sauve === r.id && j.etat === 1 && S.t - j.sauveT < 0.6) continue;                        // sauvé de justesse : le saut est parti pendant la tolérance
-        if (j.contact?.id !== r.id) j.contact = { id: r.id, t: S.t };
-        if (j.etat === 1 && j.saut > j.contact.t - 0.03) { j.sauve = r.id; j.sauveT = S.t; continue; }
-        if (S.t - j.contact.t >= P.grace) touche = r;
-      }
-      if (touche) { PHY.projeter(j, touche, a, S.t); j.contact = null; eliminer(j, 'rondin'); }
+      if (j.etat > 1) continue;
+      if (j.etat === 1 && j.y > 0.3) for (const r of S.rondins) if (j.dessus !== r.id && contact(j, r, S.t) <= 0 && contact({ x: j.x, y: 0, z: j.z }, r, S.t) > 0.2) { j.dessus = r.id; j.esquives++; S.evts.push({ e: 'esquive', id: j.id }); }
+      let touche = PHY.juger(j, S.rondins, S.t, j.cmd.t != null ? P.attente : 0);
+      const h = j.cmd.h;                                             // le téléphone a vu le choc : on le suit si ce rondin est bien sur le joueur (cas limites à quelques millisecondes près)
+      if (!touche && h && h !== j.hVu && Math.abs(S.t - h[1]) < 0.5) { const r = S.rondins.find((x) => x.id === h[0]); if (r && (j.contacts?.[r.id] || contact(j, r, S.t) > -0.3 || (j.sauve === r.id && S.t - j.sauveT < 0.35))) touche = r; }
+      if (h) j.hVu = h;
+      if (touche) { PHY.projeter(j, touche, a, S.t); j.contacts = null; eliminer(j, 'rondin'); }
     }
-    for (const j of L) if (essai && j.retour && S.t > j.retour) { j.retour = 0; const an = alea(0, 6.3); Object.assign(j, { x: Math.cos(an) * 2.5, z: Math.sin(an) * 2.5, y: 5, vx: 0, vy: 0, vz: 0, etat: 1, sol: -9, veut: -9, contact: null }); }
+    for (const j of L) if (essai && j.retour && S.t > j.retour) { j.retour = 0; const an = alea(0, 6.3); Object.assign(j, { x: Math.cos(an) * 2.5, z: Math.sin(an) * 2.5, y: 5, vx: 0, vy: 0, vz: 0, etat: 1, sol: -9, veut: -9, contacts: null }); }
     if (S.tombes.length) S.sortis.push(S.tombes);                                       // tombés au même instant : ex æquo
     if (!essai && !S.fin) { const V = S.vivants(), v = V.length; if (ids.length && V.every((j) => j.robot)) S.seuls = S.seuls || S.t;   // il ne reste que des robots : on ne fait pas attendre les joueurs
       if ((S.seuls && S.t - S.seuls > 2.5) || v <= (n > 1 ? 1 : 0) || S.t > FIN) { S.fin = S.t; S.evts.push({ e: 'fin', gagnants: S.vivants().map((j) => j.id) }); } }

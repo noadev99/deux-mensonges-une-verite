@@ -185,6 +185,7 @@
     tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     onState: (S, g) => {
       MANETTE.charger(S.spectator ? ENREGISTRES : ['golf']);
+      if (S.spectator && g.phase === 'intro') import('/golf/ecran.js').catch(() => {});   // la 3D se télécharge pendant la lecture des règles
       if (S.spectator) { if (g.phase === 'play') ecran(); if (jeu && !jeu.mort) { jeu.maj(g); montrer(g); } } else {
         if (!(g.phase === 'play' && g.moi === 'joue')) document.body.classList.remove('golfmode');
         if (g.phase !== 'end') manette(); suivre();

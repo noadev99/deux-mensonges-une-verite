@@ -33,7 +33,9 @@ export function creerScene(canvas) {
     if (u.showSunDisc) u.showSunDisc.value = 0; aPart.add(ciel); env?.dispose(); env = pmrem.fromScene(aPart, 0, 1, 3000); scene.add(ciel); if (u.showSunDisc) u.showSunDisc.value = 1;
     scene.environment = env.texture; scene.environmentIntensity = 0.26;
   }
+  let nMesure = 0;   // la taille de l'écran change rarement : on ne la relit que toutes les 12 images
   function taille() {
+    if (L && ++nMesure % 12) return;
     const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (l === L && h === H) return; L = l; H = h;
     renderer.setPixelRatio(Q.ratio < 1 ? Q.ratio : Math.min(Q.ratio, Math.max(1, devicePixelRatio || 1))); renderer.setSize(l, h, false);
   }
