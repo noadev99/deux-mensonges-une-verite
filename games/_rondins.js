@@ -72,6 +72,7 @@ function creerPartie({ arene, ids, robots = [], niveau = 'normal', manche = 1, e
     if (!j.but || S.t > j.butT || Math.hypot(j.but.x, j.but.z) > R * 0.8) { const an = a.pivot ? Math.atan2(j.z, j.x) + alea(-0.5, 0.5) : alea(0, 6.3), r = a.pivot ? R * alea(0.55, 0.78) : Math.sqrt(Math.random()) * R * 0.55; j.but = { x: Math.cos(an) * r, z: Math.sin(an) * r }; j.butT = S.t + alea(1.4, 3.6); }
     const dx = j.but.x - j.x, dz = j.but.z - j.z, l = Math.hypot(dx, dz), f = l > 0.5 ? Math.min(0.8, l / 2) : 0; let x = l ? (dx / l) * f : 0, y = l ? (dz / l) * f : 0;
     const p = PHY.pente(a, S.t); x -= p.x * 2.6; y -= p.z * 2.6;                     // il compense la pente
+    for (const o of J.values()) if (o !== j && !o.robot && o.etat < 2) { const ex = j.x - o.x, ez = j.z - o.z, e = Math.hypot(ex, ez) || 0.1; if (e < 1.8) { const f = (1.8 - e) * 1.3; x += (ex / e) * f; y += (ez / e) * f; } }   // il laisse de la place aux joueurs
     if (marge(a, j.x + j.vx * 0.4, j.z + j.vz * 0.4, S.t + 3) < 0.7) { const q = Math.hypot(j.x, j.z) || 1; x = -j.x / q; y = -j.z / q; }
     c.x = x; c.y = y; let baisse = false;
     for (const r of S.rondins) {
@@ -96,15 +97,15 @@ function creerPartie({ arene, ids, robots = [], niveau = 'normal', manche = 1, e
     S.rondins = S.rondins.filter((r) => r.type === 'pivot' || S.t < r.t0 + (2 * r.D + 9) / r.v + 0.3);
     if (compte % 3 === 0) for (const j of L) if (j.robot && j.etat < 2) penser(j);
     for (const j of L) { const e = j.etat; PHY.pas(j, S.fin ? { x: 0, y: 0, n: j.n, b: false } : j.cmd, a, S.t); if (j.etat === 3 && e < 2 && !S.fin) eliminer(j, 'chute'); if (e === 1 && j.etat === 0 && j.vy < -4) j.recu = S.t; }
-    for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) { const v = PHY.bousculer(L[i], L[k]); if (v > 1.2) { L[i].pousse = { id: L[k].id, t: S.t }; L[k].pousse = { id: L[i].id, t: S.t }; if (v > 2.2) S.evts.push({ e: 'choc', a: L[i].id, b: L[k].id }); } }
+    for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) { const v = PHY.bousculer(L[i], L[k], !L[i].robot && L[k].robot ? 0.2 : 1, !L[k].robot && L[i].robot ? 0.2 : 1); if (v > 1.2) { L[i].pousse = { id: L[k].id, t: S.t }; L[k].pousse = { id: L[i].id, t: S.t }; if (v > 2.2) S.evts.push({ e: 'choc', a: L[i].id, b: L[k].id }); } }
     if (libre && !S.fin) for (const j of L) {
       if (j.etat > 1) continue; let touche = null;
       for (const r of S.rondins) {
         const c = contact(j, r, S.t);
         if (c <= 0) { if (j.contact?.id === r.id) j.contact = null; if (j.etat === 1 && r.type !== 'haut' && j.y > 0.3 && j.dessus !== r.id && contact({ x: j.x, y: 0, z: j.z, baisse: false }, r, S.t) > 0.2) { j.dessus = r.id; j.esquives++; S.evts.push({ e: 'esquive', id: j.id }); } continue; }
-        if (j.sauve === r.id && S.t - j.sauveT < 0.3) continue;                        // sauvé de justesse : le saut est parti pendant la tolérance
+        if (j.sauve === r.id && j.etat === 1 && S.t - j.sauveT < 0.6) continue;                        // sauvé de justesse : le saut est parti pendant la tolérance
         if (j.contact?.id !== r.id) j.contact = { id: r.id, t: S.t };
-        if (j.etat === 1 && j.saut > j.contact.t) { j.sauve = r.id; j.sauveT = S.t; continue; }
+        if (j.etat === 1 && j.saut > j.contact.t - 0.03) { j.sauve = r.id; j.sauveT = S.t; continue; }
         if (S.t - j.contact.t >= P.grace) touche = r;
       }
       if (touche) { PHY.projeter(j, touche, a, S.t); j.contact = null; eliminer(j, 'rondin'); }

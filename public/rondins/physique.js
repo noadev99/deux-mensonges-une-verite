@@ -7,7 +7,8 @@
     rayon: 0.34, haut: 1.5, bas: 0.86,          // le personnage : une capsule, debout ou baissé
     vitesse: 5.6, g: 24, saut: 9,               // saut : 1,69 m de haut, 0,75 s
     tampon: 0.14, coyote: 0.1,                  // saut demandé juste avant de toucher le sol / juste après l'avoir quitté
-    grace: 0.09, marge: 0.09,                   // tolérance : temps de contact et profondeur avant d'être vraiment touché
+    grace: 0.09, marge: 0.09, frole: 0.08,      // tolérance avant d'être vraiment touché : temps de contact, profondeur, et un peu plus en l'air
+    retard: 0.18,                               // un saut parti du téléphone est compté à partir du moment où le joueur a appuyé
   };
   // Plateformes : 5 couronnes de même largeur. Les deux couronnes du bord tombent à t = chutes[0] puis chutes[1].
   const ARENES = {
@@ -45,7 +46,7 @@
     const o = rondin(r, t, O); if (!o.sur) return -1;
     const px = j.x - o.x, pz = j.z - o.z, l = borne(px * o.ax + pz * o.az, -o.L, o.L), dh = Math.hypot(px - o.ax * l, pz - o.az * l);
     const a = j.y + P.rayon, b = j.y + h - P.rayon, dv = o.y < a ? a - o.y : o.y > b ? o.y - b : 0;
-    return r.r + P.rayon - P.marge - Math.hypot(dh, dv);
+    return r.r + P.rayon - P.marge - (j.etat === 1 ? P.frole : 0) - Math.hypot(dh, dv);
   }
 
   // ─── Personnage ───
@@ -56,14 +57,14 @@
     if (j.etat === 4) return;
     if (j.etat >= 2) { j.vy -= P.g * dt; j.x += j.vx * dt; j.y += j.vy * dt; j.z += j.vz * dt; if (j.y < -26) j.etat = 4; return; }
     if (j.n == null) j.n = cmd.n || 0;
-    if ((cmd.n || 0) !== j.n) { if (cmd.n > j.n) j.veut = t; j.n = cmd.n || 0; }   // un compteur remis à zéro n'est pas un saut
+    if ((cmd.n || 0) !== j.n) { if (cmd.n > j.n) { j.veut = t; j.appui = cmd.t != null && t - cmd.t > 0 && t - cmd.t < 1 ? Math.min(P.retard, t - cmd.t) : 0; } j.n = cmd.n || 0; }   // un compteur remis à zéro n'est pas un saut
     const libre = t >= 0; let cx = libre ? borne(cmd.x || 0, -1, 1) : 0, cz = libre ? borne(cmd.y || 0, -1, 1) : 0; const n = Math.hypot(cx, cz); if (n > 1) { cx /= n; cz /= n; }
     const auSol = j.etat === 0; j.baisse = libre && !!cmd.b && auSol;
     const v = P.vitesse * (j.baisse ? 0.45 : 1), k = (n > 0.08 ? 7.5 : 3.2) * a.adherence * (auSol ? 1 : 0.5), e = 1 - Math.exp(-k * dt);
     j.vx += (cx * v - j.vx) * e; j.vz += (cz * v - j.vz) * e;
     if (auSol && a.pente) { const p = pente(a, t); j.vx += Math.sin(p.x) * P.g * 0.62 * dt; j.vz += Math.sin(p.z) * P.g * 0.62 * dt; }
     if (n > 0.15) { let d = Math.atan2(cx, cz) - j.cap; d = Math.atan2(Math.sin(d), Math.cos(d)); j.cap += d * (1 - Math.exp(-14 * dt)); }
-    if (libre && t - j.veut < P.tampon && (auSol || (t - j.sol < P.coyote && j.vy <= 0))) { j.vy = P.saut; j.etat = 1; j.veut = -9; j.sol = -9; j.baisse = false; j.saut = t; }
+    if (libre && t - j.veut < P.tampon && (auSol || (t - j.sol < P.coyote && j.vy <= 0))) { const r = t - j.veut < DT / 2 ? j.appui || 0 : 0; j.vy = P.saut - P.g * r; j.y = Math.max(0, P.saut * r - (P.g * r * r) / 2); j.etat = 1; j.veut = -9; j.sol = -9; j.baisse = false; j.saut = t - r; }
     j.x += j.vx * dt; j.z += j.vz * dt;
     const m = marge(a, j.x, j.z, t);
     if (j.etat === 0) { j.sol = t; if (m < -0.12) { j.etat = 1; j.vy = 0; } }
@@ -80,12 +81,14 @@
     let d = 0; while (d < 16 && marge(a, j.x + dx * d, j.z + dz * d, t) > -1) d += 0.25;
     const vy = 7.5 + d * 0.28, vol = (2 * vy) / P.g; v = Math.max(7, v * 1.15, d / vol); j.etat = 2; j.baisse = false; j.vx = dx * v; j.vz = dz * v; j.vy = vy; j.y = Math.max(0.05, j.y); j.cap = Math.atan2(-dx, -dz);
   }
-  // deux personnages se bousculent
-  function bousculer(p, q) {
-    if (p.etat > 1 || q.etat > 1 || Math.abs(p.y - q.y) > 1.2) return 0;
+  // deux personnages se bousculent ; en plein saut, on passe au-dessus des autres sans être arrêté
+  // fp, fq : part du choc que chacun encaisse (un robot ne doit pas emporter un joueur)
+  function bousculer(p, q, fp = 1, fq = 1) {
+    if (p.etat > 1 || q.etat > 1 || p.y > 0.25 || q.y > 0.25) return 0;
     let dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); const m = P.rayon * 2 + 0.12; if (d >= m) return 0; if (d < 0.01) { dx = 0.01; dz = 0; d = 0.01; } dx /= d; dz /= d;
-    const c = (m - d) / 2; p.x -= dx * c; p.z -= dz * c; q.x += dx * c; q.z += dz * c;
-    const v = (p.vx - q.vx) * dx + (p.vz - q.vz) * dz; if (v <= 0) return 0; const i = v * 0.95; p.vx -= dx * i; p.vz -= dz * i; q.vx += dx * i; q.vz += dz * i; return v;
+    const c = Math.min(0.03, (m - d) / 2);   // on s'écarte en douceur, même en retombant sur quelqu'un
+    p.x -= dx * c * fp; p.z -= dz * c * fp; q.x += dx * c * fq; q.z += dz * c * fq;
+    const v = (p.vx - q.vx) * dx + (p.vz - q.vz) * dz; if (v <= 0) return 0; const i = v * 0.95; p.vx -= dx * i * fp; p.vz -= dz * i * fp; q.vx += dx * i * fq; q.vz += dz * i * fq; return v;
   }
   const API = { DT, P, ARENES, borne, taille, marge, pente, rondin, contact, creer, pas, projeter, bousculer, angle, vAngle };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else racine.RONDINS = API;

@@ -89,6 +89,7 @@ function onCtl(g, pid, c) {
   const j = g.phase === 'play' && g.sim?.J.get(pid); if (!j) return;
   const v = (x) => Math.max(-1, Math.min(1, Number(x) || 0)), n = Math.floor(Number(c?.n)) || 0;
   j.cmd.x = v(c?.x); j.cmd.y = v(c?.y); j.cmd.b = !!c?.b; j.cmd.n = n;
+  j.cmd.t = Number.isFinite(c?.t) ? c.t : null;                  // instant de l'appui, vu du téléphone (la physique le borne)
 }
 
 function onAction(ctx, g, pid, type, payload, { isHost }) {

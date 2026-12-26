@@ -117,7 +117,7 @@
     tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     onState: (S, g) => { if (g.phase !== 'play') stopPad(); vueIci(); if (g.phase === 'intro' && (S.spectator || ici())) import('/rondins/ecran.js').catch(() => {}); },   // la 3D se télécharge pendant la lecture des règles
     live: { status: (S, g) => statusLabel(g.me, g), ready: (S, g) => MANETTE.readyChips(g) },
-    bind: (S, g, root) => { if (S.spectator) kbResume(); if (g.phase === 'play' && !S.spectator) startPad(root, { vite: true }); },
+    bind: (S, g, root) => { if (S.spectator) kbResume(); if (g.phase === 'play' && !S.spectator) startPad(root, { vite: true, horloge: () => (jeu && !jeu.mort && ici() ? jeu.instant() : null) }); },
   });
   UI.on('state', (S) => { if (!S || S.phase !== 'playing' || S.gameId !== 'ring') vueIci(); });
 })();

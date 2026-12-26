@@ -16,7 +16,7 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
   const M = creerScene(boite.querySelector('canvas')); M.regler(quality ?? 3); const monde = creerMonde(M.scene), fx = creerEffets(monde.plateau), rondins = creerRondins(monde.plateau, fx);
   const hud = boite.querySelector('.rd-hud'); hud.innerHTML = '<div class="rd-manche"></div><div class="rd-chrono"></div><div class="rd-reste"></div><div class="rd-noms"></div><div class="rd-fil"></div><div class="rd-mot"></div>';
   const q = (s) => hud.querySelector(s), E = { manche: q('.rd-manche'), chrono: q('.rd-chrono'), reste: q('.rd-reste'), noms: q('.rd-noms'), fil: q('.rd-fil'), mot: q('.rd-mot') }, html = (e, v) => { if (e._v !== v) { e._v = v; e.innerHTML = v; } };
-  let g = null, cle = 0, ar = null, raf = 0, avant = performance.now(), mort = false, temps = 0, images = [], ecarts = [], t = -4, tPrec = -4, compte = 9, fini = null, tFin = 0, motT = 0, avance = 0, local = null, histo = [], corr = V(), suivi = null, suiviT = 0, premiere = true, tremblait = false;
+  let g = null, cle = 0, ar = null, raf = 0, avant = performance.now(), mort = false, temps = 0, images = [], ecarts = [], t = -4, tPrec = -4, compte = 9, fini = null, tFin = 0, motT = 0, avance = 0, local = null, histo = [], dec = V(), suivi = null, suiviT = 0, premiere = true, tremblait = false;
   const A = new Map(), cam = { p: V(0, 14, 16), v: V(), d: 20, dist: 0, larg: 0 }, v1 = V(), v2 = V();
 
   function mot(texte, classe = '', duree = 1.2, sous = '') { E.mot.className = 'rd-mot'; E.mot.innerHTML = texte ? `<b>${esc(texte)}</b>${sous ? `<span>${esc(sous)}</span>` : ''}` : ''; void E.mot.offsetWidth; if (texte) E.mot.className = `rd-mot on ${classe}`; motT = duree; }
@@ -27,7 +27,7 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
   function maj(etat) {
     g = etat; if (g.phase !== 'play') return;
     if (cle !== g.startedAt) {
-      cle = g.startedAt; ar = ARENES[g.arena.id]; for (const id of [...A.keys()]) retirer(id); rondins.vider(); images = []; ecarts = []; t = tPrec = -4; compte = 9; fini = null; local = null; histo = []; corr.set(0, 0, 0); suivi = null; cam.dist = 0; E.fil.innerHTML = ''; mot('');
+      cle = g.startedAt; ar = ARENES[g.arena.id]; for (const id of [...A.keys()]) retirer(id); rondins.vider(); images = []; ecarts = []; t = tPrec = -4; compte = 9; fini = null; local = null; histo = []; dec.set(0, 0, 0); suivi = null; cam.dist = 0; E.fil.innerHTML = ''; mot('');
       const amb = M.ambiance(g.arena.ciel); monde.ambiance(amb); monde.arene(g.arena.id);
       g.tous.forEach((id, i) => { const j = joueur(id) || { nom: '?', couleur: '#cccccc', visages: {}, accessoire: 0 }, p = creerPerso(j, i * 1.7), tag = document.createElement('span'); monde.plateau.add(p.racine, p.ombre); tag.style.setProperty('--c', j.couleur); tag.className = id === moi ? 'moi' : ''; tag.textContent = id === moi ? 'TOI' : j.nom; E.noms.append(tag); A.set(id, { id, i, j, p, tag, s: null, hors: false }); });
       html(E.manche, g.practice ? '<b>🎯 Entraînement</b><span>rien ne compte, tu reviens si tu tombes</span>' : `<b>${esc(g.arena.name)}</b><span>Manche ${g.round} / ${g.totalRounds}</span>`);
@@ -43,8 +43,17 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
     const w = performance.now() / 1000; if (images.length && m.i[0] <= images[images.length - 1][0]) return; images.push(m.i); if (images.length > 40) images.shift();
     ecarts.push(m.i[0] - w); if (ecarts.length > 60) ecarts.shift(); if (local) recaler(m.i);
   }
-  // le serveur a toujours raison : si mon personnage s'en écarte, il y revient en douceur
-  function recaler(im) { const a = A.get(moi), s = im[1 + a.i]; if (s[7] % 10 >= 2) { local = null; return; } const h = histo.find((x) => x.t >= im[0]); if (!h) return; const dx = s[0] - h.x, dz = s[2] - h.z; if (Math.hypot(dx, dz) > 2) { local.x += dx; local.z += dz; corr.set(0, 0, 0); for (const x of histo) { x.x += dx; x.z += dz; } } else corr.set(dx, 0, dz); }
+  // Le serveur a toujours raison : on repart de SON image (position et vitesse), puis on rejoue les commandes envoyées depuis.
+  // L'écart restant est effacé en douceur à l'affichage, sans jamais pousser le personnage.
+  function recaler(im) {
+    const a = A.get(moi), s = lire(im[1 + a.i]); if (s.etat >= 2) { local = null; return; }
+    let k = histo.length - 1; while (k >= 0 && histo[k].t > im[0]) k--; const h = histo[k]; if (!h) return;
+    const ax = local.x + dec.x, ay = local.y + dec.y, az = local.z + dec.z, j = Object.assign({}, local, s, h.e);
+    if (h.p.etat === 1 && s.etat === 0 && im[0] - h.e.saut < 0.35) { j.y = h.p.y; j.vy = h.p.vy; j.etat = 1; }   // mon saut est parti, le serveur ne l'a pas encore reçu
+    let avantT = im[0]; for (let i = k + 1; i < histo.length; i++) { const q = histo[i]; PHY.pas(j, q.cmd, ar, q.t, Math.min(DT, q.t - avantT)); avantT = q.t; noter(q, j); if (j.etat >= 2) j.etat = 1; }
+    histo.splice(0, k); Object.assign(local, j); dec.set(ax - j.x, ay - j.y, az - j.z); if (dec.length() > 2.5) dec.set(0, 0, 0);
+  }
+  const noter = (q, j) => { q.e = { n: j.n, veut: j.veut, appui: j.appui, sol: j.sol, saut: j.saut ?? -9 }; q.p = { y: j.y, vy: j.vy, etat: j.etat }; };
 
   const lire = (l) => ({ x: l[0], y: l[1], z: l[2], vx: l[3], vy: l[4], vz: l[5], cap: l[6], etat: l[7] % 10, baisse: l[7] >= 10 });
   function etatA(i, w) {
@@ -53,18 +62,16 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
     if (a === b) return sb; const sa = lire(a[1 + i]), k = borne((w - a[0]) / (b[0] - a[0] || 1), 0, 1); if (Math.hypot(sa.x - sb.x, sa.z - sb.z) > 4) return sb;
     for (const c of ['x', 'y', 'z', 'vx', 'vy', 'vz']) sb[c] = mel(sa[c], sb[c], k); let d = sb.cap - sa.cap; d = Math.atan2(Math.sin(d), Math.cos(d)); sb.cap = sa.cap + d * k; if (k < 0.5) { sb.etat = sa.etat; sb.baisse = sa.baisse; } return sb;
   }
-  const deMoi = (l) => ({ x: l.x, y: l.y, z: l.z, vx: l.vx, vy: l.vy, vz: l.vz, cap: l.cap, etat: l.etat, baisse: l.baisse });
+  const deMoi = (l) => { const r = borne(t - l.t, 0, DT); return { x: l.x + dec.x + l.vx * r, y: Math.max(l.etat ? -9 : 0, l.y + dec.y + (l.etat ? l.vy * r : 0)), z: l.z + dec.z + l.vz * r, vx: l.vx, vy: l.vy, vz: l.vz, cap: l.cap, etat: l.etat, baisse: l.baisse }; };
   function avancerLocal(dt) {
     const a = A.get(moi), der = images[images.length - 1]; if (!a || !der) return; const s = lire(der[1 + a.i]); if (s.etat >= 2) { local = null; return; }
-    if (!local) { local = Object.assign(PHY.creer(s.x, s.z), s, { sol: der[0], t: der[0], pousse: 0, acc: 0 }); histo = []; }
+    if (!local) { local = Object.assign(PHY.creer(s.x, s.z), s, { sol: der[0], t: der[0], pousse: 0, veut: -9, saut: -9, n: null }); histo = []; dec.set(0, 0, 0); }
     const p = manette(), cmd = fini ? { x: 0, y: 0, n: p?.na || 0, b: false } : { x: p?.x || 0, y: p?.y || 0, n: p?.na || 0, b: !!p?.b };
-    if (t - local.t > 0.5) local.t = t - 0.1; const c = Math.min(1, dt * 9); local.x += corr.x * c; local.z += corr.z * c; for (const h of histo) { h.x += corr.x * c; h.z += corr.z * c; } corr.multiplyScalar(1 - c);
-    while (local.t + DT <= t) {
-      local.t += DT; PHY.pas(local, cmd, ar, local.t); histo.push({ t: local.t, x: local.x, z: local.z }); if (histo.length > 90) histo.shift();
-      let touche = null; if (local.t > 0 && !fini) for (const r of rondins.liste()) if (PHY.contact(local, r, local.t) > 0 && !(local.etat === 1 && local.t - local.saut < 0.25)) touche = r;
-      if (touche) { local.pousse += DT; if (local.pousse > PHY.P.grace && local.pousse < 0.45) { local.vx = Math.cos(touche.a) * touche.v; local.vz = Math.sin(touche.a) * touche.v; } } else local.pousse = 0;   // sûrement touché : le rondin l'entraîne en attendant la réponse du serveur
-      if (local.etat >= 2) { local.etat = 1; break; }
-    }
+    if (t - local.t > 0.5) { local = null; return; } dec.multiplyScalar(Math.exp(-dt * 9)); if (p?.ta != null) cmd.t = p.ta;
+    while (local.t + DT <= t) { local.t += DT; PHY.pas(local, cmd, ar, local.t); if (local.etat >= 2) local.etat = 1; const q = { t: local.t, cmd: { ...cmd } }; noter(q, local); histo.push(q); if (histo.length > 90) histo.shift(); }
+    // vraiment percuté, les pieds au sol : le rondin emporte l'image du personnage en attendant la réponse du serveur
+    let touche = null; if (local.t > 0 && !fini && local.etat === 0) for (const r of rondins.liste()) if (r.type !== 'pivot' && PHY.contact(local, r, local.t) > 0.12) touche = r;
+    local.pousse = touche ? local.pousse + dt : 0; if (touche && local.pousse > PHY.P.grace && local.pousse < 0.35) { dec.x += Math.cos(touche.a) * touche.v * dt; dec.z += Math.sin(touche.a) * touche.v * dt; }
   }
 
   // ─── Ce qui se voit et s'entend quand un personnage change d'état ───
@@ -123,5 +130,5 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
   }
   function detruire() { if (mort) return; mort = true; cancelAnimationFrame(raf); for (const id of [...A.keys()]) retirer(id); rondins.detruire(); fx.detruire(); M.detruire(); oublierPersos(); oublier(); boite.remove(); sons.fin?.(); document.removeEventListener('visibilitychange', relancer); }
   const relancer = () => { avant = performance.now(); ecarts = []; }; document.addEventListener('visibilitychange', relancer); raf = requestAnimationFrame(boucle);
-  return { maj, recevoir, detruire, get mort() { return mort; }, _debug: { M, A, cam, fx, monde, rondins, get t() { return t; }, get local() { return local; }, get corr() { return corr; }, get images() { return images; } } };
+  return { maj, recevoir, detruire, instant: () => (local ? t : null), get mort() { return mort; }, _debug: { M, A, cam, fx, monde, rondins, get t() { return t; }, get local() { return local; }, get dec() { return dec; }, get images() { return images; } } };
 }

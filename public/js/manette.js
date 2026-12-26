@@ -68,7 +68,7 @@
   // lire(pad) → { x, y } : remplace le joystick (volant par inclinaison, bouton gaz…)
   let padFlush = null;
   // vite : un appui sur un bouton part tout de suite, sans attendre le prochain envoi
-  function startPad(root, { lire = null, couche = () => false, vite = false } = {}) {
+  function startPad(root, { lire = null, couche = () => false, vite = false, horloge = null } = {}) {
     stopPad();
     const el = root.querySelector('.pad');
     if (!el) return;
@@ -78,7 +78,7 @@
     const R = 60;
     const flush = (force) => {
       if (!pad) return;
-      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c, n: pad.na };   // n : nombre d'appuis sur A, pour ne jamais en perdre un
+      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c, n: pad.na, ...(pad.ta != null && { t: pad.ta }) };   // n : nombre d'appuis sur A, pour ne jamais en perdre un
       const k = JSON.stringify(msg);
       const now = Date.now();
       if (k === pad.sent && now - pad.lastSend < 300) return;           // rien n'a changé
@@ -115,7 +115,7 @@
     zone.addEventListener('pointerup', release); zone.addEventListener('pointercancel', release);
     el.querySelectorAll('[data-btn]').forEach((b) => {
       const k = b.dataset.btn;
-      const down = (e) => { e.preventDefault(); pad[k] = true; if (k === 'a') pad.na++; b.classList.add('down'); navigator.vibrate?.(12); flush(vite); };
+      const down = (e) => { e.preventDefault(); pad[k] = true; if (k === 'a') { pad.na++; pad.ta = horloge?.() ?? null; } b.classList.add('down'); navigator.vibrate?.(12); flush(vite); };
       const up = (e) => { e.preventDefault(); pad[k] = false; b.classList.remove('down'); flush(); };
       b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
