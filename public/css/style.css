@@ -1696,3 +1696,10 @@ body.prixsaisie #app .phase .t, body.prixsaisie #app .phase::after, body.prixsai
 .px-avant .card > h2, .px-bilan > h2 { width: fit-content; margin-inline: auto; }
 .px-panneau:has(.score:nth-of-type(11)) { padding-top: 1em; padding-bottom: .6em; right: 0; } .px-panneau:has(.score:nth-of-type(11)) .px-carte { font-size: .8em; margin-right: 3.4em; } .px-panneau:has(.score:nth-of-type(11)) .score { font-size: 1.02em; padding: 0; }
 .px-carte .score .plus { color: #7dffb0; }
+
+/* 🤠 Duel : feintes. Plus petites, plus pâles et jamais accompagnées de l'éclair ni de la cloche du vrai signal */
+.dw-mot.feinte { top: 13%; } .dw-mot.feinte b { font-size: 7em; color: #ffe9b0; text-shadow: 0 .045em 0 #7a4a12, 0 0 .4em rgba(20, 8, 0, .85); }
+.dw-bulle { top: 24%; max-width: 40%; background: #fff6df; color: #3a1a08; border: .16em solid #3a1a08; border-radius: 1.1em; padding: .3em .9em .4em; text-align: center; opacity: 0; } .dw-bulle b { display: block; font-family: var(--rye); font-weight: 400; font-size: 3.4em; line-height: 1.1; } .dw-bulle span { font-size: 1.1em; opacity: .75; }
+.dw-bulle.g { left: 4%; border-bottom-left-radius: 0; } .dw-bulle.d { right: 4%; border-bottom-right-radius: 0; } .dw-bulle.on { opacity: 1; animation: dw-mot .22s cubic-bezier(.2, 1.5, .4, 1); }
+.dw-ecran.ici .dw-mot.feinte { top: auto; bottom: 16%; } .dw-ecran.ici .dw-mot.feinte b { font-size: 5.6em; } .dw-ecran.ici .dw-bulle { top: 38%; max-width: 70%; } .dw-ecran.ici .dw-bulle b { font-size: 2.7em; }
+.dw-leurre { position: fixed; z-index: 40; left: 50%; top: 22%; transform: translate(-50%, 0); pointer-events: none; background: #fff6df; color: #3a1a08; border: 4px solid #3a1a08; border-radius: 18px; padding: 8px 22px; text-align: center; } .dw-leurre b { display: block; font-family: 'Rye', Georgia, serif; font-weight: 400; font-size: 2.4rem; white-space: nowrap; } body.tv .dw-leurre b { font-size: 6rem; }

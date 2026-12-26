@@ -8,7 +8,7 @@
   const vib = (p) => navigator.vibrate?.(p);
 
   // ═══ Bruitages : sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés ═══
-  const { joue: entendre } = MANETTE, ENREGISTRES = ['tir', 'metal', 'vent', 'western', 'cloche', 'bottes', 'armer', 'corps', 'poing', 'coeur', 'tonnerre', 'rate', 'foule'];
+  const { joue: entendre } = MANETTE, ENREGISTRES = ['tir', 'metal', 'vent', 'western', 'cloche', 'bottes', 'armer', 'corps', 'poing', 'coeur', 'tonnerre', 'rate', 'foule', 'cogne', 'tole', 'swing', 'effort1', 'effort2', 'effort3'];
   let vent = null;
   function souffler() {
     const a = MANETTE.audio(); if (!a || vent) return;
@@ -29,8 +29,31 @@
     faute: () => { if (entendre('rate', 0.55)) return; tone(233, 0.28, 'sawtooth', 0.1); tone(208, 0.28, 'sawtooth', 0.1, 0, 0.26); tone(175, 0.7, 'sawtooth', 0.11, -30, 0.52); },
     victoire: () => { entendre('foule', 0.45, 1, 0.3); if (!entendre('western', 0.5)) [392, 523, 659, 784, 659, 1047].forEach((f, i) => tone(f, i === 5 ? 0.7 : 0.17, 'triangle', 0.13, 0, i * 0.13)); },
     tonnerre: () => setTimeout(() => { if (entendre('tonnerre', 0.6)) return; noise(2.4, 0.4, 260, -190); noise(1.2, 0.25, 500, -400); }, 700),
+    feinte: (f) => LEURRES[f.type]?.(f),
     fin: () => { try { vent?.s.stop(); vent?.o.stop(); } catch (e) { /* déjà arrêté */ } vent = null; },
   };
+  // Bruits des feintes. Ni la cloche ni le bip du vrai signal n'y servent jamais : l'oreille peut toujours faire la différence.
+  const cri = (v, h = 1) => { entendre(`effort${1 + (v % 3)}`, 1, 0.85 * h) || (tone(240 * h, 0.3, 'sawtooth', 0.16, 90), noise(0.2, 0.15, 1400, -600)); tone(210 * h, 0.26, 'sawtooth', 0.07, 80); };
+  const LEURRES = {
+    tonnerre: () => { noise(0.12, 0.8, 5000, -3500); entendre('tonnerre', 1) || noise(1.8, 0.6, 320, -240); },
+    porte: () => { entendre('cogne', 1, 0.7) || noise(0.12, 0.7, 500, -300); tone(300, 0.35, 'sawtooth', 0.035, 260, 0.06); entendre('cogne', 0.6, 0.85, 0.36); entendre('cogne', 0.35, 0.95, 0.7); },
+    cheval: (f) => { const h = f.v ? 1.12 : 1; for (let i = 0; i < 11; i++) { const u = i / 10; tone((1250 - 700 * u + (i % 2 ? 150 : -60)) * h, 0.1, 'sawtooth', 0.075 * (1 - u * 0.5), -60, i * 0.068); } noise(0.7, 0.13, 2600, -1500); for (let i = 0; i < 4; i++) setTimeout(() => noise(0.06, 0.35, 420, -250), 420 + i * 130); },
+    bouteille: () => setTimeout(() => { noise(0.16, 0.6, 7500, -2500); [3100, 4300, 5200, 6100, 3700, 4900].forEach((x, i) => tone(x, 0.14 + i * 0.03, 'triangle', 0.09, -200, i * 0.035)); }, 160),
+    spectateur: (f) => cri(f.v, f.v % 2 ? 1.2 : 1), cri: (f) => cri(f.v, 1.1),
+    sherif: () => { entendre('swing', 0.7) || noise(0.18, 0.25, 1500, -900); entendre('armer', 0.6, 1.1, 0.05); },
+    mot: () => { tone(196, 0.3, 'square', 0.13); tone(147, 0.4, 'triangle', 0.2, 0, 0.04); noise(0.08, 0.3, 1200, -700); },
+  };
+  const TEXTES = { mot: ['FEUILLE !', 'FEUTRE !', 'PEU !', 'JEU !', 'FEUILLETON !', 'FEU ROUGE !', 'FAUX FEU !'], spectateur: ['Dégaine !', 'Maintenant !', 'Attention !', 'Vas-y, tire !', 'Derrière toi !'], cri: ['FEU !', 'FEUUU !'], tonnerre: ['⚡'], porte: ['VLAN !'], cheval: ['Hiii !'], bouteille: ['CRAC !'], sherif: ['Le shérif bouge…'] };
+  const texteFeinte = (f) => TEXTES[f.type][f.v % TEXTES[f.type].length];
+  // Le serveur prévient un quart de seconde avant : chaque appareil attend l'heure exacte, d'après l'horloge commune
+  let feinteVue = 0, leurre = null;
+  function programmer(g) {
+    const f = g.phase === 'aim' && g.cur?.feinte; if (!f || f.n === feinteVue) return; feinteVue = f.n;
+    const dans = horloge ? f.at - horloge.ecart - performance.now() : f.dans; if (dans < -400) return;
+    setTimeout(() => { if (phase !== 'aim' || cur?.cur?.feinte?.n !== f.n) return; const S = UI.state; if (jeu && !jeu.mort) jeu.feinte(f, texteFeinte(f)); else if (S.spectator || !S.tv) simple(f); }, Math.max(0, Math.min(600, dans)));
+  }
+  // sans la 3D : le même bruit, et un mot à l'écran
+  function simple(f) { SONS.feinte(f); leurre?.remove(); leurre = document.createElement('div'); leurre.className = 'dw-leurre'; leurre.innerHTML = `<b>${esc(texteFeinte(f))}</b>${['spectateur', 'cri'].includes(f.type) ? '<span>un spectateur</span>' : ''}`; document.body.append(leurre); const l = leurre; setTimeout(() => l.remove(), 850); }
   const bang = () => { if (!document.body.classList.contains('duelici')) SONS.tir(0.8); vib([70]); };   // en vue « ici », le coup est joué par la scène
   const signal = () => { tone(880, 0.12, 'square', 0.22); tone(1320, 0.2, 'square', 0.22, 0, 0.09); vib(110); };
 
@@ -66,7 +89,7 @@
 
   // affiche du résultat posée sur la scène
   function affiche(g) {
-    const c = g.cur, w = c.winner, S = UI.state, tot = UI.gainTotals(c.gains), t = (id) => (c.early.includes(id) ? 'faux départ' : c.rt[id] != null ? `${c.rt[id]} ms` : 'touché avant de tirer');
+    const c = g.cur, w = c.winner, S = UI.state, tot = UI.gainTotals(c.gains), t = (id) => (c.early.includes(id) ? (c.pieges?.[id] ? `piégé par ${c.pieges[id]}` : 'faux départ') : c.rt[id] != null ? `${c.rt[id]} ms` : 'touché avant de tirer');
     const paris = Object.entries(c.betsList).filter(([id]) => P(id)), bons = paris.filter(([, b]) => b === w);
     return `<div class="dw-affiche"><small>${w ? (c.early.length ? 'Victoire sur faux départ' : 'La gâchette la plus rapide') : 'Pas de vainqueur'}</small><h2>${w ? name(w) : esc(c.why)}</h2>
       ${w ? `<div class="dw-temps">${c.pair.map((id) => `<div class="${id === w ? 'gagne' : ''}">${av(P(id))}<b>${name(id)}</b><span>${w ? t(id) : ''}</span></div>`).join('')}</div>` : ''}
@@ -103,12 +126,12 @@
   // Écart entre l'horloge du téléphone et celle du serveur, d'après l'aller-retour le plus rapide
   let horloge = null; const mesures = [];
   function mesurer() { const a = performance.now(); UI.emit('echo', (s) => { const b = performance.now(); if (!Number.isFinite(s)) return; mesures.push({ rtt: b - a, ecart: s - (a + b) / 2 }); if (mesures.length > 12) mesures.shift(); horloge = mesures.reduce((m, x) => (x.rtt < m.rtt ? x : m)); }); }
-  setInterval(() => { if (cur && !UI.state?.spectator && ['practice', 'place', 'aim'].includes(phase)) mesurer(); }, 900);
+  setInterval(() => { if (cur && ['practice', 'place', 'aim'].includes(phase)) mesurer(); }, 900);
 
   // ═══ Entraînement local : mêmes règles, temps affiché ═══
-  const pr = { actif: false, etat: 'repos', t0: 0, minuteur: 0, meilleur: null, msg: '' };
+  const pr = { actif: false, etat: 'repos', t0: 0, minuteur: 0, meilleur: null, msg: '', essais: 0, piege: '' };
   function essayer() { MANETTE.audio(); clearTimeout(pr.minuteur); pr.actif = true; pr.etat = 'place'; pr.msg = ''; if (!man.doigt) man.recalibrer(); peindre(); }
-  function essaiEtat(e) { if (pr.etat === 'place' && e === 'pret') { pr.etat = 'attend'; pr.minuteur = setTimeout(() => { pr.etat = 'feu'; pr.t0 = performance.now(); signal(); peindre(); }, 1800 + Math.random() * 3000); } peindre(); }
+  function essaiEtat(e) { if (pr.etat === 'place' && e === 'pret') { pr.etat = 'attend'; pr.piege = ''; const feu = () => { pr.piege = ''; pr.etat = 'feu'; pr.t0 = performance.now(); signal(); peindre(); }, piege = pr.essais++ > 0 && Math.random() < 0.6; pr.minuteur = setTimeout(() => { if (!piege) return feu(); const T = Object.keys(LEURRES), f = { type: T[Math.floor(Math.random() * T.length)], v: Math.floor(Math.random() * 7), cote: 1 }; pr.piege = texteFeinte(f); SONS.feinte(f); peindre(); pr.minuteur = setTimeout(() => { pr.piege = ''; peindre(); pr.minuteur = setTimeout(feu, 300 + Math.random() * 1800); }, 850); }, 1800 + Math.random() * 2600); } peindre(); }
   function essaiGeste(type, d) {
     if (!pr.actif) { if (type === 'tir') bang(); return; }
     if (type === 'leve' && pr.etat === 'attend') { clearTimeout(pr.minuteur); vib(300); pr.actif = false; pr.etat = 'repos'; pr.msg = '😬 Faux départ ! Ton bras a bougé avant le signal.'; }
@@ -132,8 +155,8 @@
     const ps = document.querySelector('.dw-passer'); if (ps) ps.style.visibility = phase === 'place' ? '' : 'hidden';
     const position = man.doigt ? ['Pose ton pouce en bas', 'et garde-le là, sans bouger'] : ['Bras le long du corps', man.message === 'incline' ? 'Le haut du téléphone doit pointer vers le sol' : 'haut du téléphone vers le sol, puis ne bouge plus'], tirer = man.doigt ? 'Glisse ton pouce vers le haut !' : 'Lève le bras à l\'horizontale !';
     let e = 'place', T = position; const pret = man.etat === 'pret';
-    if (g.phase === 'practice') { if (pr.etat === 'feu') { e = 'feu'; T = ['FEU !', tirer]; } else if (pr.etat === 'attend') { e = 'attend'; T = ['Ne bouge plus…', 'Attends le signal']; } else if (pr.etat === 'place') T = position; else { e = 'repos'; T = [pr.msg || 'Prêt à essayer ?', pr.meilleur ? `Ton meilleur temps : ${pr.meilleur} ms` : 'Touche « Essayer un duel »']; } }
-    else if (g.cur?.drew) { e = 'fini'; T = ['💥 Tiré !', 'Résultat…']; }
+    if (g.phase === 'practice') { if (pr.etat === 'feu') { e = 'feu'; T = ['FEU !', tirer]; } else if (pr.etat === 'attend') { e = 'attend'; T = pr.piege ? [pr.piege, 'Un piège ! Ne bouge pas'] : ['Ne bouge plus…', 'Attends le vrai signal']; } else if (pr.etat === 'place') T = position; else { e = 'repos'; T = [pr.msg || 'Prêt à essayer ?', pr.meilleur ? `Ton meilleur temps : ${pr.meilleur} ms` : 'Touche « Essayer un duel »']; } }
+    else if (g.cur?.drew) { e = 'fini'; T = g.cur.tot ? ['😬 Trop tôt !', 'Ce n\'était pas le vrai signal'] : ['💥 Tiré !', 'Résultat…']; }
     else if (phase === 'fire') { e = 'feu'; T = ['FEU !', tirer]; }
     else if (phase === 'aim') { const arme = Date.now() >= armedAt; e = arme ? 'attend' : 'prep'; T = arme ? ['Ne bouge plus…', 'Bouger maintenant = faux départ'] : ['Prépare-toi', 'Garde le bras baissé']; }
     else if (pret) { e = 'pret'; T = ['En position ✔', g.cur && g.cur.poses.length < 2 ? 'On attend ton adversaire' : 'Reste comme ça']; }
@@ -185,7 +208,7 @@
 
     result(S, g) {
       const c = g.cur;
-      const line = (id) => `<div class="score">${av(P(id))}<span class="n">${name(id)}${c.winner === id ? ' 🏆' : ''}</span><span class="p">${c.early.includes(id) ? '😬 faux départ' : c.rt[id] != null ? `${c.rt[id]} ms` : c.winner ? '💥 touché avant de tirer' : '😴 pas tiré'}</span></div>`;
+      const line = (id) => `<div class="score">${av(P(id))}<span class="n">${name(id)}${c.winner === id ? ' 🏆' : ''}</span><span class="p">${c.early.includes(id) ? (c.pieges?.[id] ? `😬 piégé par ${c.pieges[id]}` : '😬 faux départ') : c.rt[id] != null ? `${c.rt[id]} ms` : c.winner ? '💥 touché avant de tirer' : '😴 pas tiré'}</span></div>`;
       return `${UI.header(g.round + 1, g.totalRounds + 1, step(g), c.winner ? `${name(c.winner)} gagne le duel ! 🤠` : esc(c.why))}
         <div class="card center reveal">${c.winner ? `${av(P(c.winner), 'lg')}<h2>${c.why === 'early' ? 'Victoire sur faux départ adverse !' : 'La gâchette la plus rapide !'}</h2>` : `<h2>${esc(c.why)}</h2>`}</div>
         <div class="card">${c.pair.map(line).join('')}</div>
@@ -202,7 +225,8 @@
     rules: () => `<ol class="rules">
         <li>Deux duellistes, <b>bras le long du corps</b>, le haut du téléphone <b>vers le sol</b>. Ton cow-boy fait les mêmes gestes que toi.</li>
         <li>Après un silence imprévisible : <b>FEU !</b> Lève le bras <b>jusqu'à l'horizontale</b> : le premier arrivé à 90° tire.</li>
-        <li>Lever le bras avant le signal = <b>faux départ</b>, duel perdu ! Les autres parient sur le gagnant.</li>
+        <li>⚠️ Gare aux <b>feintes</b> : tonnerre, porte qui claque, cris, geste du shérif, faux « FEU ! »… Le seul vrai signal : <b>la cloche et FEU ! en très grand</b>, et ton téléphone vibre (sauf iPhone).</li>
+        <li>Lever le bras avant = <b>faux départ</b>, duel perdu sur-le-champ ! Les autres parient sur le gagnant.</li>
         <li>Tiens bien ton téléphone, et garde de la place devant toi.</li>
       </ol>
       <div class="muted" style="font-size:.92rem">Duel gagné : <b>+100</b> · bon pari : <b>+30</b> · pas de capteur ? tu joues au doigt</div>`,
@@ -219,7 +243,7 @@
     onState: (S, g) => {
       MANETTE.charger(S.spectator || ici() ? ENREGISTRES : ['tir']);
       cur = g; const avant = phase, neuf = g.phase !== phase; phase = g.phase;
-      if (S.spectator) { if (enPartie()) { if (jeu && !jeu.mort) jeu.maj(g); else ecran(); } if (g.phase === 'fire' && neuf && (!jeu || jeu.mort)) signal(); return; }
+      if (phase !== 'aim') leurre?.remove(); if (S.spectator) { programmer(g); if (enPartie()) { if (jeu && !jeu.mort) jeu.maj(g); else ecran(); } if (g.phase === 'fire' && neuf && (!jeu || jeu.mort)) signal(); return; }
       joue = g.cur?.me === 'duel' && ['place', 'aim', 'fire'].includes(g.phase);
       if (g.phase !== 'practice') { pr.actif = false; clearTimeout(pr.minuteur); pr.etat = 'repos'; }
       if (g.phase === 'place' && (neuf || avant === '')) { envoyePose = null; if (joue && man && !g.cur.reprises) man.recalibrer(); }
@@ -227,7 +251,7 @@
       if (!['aim', 'fire'].includes(g.phase)) leve = null;
       if (g.phase === 'fire' && neuf) { signalRecu(g); if (joue) signal(); else if (!S.tv) signal(); }
       if (!joue && g.phase !== 'practice') document.body.classList.remove('duelmode');
-      direPose(); peindre(); vueIci();
+      direPose(); peindre(); vueIci(); programmer(g);
       if (g.phase === 'intro' && ici()) import('/duel/ecran.js').catch(() => {});   // on télécharge la 3D pendant la lecture des règles
     },
     live: { ready: (S, g) => MANETTE.readyChips(g) },

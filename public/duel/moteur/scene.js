@@ -34,7 +34,7 @@ export function creerScene(canvas) {
   const pmrem = new THREE.PMREMGenerator(renderer), aPart = new THREE.Scene(); let env = null, A = null, nom = '';
   const soleil = new THREE.DirectionalLight(0xffffff, 3), oc = soleil.shadow.camera; soleil.castShadow = true; oc.near = 1; oc.far = 130; soleil.shadow.bias = -0.0003; soleil.shadow.normalBias = 0.025; soleil.shadow.radius = 2;
   const amb = new THREE.HemisphereLight(0xffffff, 0x888888, 1); scene.add(soleil, soleil.target, amb); scene.fog = new THREE.Fog(0xffffff, 40, 400);
-  const Q = {}; let niveau = -1, L = 0, H = 0, composer = null, somme = 0, nb = 0, flash = 0, prochain = 5;
+  const Q = {}; let niveau = -1, L = 0, H = 0, composer = null, somme = 0, nb = 0, flash = 0, prochain = 5, calme = false;
   function regler(n) {
     n = Math.max(0, Math.min(3, n)); if (n === niveau) return; niveau = n; Object.assign(Q, QUALITES[n]);
     if (soleil.shadow.mapSize.x !== Q.ombre) { soleil.shadow.mapSize.set(Q.ombre, Q.ombre); soleil.shadow.map?.dispose(); soleil.shadow.map = null; }
@@ -58,9 +58,10 @@ export function creerScene(canvas) {
     renderer, scene, camera, Q, dir, regler, ambiance, get A() { return A; }, get niveau() { return niveau; },
     // si l'ordinateur peine, on allège l'image
     surveiller(dt) { if (dt > 0.25) return; somme += dt; nb++; if (somme < 2.5) return; const m = somme / nb; somme = nb = 0; if (m > 1 / 42 && niveau > 0) regler(niveau - 1); },
+    foudre() { flash = 1; }, set calme(v) { calme = v; if (v) prochain = Math.max(prochain, 3); },
     dessiner(dt, centre, rayon, tonnerre) {
       taille(); U.t.value += dt;
-      if (nom === 'orage') { prochain -= dt; if (prochain < 0) { prochain = 5 + Math.random() * 9; flash = 1; tonnerre?.(); } flash = Math.max(0, flash - dt * 2.6); const f = flash > 0 ? flash * (0.55 + 0.45 * Math.sin(flash * 40)) : 0; U.eclair.value = f; amb.intensity = A.amb + f * 3; } else if (U.eclair.value) { U.eclair.value = 0; amb.intensity = A.amb; }
+      if (nom === 'orage' || flash > 0) { if (nom === 'orage' && !calme) prochain -= dt; if (prochain < 0) { prochain = 5 + Math.random() * 9; flash = 1; tonnerre?.(); } flash = Math.max(0, flash - dt * 2.6); const f = flash > 0 ? flash * (0.55 + 0.45 * Math.sin(flash * 40)) : 0; U.eclair.value = f; amb.intensity = A.amb + f * 3; } else if (U.eclair.value) { U.eclair.value = 0; amb.intensity = A.amb; }
       const p = (rayon * 2) / Q.ombre, x = Math.round(centre.x / p) * p, z = Math.round(centre.z / p) * p; soleil.target.position.set(x, 0, z); soleil.position.set(x, 0, z).addScaledVector(dir, 60); soleil.target.updateMatrixWorld();
       if (oc.right !== rayon) { oc.left = oc.bottom = -rayon; oc.right = oc.top = rayon; oc.updateProjectionMatrix(); }
       camera.updateProjectionMatrix(); composer ? composer.render(dt) : renderer.render(scene, camera);

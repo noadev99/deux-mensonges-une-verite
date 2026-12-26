@@ -17,6 +17,11 @@ const PLANS = {
   resultat: (t, s, o) => [V(s * E - s * 2.5 + Math.sin(t * 0.2) * 0.1, 1.35, 2.5), V(s * E + o.decale, 1.25, 0), 42],
   deux: (t) => [V(1.6 + Math.sin(t * 0.2) * 0.4, 1.5, 9.6), V(2.6, 1.3, 0), 42],
   faute: (t, s) => [V(s * (E - 2.1) + t * 0.05, 1.42, 1.9), V(s * E, 1.32, 0.05), 40],
+  // plans des feintes : on détourne l'attention
+  porte: (t) => [V(-1.4, 1.5, -3.4 - t * 0.12), V(-3.5, 1.45, -8.3), 38],
+  cheval: (t, s) => (s < 0 ? [V(-9.7 - t * 0.1, 1.55, 0.5), V(-13.8, 1.5, -3.8), 40] : [V(9.3 + t * 0.1, 1.55, 0.5), V(13.4, 1.5, -3.8), 40]),
+  bouteille: (t, s) => [V(s * 0.35, 0.5, 2.75 - t * 0.08), V(s * 0.6, 0.24, 0.6), 38],
+  sherif: (t) => [V(0.9, 1.5, -1.05 - t * 0.06), V(0, 1.38, -3.7), 38],
   essai: (t, s, o) => [V(2.6 + Math.sin(t * 0.22) * 0.6, 1.7, 3.6 + o.nb * 0.62), V(0.1, 1.1, 0), 42],
 };
 // Écran plus haut que large (téléphone debout) : on recule, puis on ouvre l'angle, pour garder les deux duellistes à l'image.

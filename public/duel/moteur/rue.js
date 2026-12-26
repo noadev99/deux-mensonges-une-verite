@@ -5,7 +5,7 @@ import { boite, cylindre, creerLot, hasard, pose, teinte, textures, toile, uvMon
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function creerRue(vent) {
-  const T = textures(), groupe = new THREE.Group(), lot = creerLot(), R = hasard(12), anims = [], jeter = [];
+  const T = textures(), groupe = new THREE.Group(), lot = creerLot(), R = hasard(12), anims = [], jeter = [], battants = [], betes = []; let claque = -99, temps = 0;
   const std = (o) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true, ...o }); jeter.push(m); return m; };
   const bois = std({ map: T.bois, bumpMap: T.boisR, bumpScale: 2.2, name: 'bois' }), lisse = std({ roughness: 0.8, name: 'lisse' }), fer = std({ roughness: 0.45, metalness: 0.75, name: 'fer' }), roche = std({ roughness: 1, flatShading: true, name: 'roche' });
   const vitre = std({ roughness: 0.12, metalness: 0.4, color: 0x26313c, emissive: 0xffa64d, emissiveIntensity: 0, vertexColors: false, name: 'vitre' }), lueur = std({ color: 0xffe2a8, emissive: 0xffa030, emissiveIntensity: 0, vertexColors: false, name: 'lueur' }), noir = std({ color: 0x0c0806, vertexColors: false, name: 'noir' });
@@ -36,7 +36,7 @@ export function creerRue(vent) {
     };
     const yS = 0.28; // trottoir
     if (style === 'saloon' || nom === 'SALOON') {
-      a.mettre(noir, boite(1.7, 2.5, 0.05, 0, yS + 1.25, z0 + 0.1)); for (const s of [-1, 1]) { pl(a, 0.14, 2.6, 0.2, s * 0.92, yS + 1.3, z0 + 0.14, cb, true); const p = boite(0.78, 1.1, 0.05, s * 0.4, yS + 1.05, z0 + 0.3, 0, s * -0.22); a.mettre(bois, uvMonde(p, 0.9), '#8a4b26'); for (let i = 0; i < 6; i++) pl(a, 0.6, 0.04, 0.09, s * 0.4, yS + 0.68 + i * 0.13, z0 + 0.31, '#5b2f17', false, 0, 0, s * -0.22); }
+      a.mettre(noir, boite(1.7, 2.5, 0.05, 0, yS + 1.25, z0 + 0.1)); for (const s of [-1, 1]) { pl(a, 0.14, 2.6, 0.2, s * 0.92, yS + 1.3, z0 + 0.14, cb, true); const bt = new THREE.Group(), b = creerLot(); b.mettre(bois, uvMonde(boite(0.78, 1.1, 0.05, s * -0.4, 0, 0), 0.9), '#8a4b26'); for (let i = 0; i < 6; i++) pl(b, 0.6, 0.04, 0.09, s * -0.4, -0.37 + i * 0.13, 0.01, '#5b2f17'); b.fondre(bt); bt.position.set(s * 0.8, yS + 1.05, z0 + 0.24); battants.push({ g: bt, s }); }
       pl(a, 2.1, 0.16, 0.22, 0, yS + 2.58, z0 + 0.15, cb);
     } else { pl(a, 1.05, 2.2, 0.08, 0, yS + 1.1, z0 + 0.1, '#6b3f24', true); for (const s of [-1, 1]) pl(a, 0.13, 2.35, 0.16, s * 0.59, yS + 1.15, z0 + 0.13, cb, true); pl(a, 1.32, 0.14, 0.18, 0, yS + 2.3, z0 + 0.14, cb); a.mettre(vitre, boite(0.62, 0.7, 0.04, 0, yS + 1.6, z0 + 0.13)); a.mettre(fer, new THREE.SphereGeometry(0.045, 8, 6).translate(0.4, yS + 1, z0 + 0.18), '#c9a04a'); }
     const nf = l > 7 ? [-l * 0.36, -l * 0.2, l * 0.2, l * 0.36] : [-l * 0.31, l * 0.31]; for (const f of nf) fenetre(f, yS + 1.5); const etage = h > 5; if (etage) for (const f of l > 7 ? [-l * 0.36, -l * 0.13, l * 0.13, l * 0.36] : [-l * 0.28, l * 0.28]) fenetre(f, 4.75, 0.85, 1.2);
@@ -47,7 +47,7 @@ export function creerRue(vent) {
     pl(a, l + 0.5, 0.14, pr + 0.3, 0, yS - 0.07, z0 + pr / 2, '#93704e', true); pl(a, l + 0.5, 0.2, 0.08, 0, 0.12, z0 + pr + 0.13, '#5d4430'); pl(a, 1.6, 0.13, 0.4, 0, 0.07, z0 + pr + 0.35, '#86654a');
     if (R() > 0.4) { pl(a, 0.7, 1.6, 0.7, l * 0.25, h + 0.6, -prof * 0.55, '#7d4a38'); }                         // cheminée
     const ang = cote > 0 ? Math.PI : 0, zc = cote * 8.6; const m4 = new THREE.Matrix4().makeRotationY(ang).setPosition(x, 0, zc); a.transformer((g) => g.applyMatrix4(m4)); a.verser(lot);
-    const s = new THREE.Group(); s.position.set(x, 0, zc); s.rotation.y = ang; groupe.add(s);
+    const s = new THREE.Group(); s.position.set(x, 0, zc); s.rotation.y = ang; groupe.add(s); for (const b of battants.splice(0)) { s.add(b.g); anims.push((t) => { const d = t - claque; b.g.rotation.y = -b.s * (0.22 - (d >= 0 && d < 4 ? 1.35 * Math.sin(d * 9 + 0.35) * Math.exp(-d * 1.5) : 0)); }); }
     if (nom) { const L = Math.min(l * 0.82, 6.5); panneau(enseigne(nom, { sous, fond: { SALOON: '#7a1f1a', BANQUE: '#243f36', SHÉRIF: '#2d3a55' }[nom] || '#5a3420' }), L, L / 4, 0, style === 'marches' || !etage ? hf - 0.28 - L / 8 : hf - 0.75, z0 + 0.3, 0, s); }
     return s;
   }
@@ -95,7 +95,7 @@ export function creerRue(vent) {
     const queue = new THREE.Mesh(volume([[-0.85, 0.02, 0.02, -0.1], [-0.5, 0.09, 0.07, -0.1], [-0.15, 0.06, 0.05, -0.04], [0, 0.04, 0.04]], { n: 10 }), new THREE.MeshStandardMaterial({ color: crin, roughness: 1 })); queue.position.set(-0.76, 1.42, 0); queue.castShadow = true; jeter.push(queue.material);
     tc.mettre(lisse, volume([[-0.2, 0.25, 0.17, -0.12], [0.15, 0.19, 0.12, 0.05], [0.5, 0.14, 0.09, 0.22], [0.68, 0.13, 0.09, 0.3]], { n: 14 }), robe); tc.mettre(lisse, volume([[0, 0.06, 0.055], [0.08, 0.085, 0.07], [0.25, 0.075, 0.065, 0.01], [0.45, 0.12, 0.09, 0.03], [0.62, 0.11, 0.09, 0.02], [0.7, 0.03, 0.04]], { n: 14 }).rotateZ(-2.2).translate(0.75, 0.42, 0).translate(-0.02, 0.04, 0), robe); for (const s of [-1, 1]) { tc.mettre(lisse, new THREE.ConeGeometry(0.045, 0.16, 8).translate(0.27, 0.85, s * 0.06), robe); tc.mettre(noir, new THREE.SphereGeometry(0.022, 8, 6).translate(0.46, 0.68, s * 0.085)); }
     for (let i = 0; i < 9; i++) tc.mettre(lisse, boite(0.16, 0.14, 0.035, -0.16 + i * 0.045, 0.1 + i * 0.085, 0, 0, 0, 0.5), crin); tc.mettre(lisse, new THREE.TorusGeometry(0.1, 0.012, 5, 16).rotateY(Math.PI / 2).rotateZ(-0.62).translate(0.6, 0.55, 0), '#3a1f12');
-    c.fondre(g); tc.fondre(tq); tq.position.set(0.66, 1.42, 0); g.add(tq, queue); groupe.add(g); const d = R() * 9; anims.push((t) => { tq.rotation.z = -0.18 + Math.sin(t * 0.45 + d) * 0.14 + Math.max(0, Math.sin(t * 0.21 + d)) ** 6 * -0.45; queue.rotation.x = Math.sin(t * 2.2 + d) * 0.22 * (0.5 + 0.5 * Math.sin(t * 0.4 + d)); });
+    c.fondre(g); tc.fondre(tq); tq.position.set(0.66, 1.42, 0); g.add(tq, queue); groupe.add(g); const d = R() * 9; const bete = { t0: -99 }; betes.push(bete); anims.push((t) => { const d = t - bete.t0, cabre = d >= 0 && d < 1.6 ? Math.sin((d / 1.6) * Math.PI) : 0; g.rotation.z = cabre * 0.34; g.position.y = cabre * 0.17; tq.rotation.z = cabre * (0.35 + 0.18 * Math.sin(d * 22)) - 0.18 + Math.sin(t * 0.45 + d) * 0.14 + Math.max(0, Math.sin(t * 0.21 + d)) ** 6 * -0.45; queue.rotation.x = Math.sin(t * 2.2 + d) * 0.22 * (0.5 + 0.5 * Math.sin(t * 0.4 + d)); });
   }
   cheval(-13.6, -3.85, Math.PI / 2 + 0.25, '#7a4426', '#1f1512'); cheval(-15, -3.8, Math.PI / 2 - 0.1, '#c9b79a', '#efe6d2'); cheval(13.4, -3.8, Math.PI / 2 + 0.1, '#2f2622', '#15100e');
 
@@ -125,8 +125,9 @@ export function creerRue(vent) {
   { const aile = new THREE.BufferGeometry(); aile.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.35, 0, 0, -0.35, 1.7, 0, -0.2, 0, 0, 0.35, 1.7, 0, -0.2, 1.5, 0, 0.3], 3)); aile.computeVertexNormals(); const m = new THREE.MeshBasicMaterial({ color: 0x1b1412, side: THREE.DoubleSide }); jeter.push(aile, m); for (let i = 0; i < 4; i++) { const g = new THREE.Group(), a = new THREE.Mesh(aile, m), b = new THREE.Mesh(aile, m); b.scale.x = -1; g.add(a, b, new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.3, 6).rotateX(Math.PI / 2), m)); groupe.add(g); anims.push((t) => { const w = t * 0.16 + i * 1.7, r = 17 + i * 5; g.position.set(-14 + Math.cos(w) * r, 27 + i * 3, -48 + Math.sin(w) * r); g.rotation.y = -w; const f = Math.sin(t * 5 + i) * Math.max(0, Math.sin(t * 0.7 + i)) * 0.5; a.rotation.z = 0.12 + f; b.rotation.z = -0.12 - f; }); } }
   return {
     groupe, saloon,
+    claquer() { claque = temps; }, cabrer(i) { const b = betes[i % betes.length]; if (b) b.t0 = temps; },
     ambiance(A) { vitre.emissiveIntensity = A.lampes * 0.9; lueur.emissiveIntensity = 0.3 + A.lampes * 3; for (const L of lampes) L.userData.f = A.lampes * 17; },
-    maj(t, dt) { for (const f of anims) f(t, dt); lampes.forEach((L, i) => { L.intensity = (L.userData.f || 0) * (0.88 + 0.12 * Math.sin(t * 11 + i * 3) * Math.sin(t * 7.3 + i)); }); },
+    maj(t, dt) { temps = t; for (const f of anims) f(t, dt); lampes.forEach((L, i) => { L.intensity = (L.userData.f || 0) * (0.88 + 0.12 * Math.sin(t * 11 + i * 3) * Math.sin(t * 7.3 + i)); }); },
     detruire() { groupe.traverse((o) => o.geometry?.dispose()); jeter.forEach((x) => x.dispose()); groupe.parent?.remove(groupe); },
   };
 }

@@ -45,7 +45,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🔤 Le Petit Bac express — une lettre, 5 catégories, 75 s ; STOP laisse 10 s aux autres ; réponses contestables, uniques 10 pts / partagées 5 pts | 2–12 |
 | 🧳 La Valise — « Dans ma valise, je mets… » : réciter la liste à voix haute et ajouter un objet ; le joueur suivant arbitre (lui seul voit la liste), 2 cœurs | 2–12 |
 | 🎶 La Fredonnette — fredonner une chanson sans les paroles (tubes, comptines, musiques de films), le fredonneur désigne qui a trouvé | 2–16 |
-| 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
+| 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; feintes imprévisibles de plus en plus nombreuses (tonnerre, cris, shérif, faux « FEU ! ») ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
 | 🎪 Le Funambule (manette) — garder une bille au centre en penchant le téléphone malgré le vent qui forcit et le plateau qui rétrécit ; dernier debout gagne (3 manches) ; avec la télé : tout le monde sur le même plateau affiché à l'écran, les billes se poussent (+20 par adversaire éjecté) | 1–16 |
 | ⛳ Le Golf (manette, 3D) — le téléphone est le club : vrai swing détecté par les capteurs, parcours en 3D sur l'ordinateur (par 3, 4 et 5), practice avant de jouer | 1–4 |
 | 🖼️ L'Image cachée — 10 images à l'écran, tous ont la même sauf un qui n'a rien : démasquez-le | 3–12 |
