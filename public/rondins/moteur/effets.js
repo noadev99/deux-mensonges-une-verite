@@ -13,8 +13,8 @@ function nuee(parent, img, N) {
   };
 }
 const h = (a = 1) => (Math.random() - 0.5) * 2 * a;
-export function creerEffets(plateau) {
-  const T = textures(), fum = nuee(plateau, T.rond, 260), eto = nuee(plateau, T.star, 120), CONF = ['#ff6fa3', '#ffc23d', '#2fd3a7', '#4fc3ff', '#8f7bff', '#ffffff']; let sec = 0, q = 1;
+export function creerEffets(plateau, { fumee = 260, etoiles = 120 } = {}) {
+  const T = textures(), fum = nuee(plateau, T.rond, fumee), eto = nuee(plateau, T.star, etoiles), CONF = ['#ff6fa3', '#ffc23d', '#2fd3a7', '#4fc3ff', '#8f7bff', '#ffffff']; let sec = 0, q = 1;
   const N = 90, cop = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.05, 0.1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), N), cs = Array.from({ length: N }, () => ({ vie: 0 })), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(); let ci = 0; cop.frustumCulled = false; cop.castShadow = false; for (let i = 0; i < N; i++) cop.setColorAt(i, C.set('#c98a52')); plateau.add(cop);
   const morceau = (x, y, z, vx, vy, vz, c, s = 1, vie = 1.4, g = 16) => { const o = cs[ci]; cop.setColorAt(ci, C.set(c)); cop.instanceColor.needsUpdate = true; ci = (ci + 1) % N; Object.assign(o, { x, y, z, vx, vy, vz, s, vie, g, a: Math.random() * 6, w: h(12) }); };
   const pofs = [0, 1, 2, 3].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.pof, transparent: true, depthTest: false })); s.visible = false; s.renderOrder = 8; plateau.add(s); return { s, t: 9 }; }); const ondes = [0, 1, 2, 3, 4, 5].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 3; plateau.add(m); return { m, t: 9, g: 1 }; });
@@ -22,6 +22,9 @@ export function creerEffets(plateau) {
   const F = {
     get q() { return q; }, set q(v) { q = v; }, secousse(v) { sec = Math.min(0.3, sec + v); }, get sec() { return sec; },
     poussiere(x, y, z, vx, vy, vz, t = 0.5) { if (Math.random() > q) return; fum.mettre(x + h(0.1), y, z + h(0.1), vx + h(0.6), vy * (0.5 + Math.random() * 0.6), vz + h(0.6), 0.45 + Math.random() * 0.35, t * 0.5, t * 1.5, '#fff3df', 0.55, 0.4, 3); },
+    // sable projeté par les pieds (plage), et bouquet de feu d'artifice
+    sable(x, y, z, vx, vy, vz, t = 0.16) { if (Math.random() > q) return; const g = Math.random(); fum.mettre(x + h(0.08), y, z + h(0.08), vx + h(0.7), vy * (0.5 + Math.random() * 0.8), vz + h(0.7), 0.5 + Math.random() * 0.25, t * (0.5 + g), t * (0.8 + g), g < 0.5 ? '#f6dca4' : g < 0.8 ? '#e3b978' : '#fff0c8', 0.95, 11, 0.8); },
+    bouquet(x, y, z, c) { const n = Math.round(46 * (0.5 + q / 2)); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, b = Math.acos(h()), f = 6 + Math.random() * 2.5; eto.mettre(x, y, z, Math.sin(b) * Math.cos(a) * f, Math.cos(b) * f, Math.sin(b) * Math.sin(a) * f, 1.1 + Math.random() * 0.6, 0.75, 0.15, i % 4 ? c : '#ffffff', 1, 3.2, 1.5); } },
     flamme(x, y, z, vx, vy, vz) { if (Math.random() > q) return; fum.mettre(x, y, z, vx + h(0.4), vy, vz + h(0.4), 0.35, 0.5, 0.1, Math.random() < 0.5 ? '#ff7a2f' : '#ffd24d', 0.85, -2, 2); },
     onde(x, z, g = 1.2, c = 0xffffff) { const o = libre(ondes); o.t = 0; o.g = g; o.m.material.color.set(c); o.m.position.set(x, 0.05, z); o.m.visible = true; },
     decoller(x, z) { F.onde(x, z, 0.8); for (let i = 0; i < 5; i++) F.poussiere(x + h(0.2), 0.1, z + h(0.2), h(1.4), 0.6, h(1.4), 0.38); },

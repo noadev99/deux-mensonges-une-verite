@@ -41,25 +41,27 @@ export function creerPerso(j, graine = 0) {
   const mettre = (e) => { if (e !== expr && vis[e]) { expr = e; visage.map = vis[e]; } };
   return {
     racine, ombre: omb, get etat() { return etat; }, peur(s = 0.5) { peurT = s; }, feter(v = true) { fete = v ? 0.001 : 0; },
-    // s : { x, y, z, vx, vy, vz, cap, etat } dans le repère de la plateforme
+    // s : { x, y, z, vx, vy, vz, cap, etat } dans le repère de la plateforme ; sprint (0 → 1) : foulées amples et rapides, grimpe : accroché à un mât (Course au drapeau)
     maj(s, dt, t, ar) {
       racine.position.set(s.x, s.y, s.z); racine.rotation.y = s.cap; tEtat += dt; peurT -= dt;
       if (s.etat !== etat) { if (s.etat === 1 && s.vy > 3) vsq = 5.5; if (s.etat === 0 && etat === 1) { vsq = -Math.min(7, 2.4 + Math.abs(avantVy) * 0.5); } if (s.etat === 2) { axe = Math.random() < 0.5 ? -1 : 1; tour = 0; } etat = s.etat; tEtat = 0; }
       avantVy = s.vy; const v = Math.hypot(s.vx, s.vz), sin = Math.sin(s.cap), cos = Math.cos(s.cap), av = s.vx * sin + s.vz * cos, lat = s.vx * cos - s.vz * sin;
       // ressort : le corps s'étire au décollage et s'écrase à la réception
       vsq += ((1 - sq) * 210 - vsq * 15) * dt; sq = Math.max(0.55, Math.min(1.4, sq + vsq * dt)); const h = sq, w = 1 / Math.sqrt(h); corps.scale.set(w, h, w);
-      let gx = 0, gz = 0, dx = 0, dz = 0, pg = 0, pd = 0, yg = 0, yd = 0, rx = 0, rz = 0, saute = 0; const course = Math.min(1, v / 4.6), m = ar && etat === 0 ? marge(ar.a, s.x, s.z, ar.t) : 2;
-      if (etat === 0) {
-        phase += dt * (3.2 + v * 3.3); const c = Math.sin(phase), k = course;
+      let gx = 0, gz = 0, dx = 0, dz = 0, pg = 0, pd = 0, yg = 0, yd = 0, rx = 0, rz = 0, saute = 0, vrille = 0; const sp = s.sprint || 0, course = Math.min(1, v / 4.6), m = ar && etat === 0 ? marge(ar.a, s.x, s.z, ar.t) : 2;
+      if (s.grimpe && etat === 0) {
+        phase += dt * (2 + Math.abs(s.vy) * 9); const c = Math.sin(phase), k = Math.min(1, Math.abs(s.vy) * 2.5); gz = -2.55; dz = 2.55; gx = -0.55 - c * 0.5 * k; dx = -0.55 + c * 0.5 * k; yg = 0.12 + Math.max(0, c) * 0.2 * k; yd = 0.12 + Math.max(0, -c) * 0.2 * k; pg = pd = 0.9; saute = Math.abs(c) * 0.08 * k; rx = 0.12; rz = c * 0.1 * k; vrille = c * 0.14 * k; if (s.vy < -0.3) peurT = Math.max(peurT, 0.1);
+      } else if (etat === 0) {
+        phase += dt * (3.2 + v * 3.3 * (1 - 0.35 * sp)); const c = Math.sin(phase), k = course;
         pg = c * 0.95 * k; pd = -c * 0.95 * k; yg = Math.max(0, Math.cos(phase)) * 0.17 * k; yd = Math.max(0, -Math.cos(phase)) * 0.17 * k; saute = Math.abs(Math.sin(phase)) * 0.07 * k + (1 - k) * (Math.sin(t * 3.4 + graine) * 0.5 + 0.5) * 0.02;
-        gx = -c * 1.1 * k; dx = c * 1.1 * k; gz = mel(-0.35, -0.55, k); dz = -gz; rx = av * 0.05; rz = -lat * 0.075;                    // penché dans le sens de la glissade
+        gx = -c * 1.1 * k; dx = c * 1.1 * k; gz = mel(-0.35, -0.55, k); dz = -gz; rx = av * 0.05; rz = -lat * 0.075; if (sp) { pg *= 1 + sp; pd *= 1 + sp; yg *= 1 + sp * 1.3; yd *= 1 + sp * 1.3; saute += Math.abs(Math.cos(phase)) * 0.11 * sp * k; gx *= 1 + sp * 0.35; dx *= 1 + sp * 0.35; gz = mel(gz, -0.3, sp); dz = -gz; vrille = c * 0.24 * sp; }                    // penché dans le sens de la glissade
         if (m < 0.75 && v < 4) { const q = Math.sin(t * 17 + graine), f = 1 - Math.max(0, m) / 0.75; gz = -1.5 - q * f; dz = 1.5 - q * f; gx = q * 0.9; dx = -q * 0.9; rx += q * 0.2 * f; rz += Math.cos(t * 13) * 0.16 * f; peurT = Math.max(peurT, 0.1); }   // déséquilibre au bord
         if (tEtat < 0.16 && avantVy === 0) { gz -= 0.5; dz += 0.5; }
       } else if (etat === 1) { const monte = s.vy > 0; gz = monte ? -2.5 : -1.9; dz = -gz; gx = dx = monte ? -0.3 : 0.2; pg = monte ? 0.5 : -0.25; pd = monte ? -0.35 : 0.3; yg = 0.07; yd = 0.02; rx = av * 0.045; rz = -lat * 0.05; }
       else { const q = t * 19 + graine; gz = -1.9 + Math.sin(q) * 0.7; dz = 1.9 + Math.sin(q * 1.1) * 0.7; gx = Math.cos(q) * 0.8; dx = Math.sin(q) * 0.8; pg = Math.sin(q * 0.9) * 0.9; pd = -pg; }
       if (fete && etat < 2) { fete += dt; const q = fete * 6.2; saute = Math.abs(Math.sin(q)) * 0.55; gz = -2.7 + Math.sin(q * 2) * 0.25; dz = 2.7 + Math.sin(q * 2) * 0.25; gx = dx = 0; yg = yd = 0.05; rz = Math.sin(q) * 0.14; racine.rotation.y = Math.atan2(Math.sin(s.cap), Math.cos(s.cap)) * Math.exp(-fete * 5) + Math.sin(fete * 1.6) * 0.45; }
       const k = vers(etat >= 2 ? 30 : 20, dt); bG.rotation.x += (gx - bG.rotation.x) * k; bG.rotation.z += (gz - bG.rotation.z) * k; bD.rotation.x += (dx - bD.rotation.x) * k; bD.rotation.z += (dz - bD.rotation.z) * k;
-      pG.rotation.x = pg * 0.5; pD.rotation.x = pd * 0.5; pG.position.set(-0.17, 0.09 + yg, pg * 0.2); pD.position.set(0.17, 0.09 + yd, pd * 0.2); incX += (rx - incX) * vers(12, dt); incZ += (rz - incZ) * vers(12, dt); corps.position.y = -0.7 + saute;
+      pG.rotation.x = pg * 0.5; pD.rotation.x = pd * 0.5; pG.position.set(-0.17, 0.09 + yg, pg * 0.2); pD.position.set(0.17, 0.09 + yd, pd * 0.2); incX += (rx - incX) * vers(12, dt); incZ += (rz - incZ) * vers(12, dt); corps.position.y = -0.7 + saute; corps.rotation.y = vrille;
       if (etat >= 2) { tour += dt * (etat === 2 ? 11 : 5); pivot.rotation.set(-tour, 0, axe * tour * 0.35); } else pivot.rotation.set(incX, 0, incZ);
       cligne -= dt; if (cligne < -0.12) cligne = 1.8 + Math.random() * 3; face.scale.y = 1; mettre(etat === 2 ? 'ko' : etat === 3 ? 'peur' : fete ? 'joie' : peurT > 0 ? 'peur' : 'normal');
       const sur = ar ? marge(ar.a, s.x, s.z, ar.t) > -0.1 && s.y > -0.3 : true; omb.visible = sur && etat !== 4; if (sur) { const f = Math.max(0.35, 1 - s.y * 0.22); omb.position.set(s.x, 0.025, s.z); omb.scale.setScalar(f * (s.baisse ? 1.15 : 1)); omb.material.opacity = 0.42 * f; } racine.visible = etat !== 4;
