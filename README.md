@@ -13,7 +13,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 - Un salon (code à 4 lettres) pour toute la soirée : l'hôte choisit un jeu, on joue, on revient au salon, on enchaîne.
 - **Classement de la soirée** : à chaque partie, le 1er gagne autant de points qu'il y a de joueurs, le dernier 1 point.
 - Reconnexion automatique si on recharge la page ou perd le réseau.
-- **Entraînement avant les jeux manette** (ring, bolides, drapeau) : on essaie les commandes sans enjeu, chacun appuie sur « Je suis prêt », et la 1re manche démarre quand tout le monde l'est (l'hôte peut passer).
+- **Entraînement avant les jeux manette** (rondins, bolides, drapeau) : on essaie les commandes sans enjeu, chacun appuie sur « Je suis prêt », et la 1re manche démarre quand tout le monde l'est (l'hôte peut passer).
 - Dans le salon, les jeux sont rangés par familles (bluff, pour rigoler, quiz, équipe, action).
 
 ## Jeux
@@ -32,7 +32,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 💰 Le Butin — en duo devant un butin : partager ou trahir pour tout prendre | 2–16 |
 | 🗡️ Le Complot — des traîtres cachés sabotent vos missions, démasquez-les | 5–10 |
 | 🤝 Les Alliances — alliances secrètes, coffres communs… puis fidèle ou poignard | 3–10 |
-| 🧼 Le ring savonneux — action en temps réel sur la télé : les téléphones sont des manettes (joystick + A/B) | 2–6 |
+| 🪵 Gare aux rondins — survie en 3D sur une plateforme suspendue : on court, on saute, on se baisse pour éviter les rondins, et les bords s'écroulent. Sur la télé ou directement sur les téléphones, robots, 5 plateformes | 1–8 |
 | 🏎️ Les Bolides — karting en 3D : le téléphone est le volant (on le penche), écran partagé, robots, 4 circuits (parc, désert, port, neige), dérapages qui chargent un turbo, départ canon, tremplins, raccourcis, objets (piment, savon, bouchon, klaxon, mouette) | 1–6 |
 | 🚩 La Course au drapeau — on secoue son téléphone pour courir : sprint, feu rouge / feu vert, mât savonné (pas de capteur ? on tape vite à l'écran) | 2–12 |
 | 💣 Le Démineur — coopératif contre la montre : bombe qui grossit avec le nombre de joueurs (3 à 8 modules), 7 types de modules et 19 variantes tirées au hasard dont des modules très durs 💀 (câbles multiples, code, interrupteurs binaires, flèches), pièges (fiches tournantes, chrono masqué, court-circuit), règles spéciales à 3 joueurs (chacun ses modules, relais, capitaine, muet, fiches anonymes), manuel découpé entre les joueurs, mode Expert | 2–10 |
@@ -82,6 +82,13 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 - **Téléphone** : `manette/degaine.js` mesure l'angle du bras (gyroscope et gravité). Position de départ mémorisée bras baissé, geste vu à 18°, tir à 80° (90° avec 10° de tolérance). Sans capteur, on glisse le pouce vers le haut.
 - **Règles** : `games/duel.js` (mise en place, préparation, silence, signal, résultat). Le temps est mesuré par le téléphone ; l'événement `bras` transmet l'angle en direct pour animer le cow-boy.
 - **Tests** : `npm run test:duel` (règles et détection), `npm run test:duel:partie -- android` ou `iphone` (partie complète avec téléphones simulés), `node tests/duel-tel.mjs android` ou `iphone` (sans télé).
+
+## 🪵 Gare aux rondins (survie 3D)
+
+- **Physique** : `public/rondins/physique.js`, un seul calcul partagé. Le serveur a toujours raison ; le téléphone s'en sert pour réagir sans attendre, puis se recale. La position d'un rondin ne dépend que du temps : tout le monde le voit au même endroit.
+- **Serveur** : `games/_rondins.js` (séquences de rondins toujours jouables, collisions, éliminations, robots) et `games/ring.js` (manches, classement, points).
+- **Affichage** : `public/rondins/ecran.js` et `moteur/` (monde, personnages, rondins, effets), tout modélisé par le code. `?qualite=0` à `3` force un niveau.
+- **Tests** : `npm run test:rondins` (règles et physique), `npm run test:rondins:partie -- android sans` (ou `iphone`, `tv`).
 
 ## 🏎️ Les Bolides (karting 3D)
 

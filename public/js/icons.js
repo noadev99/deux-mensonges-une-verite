@@ -122,13 +122,12 @@ const ICONS = (() => {
       <path d="M33 25.5a13 13 0 0 1 0 21" stroke-width="9"/><path d="M33 25.5a13 13 0 0 1 0 21" stroke="#ffc23d" stroke-width="5"/>
       <path d="M14 14l2 4M10 20l4 1M20 12l0 4" stroke-width="2.5"/>`),
 
-    // 🧼 une savonnette qui glisse sur la glace, avec des bulles
+    // 🪵 un petit personnage qui saute par-dessus un rondin
     ring: art(`
-      <ellipse cx="32" cy="50" rx="26" ry="8" fill="#d4f1ff"/>
-      <path d="M14 34c0-8 8-14 18-14s18 6 18 14-8 12-18 12-18-4-18-12z" fill="#ff8fb5"/>
-      <path d="M22 28q6-4 14-2" stroke="#fff" stroke-width="3"/>
-      <circle cx="48" cy="14" r="5" fill="#fff"/><circle cx="56" cy="24" r="3" fill="#fff"/><circle cx="12" cy="18" r="4" fill="#fff"/>
-      <path d="M2 42h8M4 48h6" stroke-width="2.5"/>`),
+      <path d="M4 52h56l-6 8H10z" fill="#ffb84d"/>
+      <rect x="10" y="36" width="42" height="16" rx="8" fill="#b9743f"/><ellipse cx="51" cy="44" rx="6" ry="8" fill="#f0c88c"/><path d="M51 41v6M20 36v16M28 36v16" stroke-width="2.5"/>
+      <path d="M23 18c0-8 4-13 9-13s9 5 9 13-4 11-9 11-9-3-9-11z" fill="#ff6fa3"/><circle cx="29" cy="16" r="1.4" fill="#1a0f2e"/><circle cx="36" cy="16" r="1.4" fill="#1a0f2e"/><path d="M29.500 21q3 3 6 0" stroke-width="2.200"/>
+      <path d="M23 17l-7-6M41 17l7-6" stroke-width="3"/><path d="M4 40h4M3 46h4" stroke-width="2.500"/>`),
 
     // 🖼️ une grille d'images… dont une case vide avec un point d'interrogation
     image: art(`

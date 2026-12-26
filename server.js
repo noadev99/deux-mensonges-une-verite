@@ -28,6 +28,7 @@ const sendIndex = (req, res) => { res.set('Cache-Control', 'no-store'); res.type
 app.get(['/', '/index.html'], sendIndex);
 // Golf 3D : modules chargés à la demande, donc sans numéro de version → le navigateur vérifie à chaque fois s'ils ont changé
 app.use('/golf', express.static(path.join(__dirname, 'public', 'golf'), { maxAge: 0 }));
+app.use('/rondins', express.static(path.join(__dirname, 'public', 'rondins'), { maxAge: 0 }));
 app.use('/duel', express.static(path.join(__dirname, 'public', 'duel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '7d' }));
 
@@ -119,6 +120,7 @@ app.get('/api/qr', async (req, res) => {
 // Ping des clients pendant une soirée : empêche l'hébergeur de mettre le serveur en veille
 app.get('/api/ping', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 
+const ecouteurs = (room) => (room.screens.size ? [...room.screens] : [...room.players.values()].filter((p) => p.connected && p.socketId).map((p) => p.socketId));
 // Contexte passé aux modules de jeu : tout ce dont un jeu a besoin, rien de plus.
 function ctx(room) {
   return {
@@ -144,6 +146,18 @@ function ctx(room) {
       const picked = shuffle(pool).slice(0, n);
       picked.forEach((i) => used.add(i));
       return picked.map((i) => list[i]);
+    },
+    // Jeu calculé par le serveur : envoie un message en direct à l'écran partagé ou, sans écran, à chaque téléphone.
+    // leger : un message perdu n'est pas renvoyé (le suivant le remplace)
+    flux: (nom, msg, leger) => { for (const sid of ecouteurs(room)) (leger ? io.to(sid).volatile : io.to(sid)).emit(nom, msg); },
+    destinataires: () => ecouteurs(room).length,
+    // Boucle serveur : s'arrête toute seule quand la partie change. fn renvoie 'stop', 'etat' (nouvel écran) ou 'doux' (simple mise à jour).
+    boucle: (ms, fn) => {
+      const game = room.game, id = setInterval(() => {
+        if ((room.game !== game && room.game) || room.phase !== 'playing' || rooms.get(room.code) !== room) return clearInterval(id);
+        const r = fn(); if (r === 'stop') return clearInterval(id);
+        if (r === 'etat' || r === 'doux') broadcast(room, r === 'doux');
+      }, ms);
     },
     // Minuteur serveur : exécute fn après ms, puis renvoie l'état à tous.
     // Ignoré si la partie a changé entre-temps (retour au salon, rejouer…).
@@ -251,7 +265,7 @@ const playersFor = (room, g) => connected(room).filter((p) => !p.kb || g.keyboar
 const playable = (room, g) => { const n = playersFor(room, g); return g && n >= g.minPlayers && n <= g.maxPlayers && (!g.requiresTv || room.screens.size > 0); };
 
 // Dans le salon : si le jeu choisi n'est plus jouable avec ce nombre de joueurs,
-// on en sélectionne un qui l'est (ex. à 2 joueurs → Le ring savonneux)
+// on en sélectionne un qui l'est (ex. à 2 joueurs → Le Duel de cowboys)
 function fitGame(room) {
   if (room.phase !== 'lobby') return;
   const n = connected(room).length;
@@ -366,7 +380,9 @@ io.on('connection', (socket) => {
   // Manette → télé : uniquement les commandes (joystick + boutons), 30 fois par seconde au maximum.
   let lastCtl = 0;
   socket.on('ctl', (c) => {
-    if (!room || !player || room.phase !== 'playing' || !GAMES[room.gameId]?.realtime || !room.screens.size) return;
+    if (!room || !player || room.phase !== 'playing' || !GAMES[room.gameId]?.realtime) return;
+    if (GAMES[room.gameId].onCtl) return GAMES[room.gameId].onCtl(room.game, player.id, c);   // ce jeu tourne sur le serveur : rien à relayer
+    if (!room.screens.size) return;
     const now = Date.now();
     if (now - lastCtl < 30) return;
     lastCtl = now;
@@ -374,6 +390,8 @@ io.on('connection', (socket) => {
     const msg = { p: player.id, x: clamp(c?.x), y: clamp(c?.y), a: !!c?.a, b: !!c?.b, c: !!c?.c };
     for (const sid of room.screens) io.to(sid).emit('ctl', msg);
   });
+  // aller-retour jusqu'au serveur : le téléphone mesure son délai pour réagir juste
+  socket.on('echo', (rep) => { if (typeof rep === 'function') rep(); });
   // ⛳ Club de golf : angle du manche, visée et club choisi, en continu. Un message perdu n'est pas renvoyé (volatile).
   let lastClub = 0;
   socket.on('club', (c) => {

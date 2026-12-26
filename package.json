@@ -10,6 +10,8 @@
     "test:golf:partie": "node tests/golf-partie.mjs",
     "test:duel": "node --test tests/duel-*.test.mjs",
     "test:duel:partie": "node tests/duel-partie.mjs",
+    "test:rondins": "node --test tests/rondins-regles.test.mjs",
+    "test:rondins:partie": "node tests/rondins-partie.mjs",
     "test:kart": "node --test tests/kart-course.test.mjs",
     "test:kart:partie": "node tests/kart-partie.mjs"
   },

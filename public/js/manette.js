@@ -67,21 +67,22 @@
   }
   // lire(pad) → { x, y } : remplace le joystick (volant par inclinaison, bouton gaz…)
   let padFlush = null;
-  function startPad(root, { lire = null, couche = () => false } = {}) {
+  // vite : un appui sur un bouton part tout de suite, sans attendre le prochain envoi
+  function startPad(root, { lire = null, couche = () => false, vite = false } = {}) {
     stopPad();
     const el = root.querySelector('.pad');
     if (!el) return;
     document.body.classList.add('padmode');
-    pad = { el, x: 0, y: 0, a: false, b: false, c: false, stickId: null, ox: 0, oy: 0, sent: '', lastSend: 0, timer: null };
+    pad = { el, x: 0, y: 0, a: false, b: false, c: false, na: 0, stickId: null, ox: 0, oy: 0, sent: '', lastSend: 0, timer: null };
     const knob = el.querySelector('.pad-knob'), base = el.querySelector('.pad-base');
     const R = 60;
-    const flush = () => {
+    const flush = (force) => {
       if (!pad) return;
-      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c };
+      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c, n: pad.na };   // n : nombre d'appuis sur A, pour ne jamais en perdre un
       const k = JSON.stringify(msg);
       const now = Date.now();
       if (k === pad.sent && now - pad.lastSend < 300) return;           // rien n'a changé
-      if (now - pad.lastSend < 40) { clearTimeout(pad.timer); pad.timer = setTimeout(flush, 40 - (now - pad.lastSend)); return; } // max ~25/s
+      if (now - pad.lastSend < 40 && force !== true) { clearTimeout(pad.timer); pad.timer = setTimeout(flush, 40 - (now - pad.lastSend)); return; } // max ~25/s
       pad.sent = k; pad.lastSend = now;
       envoi(msg);
     };
@@ -114,7 +115,7 @@
     zone.addEventListener('pointerup', release); zone.addEventListener('pointercancel', release);
     el.querySelectorAll('[data-btn]').forEach((b) => {
       const k = b.dataset.btn;
-      const down = (e) => { e.preventDefault(); pad[k] = true; b.classList.add('down'); navigator.vibrate?.(12); flush(); };
+      const down = (e) => { e.preventDefault(); pad[k] = true; if (k === 'a') pad.na++; b.classList.add('down'); navigator.vibrate?.(12); flush(vite); };
       const up = (e) => { e.preventDefault(); pad[k] = false; b.classList.remove('down'); flush(); };
       b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
@@ -177,7 +178,7 @@
     if (!kb) return;
     let x = (kbHas('right') ? 1 : 0) - (kbHas('left') ? 1 : 0), y = (kbHas('down') ? 1 : 0) - (kbHas('up') ? 1 : 0);
     if (x && y) { x *= 0.707; y *= 0.707; }
-    const msg = { x, y, a: kbHas('a'), b: kbHas('b'), c: kbHas('c') };
+    const msg = { x, y, a: kbHas('a'), b: kbHas('b'), c: kbHas('c'), n: kb.na || 0 };
     const key = JSON.stringify(msg), now = Date.now();
     if (key === kb.sent && now - kb.last < 300) return;
     if (now - kb.last < 40) { clearTimeout(kb.timer); kb.timer = setTimeout(kbFlush, 40 - (now - kb.last)); return; }
@@ -187,7 +188,7 @@
   const ALL_KEYS = new Set(Object.values(KEYS).flat());
   window.addEventListener('keydown', (e) => {
     if (!kb || !ALL_KEYS.has(e.code) || e.target.matches?.('input, textarea')) return;
-    e.preventDefault(); kb.keys.add(e.code); kbFlush();
+    e.preventDefault(); if (!e.repeat && KEYS.a.includes(e.code)) kb.na = (kb.na || 0) + 1; kb.keys.add(e.code); kbFlush();
   });
   window.addEventListener('keyup', (e) => { if (!kb || !ALL_KEYS.has(e.code)) return; kb.keys.delete(e.code); kbFlush(); });
   window.addEventListener('blur', () => { if (kb) { kb.keys.clear(); kbFlush(); } });
@@ -236,7 +237,7 @@
   window.MANETTE = {
     readyBtn, readyChips, practiceBanner, isReady,
     audio, tone, noise, inputs, faceImg, colorOf,
-    startPad, stopPad, envoyerPad: () => pad && padFlush?.(), keyboard, kbResume,
+    startPad, stopPad, etatPad: () => pad, envoyerPad: () => pad && padFlush?.(), keyboard, kbResume,
     kbName: () => kb?.name || null,
   };
 })();
