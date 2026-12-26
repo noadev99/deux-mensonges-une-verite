@@ -1649,7 +1649,7 @@ body.duelici .dw-tel.doigt .dw-zone { min-height: 150px; } .dw-bas { flex-wrap: 
 .rd-mot.compte b { font-size: 9em; } .rd-mot.go b { color: #ff6fa3; font-size: 7em; } .rd-mot.out b { color: #ff5a72; } .rd-mot.alerte { top: 17%; } .rd-mot.alerte b { font-size: 3em; color: #ff8a4d; } .rd-mot.gagne { top: 13%; } @keyframes rd-mot { from { transform: scale(2.2); opacity: 0; } }
 .rd-charge { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .4em; background: linear-gradient(#4aa3f0, #bfe6ff); color: #fff; transition: opacity .5s; } .rd-charge b { font: 400 3.4em/1.05 var(--display); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; text-align: center; } .rd-charge span { font-size: 1.3em; color: var(--ink); font-weight: 700; } .rd-charge.fini { opacity: 0; }
 .rd-tv { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 31; width: min(94vw, 1200px); } .rd-tv .pr-banner { margin: 0; }
-.rd-pad .pad-btn small { font-size: .78rem; } .rd-pad.out .pad-b, .rd-pad.out .pad-a { opacity: .3; }
+.rd-pad .pad-btn small { font-size: .78rem; } .rd-pad.out .pad-a { opacity: .3; }
 body:not(.rondici) .rd-pad ~ .pad-host { top: 62px; }
 /* tout sur le téléphone : la scène dessous, la manette transparente par-dessus */
 body.rondici { overflow: hidden; } .rd-ecran.ici { z-index: 39; font-size: 11px; } body.rondici .rd-pad { background: none; } body.rondici .rd-pad .pad-top { background: linear-gradient(rgba(26, 15, 46, .6), transparent); border: 0; padding-top: calc(6px + env(safe-area-inset-top)); }
@@ -1659,7 +1659,7 @@ body.rondici .rd-pad .pad-hint { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 
 @media (orientation: portrait) {
   .rd-ecran.ici > canvas { height: 66%; } .rd-ecran.ici { background: linear-gradient(#34195c, #22113d); } .ici .rd-hud { bottom: 34%; } .ici .rd-charge { font-size: 12px; }
   body.rondici .rd-pad { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr 34dvh; } body.rondici .rd-pad .pad-left { grid-row: 3; } body.rondici .rd-pad .pad-right { grid-row: 3; padding: 0 12px calc(8px + env(safe-area-inset-bottom)) 0; gap: 8px; flex-direction: column-reverse; justify-content: center; }
-  body.rondici .rd-pad .pad-a { width: min(15dvh, 122px); height: min(15dvh, 122px); align-self: flex-end; } body.rondici .rd-pad .pad-b { width: min(12dvh, 96px); height: min(12dvh, 96px); align-self: flex-start; } body.rondici .rd-pad .pad-hint { top: 12%; font-size: 1rem; width: 90%; }
+  body.rondici .rd-pad .pad-a { width: min(15dvh, 122px); height: min(15dvh, 122px); align-self: flex-end; } body.rondici .rd-pad .pad-hint { top: 12%; font-size: 1rem; width: 90%; }
   .rd-pad:not(.x) .pad-rotate { display: none; }
 }
-@media (orientation: landscape) { body.rondici .rd-pad .pad-right { align-items: flex-end; justify-content: flex-end; padding: 0 calc(14px + env(safe-area-inset-right)) 18px 0; } body.rondici .rd-pad .pad-a { width: 104px; height: 104px; } body.rondici .rd-pad .pad-b { width: 84px; height: 84px; transform: none; } body.rondici .rd-pad .pad-hint { top: auto; bottom: 8px; } body.rondici .rd-pad .pad-base { top: 66%; left: 42%; } .ici .rd-fil { left: 38%; bottom: 8px; } }
+@media (orientation: landscape) { body.rondici .rd-pad .pad-right { align-items: flex-end; justify-content: flex-end; padding: 0 calc(14px + env(safe-area-inset-right)) 18px 0; } body.rondici .rd-pad .pad-a { width: 104px; height: 104px; } body.rondici .rd-pad .pad-hint { top: auto; bottom: 8px; } body.rondici .rd-pad .pad-base { top: 66%; left: 42%; } .ici .rd-fil { left: 38%; bottom: 8px; } }

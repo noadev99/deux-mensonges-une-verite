@@ -16,11 +16,11 @@ const biseau = { depth: 0.36, bevelEnabled: true, bevelThickness: 0.06, bevelSiz
 function poseUV(g, m) { const p = g.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { u[i * 2] = p.getX(i) / m; u[i * 2 + 1] = p.getZ(i) / m; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g; }
 const aPlat = (forme) => poseUV(new THREE.ExtrudeGeometry(forme, biseau).rotateX(-Math.PI / 2).translate(0, -0.42, 0), 1.3);
 export function creerMonde(scene) {
-  const T = textures(), monde = new THREE.Group(), plateau = new THREE.Group(); scene.add(monde, plateau); let P = null, t0 = 0, A = null;
+  const T = textures(), monde = new THREE.Group(), plateau = new THREE.Group(); scene.add(monde, plateau); let P = null, t0 = 0, A = null, image = 0;
   // ─── Nuages : des paquets de boules, tout autour et en dessous ───
   const R = hasard(77), nuMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.12 }), paquets = [], boules = [];
   for (let i = 0; i < 46; i++) { const loin = i > 13, a = R() * 6.283, d = loin ? 34 + R() * 95 : 12 + R() * 16, y = loin ? -30 + R() * 17 : -17 - R() * 8, q = { x: Math.cos(a) * d, y, z: Math.sin(a) * d - 6, v: 0.25 + R() * 0.5, d }; paquets.push(q); const n = 5 + Math.floor(R() * 4), g = loin ? 5.5 + R() * 5 : 3 + R() * 2; for (let j = 0; j < n; j++) boules.push({ q, x: (j - n / 2) * g * 0.62, y: -Math.abs(j - n / 2) * g * 0.16 + R() * g * 0.2, z: (R() - 0.5) * g, r: g * (0.85 - Math.abs(j - n / 2) * 0.13) * (0.8 + R() * 0.4) }); }
-  const nuages = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 3), nuMat, boules.length); nuages.frustumCulled = false; monde.add(nuages);
+  const nuages = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), nuMat, boules.length); nuages.frustumCulled = false; monde.add(nuages);
   // ─── Îles volantes ───
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }), iles = [];
   function ile(x, y, z, r, k) {
@@ -67,12 +67,13 @@ export function creerMonde(scene) {
   }
   return {
     plateau, get tremble() { return P ? P.a.chutes.some((x) => P.t > x - 3 && P.t < x) : false; },
-    arene(id) { if (P?.id === id) { for (const d of P.lots) d.e = -1; return; } if (P) { plateau.remove(P.g); P.g.traverse((o) => o.geometry?.dispose()); P.dalles.dispose(); } P = plateforme(id); },
+    arene(id) { if (P?.id === id) { for (const d of P.lots) d.e = -1; P.fait = false; return; } if (P) { plateau.remove(P.g); P.g.traverse((o) => o.geometry?.dispose()); P.dalles.dispose(); } P = plateforme(id); },
     ambiance(a) { A = a; nuMat.color.set(a.nuage); nuMat.emissive.set(a.ombreN); nuMat.emissiveIntensity = 0.42; },
     maj(dt, t, temps) {
-      t0 = temps; P.t = t; majDalles(t);
+      t0 = temps; P.t = t; if (P.a.chutes.length || P.fait !== true) { majDalles(t); P.fait = true; }
       for (const q of paquets) { q.x += q.v * dt; if (q.x > 130) q.x = -130; }
-      boules.forEach((b, i) => { V.set(b.q.x + b.x, b.q.y + b.y + Math.sin(t0 * 0.3 + b.q.d) * 0.5, b.q.z + b.z); M.makeScale(b.r, b.r * 0.8, b.r).setPosition(V); nuages.setMatrixAt(i, M); }); nuages.instanceMatrix.needsUpdate = true;
+      // les nuages dérivent si lentement qu'une image sur quatre suffit
+      if (image++ % 4 === 0) { boules.forEach((b, i) => { V.set(b.q.x + b.x, b.q.y + b.y + Math.sin(t0 * 0.3 + b.q.d) * 0.5, b.q.z + b.z); M.makeScale(b.r, b.r * 0.8, b.r).setPosition(V); nuages.setMatrixAt(i, M); }); nuages.instanceMatrix.needsUpdate = true; }
       for (const l of iles) { l.g.position.y = l.y + Math.sin(t0 * 0.5 + l.k) * 0.5; l.g.rotation.y = Math.sin(t0 * 0.1 + l.k) * 0.25; }
       for (const b of ballons) { b.g.position.set(b.x + Math.sin(t0 * 0.12 + b.k) * 3, b.y + Math.sin(t0 * 0.35 + b.k) * 0.9, b.z); b.g.rotation.y = t0 * 0.12; b.g.rotation.z = Math.sin(t0 * 0.6 + b.k) * 0.04; }
     },

@@ -32,7 +32,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 💰 Le Butin — en duo devant un butin : partager ou trahir pour tout prendre | 2–16 |
 | 🗡️ Le Complot — des traîtres cachés sabotent vos missions, démasquez-les | 5–10 |
 | 🤝 Les Alliances — alliances secrètes, coffres communs… puis fidèle ou poignard | 3–10 |
-| 🪵 Gare aux rondins — survie en 3D sur une plateforme suspendue : on court, on saute, on se baisse pour éviter les rondins, et les bords s'écroulent. Sur la télé ou directement sur les téléphones, robots, 5 plateformes | 1–8 |
+| 🪵 Gare aux rondins — survie en 3D sur une plateforme suspendue : on court et on saute par-dessus des rondins de plus en plus rapides. Sur la télé ou directement sur les téléphones, robots, 5 plateformes | 1–8 |
 | 🏎️ Les Bolides — karting en 3D : le téléphone est le volant (on le penche), écran partagé, robots, 4 circuits (parc, désert, port, neige), dérapages qui chargent un turbo, départ canon, tremplins, raccourcis, objets (piment, savon, bouchon, klaxon, mouette) | 1–6 |
 | 🚩 La Course au drapeau — on secoue son téléphone pour courir : sprint, feu rouge / feu vert, mât savonné (pas de capteur ? on tape vite à l'écran) | 2–12 |
 | 💣 Le Démineur — coopératif contre la montre : bombe qui grossit avec le nombre de joueurs (3 à 8 modules), 7 types de modules et 19 variantes tirées au hasard dont des modules très durs 💀 (câbles multiples, code, interrupteurs binaires, flèches), pièges (fiches tournantes, chrono masqué, court-circuit), règles spéciales à 3 joueurs (chacun ses modules, relais, capitaine, muet, fiches anonymes), manuel découpé entre les joueurs, mode Expert | 2–10 |

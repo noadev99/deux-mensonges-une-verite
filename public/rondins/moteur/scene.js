@@ -1,7 +1,7 @@
 // 🪵 Moteur : rendu, ciel et ambiances, soleil, ombres, qualité automatique.
 import * as THREE from '../../golf/vendor/three.js';
 // 0 = appareil modeste … 3 = confortable
-const QUALITES = [{ ratio: 0.8, ombre: 512, post: false, part: 0.4 }, { ratio: 1.25, ombre: 1024, post: false, part: 0.7 }, { ratio: 1.75, ombre: 1024, post: false, part: 1 }, { ratio: 1.6, ombre: 2048, post: true, part: 1 }];
+const QUALITES = [{ ratio: 1, ombre: 512, post: false, part: 0.4 }, { ratio: 1.5, ombre: 1024, post: false, part: 0.7 }, { ratio: 1.75, ombre: 1024, post: false, part: 1 }, { ratio: 1.6, ombre: 2048, post: true, part: 1 }];
 export const AMBIANCES = {
   jour: { fond: 0x2f8ff0, soleil: [-0.45, 0.8, 0.42], couleur: 0xfff1d6, force: 2.7, haut: 0x2f7fe0, milieu: 0x7cc4ff, bas: 0xe3f6ff, halo: 0xfff4d0, nuage: 0xffffff, ombreN: 0x9fc3ee, nuages: 0.4, ciel: 0xd8ecff, sol: 0xb9c9a0, amb: 1.15, env: 0.35, brume: 0xbfe2ff, expo: 0.98, etoiles: 0 },
   couchant: { fond: 0xd9548a, soleil: [-0.7, 0.5, 0.45], couleur: 0xffc48a, force: 3.3, haut: 0x5b4bb0, milieu: 0xff8f8a, bas: 0xffd99a, halo: 0xffdc9a, nuage: 0xffe0cf, ombreN: 0xc9789f, nuages: 0.5, ciel: 0xffd2c4, sol: 0x9a6f8f, amb: 1.1, env: 0.35, brume: 0xffb79a, expo: 0.98, etoiles: 0.15 },
@@ -17,7 +17,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y, s = max(dot(d, dir), 0.);
   vec3 c = mix(fond, bas, smoothstep(-.75, -.04, y)); c = mix(c, milieu, smoothstep(-.02, .22, y)); c = mix(c, haut, smoothstep(.1, .75, y));
   c += halo * (pow(s, 9.) * .22 + pow(s, 90.) * .5) + halo * smoothstep(.9988, .9992, s) * 4. * disque;
   if (etoiles > .01 && y > 0.) { vec2 q = d.xz / (y + .3) * 70.; float e = h(floor(q)); c += etoiles * step(.99, e) * smoothstep(.5, .1, length(fract(q) - .5)) * (.6 + .4 * sin(t * 2. + e * 900.)) * smoothstep(.02, .3, y); }
-  vec2 p = d.xz / (abs(y) + .22) * vec2(1., 1.6); float f = fbm(p + t * vec2(.01, .003)); c = mix(c, nuage, smoothstep(1. - nuages, 1.2 - nuages * .5, f + .18) * smoothstep(.03, .25, y) * .75);
+  if (y > .03) { vec2 p = d.xz / (abs(y) + .22) * vec2(1., 1.6); float f = fbm(p + t * vec2(.01, .003)); c = mix(c, nuage, smoothstep(1. - nuages, 1.2 - nuages * .5, f + .18) * smoothstep(.03, .25, y) * .75); }
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -47,13 +47,13 @@ export function creerScene(canvas) {
   }
   function taille() {
     const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (l === L && h === H) return false; L = l; H = h;
-    renderer.setPixelRatio(Q.ratio < 1 ? Q.ratio : Math.min(Q.ratio, devicePixelRatio || 1)); renderer.setSize(l, h, false); composer?.setPixelRatio(renderer.getPixelRatio()); composer?.setSize(l, h); camera.aspect = l / h; camera.updateProjectionMatrix(); return true;
+    renderer.setPixelRatio(Math.min(Q.ratio, devicePixelRatio || 1)); renderer.setSize(l, h, false); composer?.setPixelRatio(renderer.getPixelRatio()); composer?.setSize(l, h); camera.aspect = l / h; camera.updateProjectionMatrix(); return true;
   }
   return {
     renderer, scene, camera, Q, regler, ambiance, taille, get A() { return A; }, get niveau() { return niveau; }, get hauteur() { return H * renderer.getPixelRatio(); },
     // si l'appareil peine, on allège l'image ; si ça n'accélère rien (téléphone en économie d'énergie, bloqué à 30 images par seconde), on rend la belle image
     surveiller(dt) {
-      if (dt > 0.25) return; somme += dt; nb++; if (somme < 2.5) return; const m = somme / nb; somme = nb = 0; if (fige) return;
+      if (dt > 0.25) return; somme += dt; nb++; if (somme < 1.5) return; const m = somme / nb; somme = nb = 0; if (fige) return;
       if (baisse && m > baisse * 0.88 && m < 1 / 26) { regler(depart); fige = true; return; }
       if (m > 1 / 45 && niveau > 0) { if (!baisse) depart = niveau; baisse = m; regler(niveau - 1); } else baisse = 0;
     },

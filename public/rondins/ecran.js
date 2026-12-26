@@ -40,7 +40,10 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
   // ─── Message en direct : une image de la partie, ou un nouveau rondin ───
   function recevoir(m) {
     if (!g || m.k !== cle) return; if (m.r) return rondins.ajouter(m.r);
-    const w = performance.now() / 1000; if (images.length && m.i[0] <= images[images.length - 1][0]) return; images.push(m.i); if (images.length > 40) images.shift();
+    const w = performance.now() / 1000; if (images.length && m.i[0] <= images[images.length - 1][0]) return;
+    // les autres personnages : l'écart entre ce qu'on montrait et la nouvelle image s'efface en douceur, au lieu d'un petit saut
+    const suite = images.length && local, avantE = suite && [...A.values()].map((a) => etatA(a.i, tAutres())); images.push(m.i); if (images.length > 40) images.shift();
+    if (suite) [...A.values()].forEach((a, i) => { if (a.id === moi) return; const o = avantE[i], n = etatA(a.i, tAutres()), d = a.dec || (a.dec = V()); d.x += o.x - n.x; d.y += o.y - n.y; d.z += o.z - n.z; if (d.length() > 1.8 || n.etat !== o.etat && n.etat > 1) d.set(0, 0, 0); });
     ecarts.push(m.i[0] - w); if (ecarts.length > 60) ecarts.shift(); if (local) recaler(m.i);
   }
   // Le serveur a toujours raison : on repart de SON image (position et vitesse), puis on rejoue les commandes envoyées depuis.
@@ -55,18 +58,20 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
   }
   const noter = (q, j) => { q.e = { n: j.n, veut: j.veut, appui: j.appui, sol: j.sol, saut: j.saut ?? -9 }; q.p = { y: j.y, vy: j.vy, etat: j.etat }; };
 
-  const lire = (l) => ({ x: l[0], y: l[1], z: l[2], vx: l[3], vy: l[4], vz: l[5], cap: l[6], etat: l[7] % 10, baisse: l[7] >= 10 });
+  const lire = (l) => ({ x: l[0], y: l[1], z: l[2], vx: l[3], vy: l[4], vz: l[5], cap: l[6], etat: l[7] });
   function etatA(i, w) {
     let n = images.length - 1; while (n > 0 && images[n - 1][0] >= w) n--; const b = images[n], a = images[n - 1] || b, sb = lire(b[1 + i]);
     if (w > b[0]) { const d = Math.min(0.22, w - b[0]); sb.x += sb.vx * d; sb.z += sb.vz * d; if (sb.etat) { sb.y += sb.vy * d - (PHY.P.g * d * d) / 2; sb.vy -= PHY.P.g * d; if (sb.etat === 1 && sb.y < 0) { sb.y = 0; if (PHY.marge(ar, sb.x, sb.z, w) > -0.1) sb.etat = 0; } } return sb; }
     if (a === b) return sb; const sa = lire(a[1 + i]), k = borne((w - a[0]) / (b[0] - a[0] || 1), 0, 1); if (Math.hypot(sa.x - sb.x, sa.z - sb.z) > 4) return sb;
-    for (const c of ['x', 'y', 'z', 'vx', 'vy', 'vz']) sb[c] = mel(sa[c], sb[c], k); let d = sb.cap - sa.cap; d = Math.atan2(Math.sin(d), Math.cos(d)); sb.cap = sa.cap + d * k; if (k < 0.5) { sb.etat = sa.etat; sb.baisse = sa.baisse; } return sb;
+    for (const c of ['x', 'y', 'z', 'vx', 'vy', 'vz']) sb[c] = mel(sa[c], sb[c], k); let d = sb.cap - sa.cap; d = Math.atan2(Math.sin(d), Math.cos(d)); sb.cap = sa.cap + d * k; if (k < 0.5) { sb.etat = sa.etat; } return sb;
   }
-  const deMoi = (l) => { const r = borne(t - l.t, 0, DT); return { x: l.x + dec.x + l.vx * r, y: Math.max(l.etat ? -9 : 0, l.y + dec.y + (l.etat ? l.vy * r : 0)), z: l.z + dec.z + l.vz * r, vx: l.vx, vy: l.vy, vz: l.vz, cap: l.cap, etat: l.etat, baisse: l.baisse }; };
+  const deMoi = (l) => { const r = borne(t - l.t, 0, DT); return { x: l.x + dec.x + l.vx * r, y: Math.max(l.etat ? -9 : 0, l.y + dec.y + (l.etat ? l.vy * r : 0)), z: l.z + dec.z + l.vz * r, vx: l.vx, vy: l.vy, vz: l.vz, cap: l.cap, etat: l.etat }; };
+  const tAutres = () => Math.min(t, images[images.length - 1][0] + 0.2);
+  const adoucir = (a, s, dt) => { if (a.dec) { a.dec.multiplyScalar(Math.exp(-dt * 11)); s.x += a.dec.x; s.z += a.dec.z; s.y = s.etat ? s.y + a.dec.y : Math.max(0, s.y + a.dec.y); } return s; };
   function avancerLocal(dt) {
     const a = A.get(moi), der = images[images.length - 1]; if (!a || !der) return; const s = lire(der[1 + a.i]); if (s.etat >= 2) { local = null; return; }
     if (!local) { local = Object.assign(PHY.creer(s.x, s.z), s, { sol: der[0], t: der[0], pousse: 0, veut: -9, saut: -9, n: null }); histo = []; dec.set(0, 0, 0); }
-    const p = manette(), cmd = fini ? { x: 0, y: 0, n: p?.na || 0, b: false } : { x: p?.x || 0, y: p?.y || 0, n: p?.na || 0, b: !!p?.b };
+    const p = manette(), cmd = fini ? { x: 0, y: 0, n: p?.na || 0 } : { x: p?.x || 0, y: p?.y || 0, n: p?.na || 0 };
     if (t - local.t > 0.5) { local = null; return; } dec.multiplyScalar(Math.exp(-dt * 9)); if (p?.ta != null) cmd.t = p.ta;
     while (local.t + DT <= t) { local.t += DT; PHY.pas(local, cmd, ar, local.t); if (local.etat >= 2) local.etat = 1; const q = { t: local.t, cmd: { ...cmd } }; noter(q, local); histo.push(q); if (histo.length > 90) histo.shift(); }
     // vraiment percuté, les pieds au sol : le rondin emporte l'image du personnage en attendant la réponse du serveur
@@ -109,7 +114,7 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
     c.position.copy(cam.p); c.lookAt(cam.vise); if (s) { c.position.x += Math.sin(temps * 71) * s * 0.5; c.position.y += Math.sin(temps * 59 + 1) * s * 0.5; c.rotateZ(Math.sin(temps * 47) * s * 0.02); }
   }
   function etiquettes() {
-    const cv = M.renderer.domElement, l = cv.clientWidth, h = cv.clientHeight; for (const a of A.values()) { if (!a.s || a.s.etat >= 2) { a.tag.style.display = 'none'; continue; } v1.set(a.s.x, a.s.y + (a.s.baisse ? 1.15 : 1.95), a.s.z); monde.plateau.localToWorld(v1).project(M.camera); a.tag.style.display = ''; a.tag.style.transform = `translate(${(((v1.x + 1) / 2) * l).toFixed(1)}px,${(((1 - v1.y) / 2) * h).toFixed(1)}px) translate(-50%,-100%)`; }
+    const cv = M.renderer.domElement, l = cv.clientWidth, h = cv.clientHeight; for (const a of A.values()) { if (!a.s || a.s.etat >= 2) { a.tag.style.display = 'none'; continue; } v1.set(a.s.x, a.s.y + 1.95, a.s.z); monde.plateau.localToWorld(v1).project(M.camera); a.tag.style.display = ''; a.tag.style.transform = `translate(${(((v1.x + 1) / 2) * l).toFixed(1)}px,${(((1 - v1.y) / 2) * h).toFixed(1)}px) translate(-50%,-100%)`; }
   }
   function boucle(ms) {
     raf = requestAnimationFrame(boucle); if (!actif()) return detruire(); const brut = (ms - avant) / 1000, dt = Math.min(0.05, brut); avant = ms; if (!g || !ar) return; temps += dt; M.taille();
@@ -118,9 +123,9 @@ export async function creerRondins3D({ scene: boite, joueur, sons, actif, qualit
       t = Math.abs(vise - t) > 0.4 ? vise : t + dt + (vise - t - dt) * Math.min(1, dt * 6);
       const n = Math.ceil(-t); if (!g.practice && n !== compte && n >= 0 && n < 4) { compte = n; if (n > 0) { mot(String(n), 'compte', 0.95); sons.bip(); } else { mot('SAUTEZ !', 'go', 0.9); sons.go(); } }
       if (vivant) avancerLocal(dt); else local = null;
-      for (const a of A.values()) suivre(a, a.id === moi && local ? deMoi(local) : etatA(a.i, local && a.id !== moi ? Math.min(t, images[images.length - 1][0] + 0.2) : t), dt);
+      for (const a of A.values()) suivre(a, a.id === moi && local ? deMoi(local) : adoucir(a, etatA(a.i, local ? tAutres() : t), dt), dt);
       if (t > 0 && !fini) for (const a of A.values()) if (a.s.etat === 0 && rondins.liste().some((r) => r.type !== 'pivot' && r.t0 - t < 0.2 && t < r.t0 + r.D / r.v && r.type === 'rapide')) a.p.peur(0.2);
-      annoncer(); rondins.maj(t, dt, sons); const p = PHY.pente(ar, t); monde.plateau.rotation.set(p.z, 0, -p.x); monde.maj(dt, t, temps);
+      annoncer(); rondins.maj(t, dt, sons); monde.maj(dt, t, temps);
       if (monde.tremble !== tremblait) { tremblait = monde.tremble; if (tremblait) { mot('Le bord s\'écroule !', 'alerte', 2, 'Reviens vers le centre'); sons.alerte(); } else if (ar.chutes.some((x) => Math.abs(t - x) < 0.5)) { sons.ecroule(); fx.secousse(0.25); } }
       html(E.chrono, t > 0 && !g.practice ? `${Math.floor((fini ? Math.max(...Object.values(g.temps), 0) : t) / 60)}:${String(Math.floor((fini ? Math.max(...Object.values(g.temps), 0) : t) % 60)).padStart(2, '0')}` : '');
       if (fini && tFin > 1 && !fini.fete) { fini.fete = true; const l = fini.map((id) => A.get(id)).filter(Boolean); for (const a of l) a.p.feter(); if (l.length > 1 && l.every((a) => a.j.robot)) { mot('Les robots', 'gagne', 9, 'gagnent la manche !'); sons.victoire(); } else if (l.length) { mot(l.map((a) => (a.id === moi ? 'Tu' : a.j.nom)).join(' & '), 'gagne', 9, l.length > 1 ? 'terminent à égalité !' : l[0].id === moi ? 'gagnes la manche !' : 'gagne la manche !'); sons.victoire(); } else mot('Personne !', 'gagne', 9, 'Tout le monde est tombé'); }

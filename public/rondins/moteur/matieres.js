@@ -19,9 +19,9 @@ export function textures() {
   const rond = toile(128, 128, (k) => { const g = k.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 128, 128); }, { boucle: false });
   const star = toile(128, 128, (k) => { k.fillStyle = '#fff'; etoile(k, 64, 66, 60); }, { boucle: false });
   const pof = toile(256, 256, (k) => { k.fillStyle = '#1a0f2e'; etoile(k, 128, 128, 126, 11, 0.62); k.fillStyle = '#ffc23d'; etoile(k, 128, 128, 112, 11, 0.62); k.fillStyle = '#fff'; etoile(k, 128, 128, 74, 11, 0.62); }, { boucle: false });
-  // panneaux au sol : flèche vers le haut = saute, vers le bas = baisse-toi
+  // panneaux au sol : flèche vers le haut = saute
   const signe = (haut) => toile(128, 128, (k) => { k.fillStyle = 'rgba(255,255,255,.3)'; k.fillRect(0, 0, 128, 128); k.strokeStyle = '#2a1a40'; k.lineWidth = 9; k.lineJoin = 'round'; k.fillStyle = '#fff'; k.beginPath(); const y = (v) => (haut ? v : 128 - v); k.moveTo(64, y(18)); k.lineTo(108, y(66)); k.lineTo(82, y(66)); k.lineTo(82, y(110)); k.lineTo(46, y(110)); k.lineTo(46, y(66)); k.lineTo(20, y(66)); k.closePath(); k.stroke(); k.fill(); });
-  return (T = { ecorce: ecorce(false), ecorceR: ecorce(true), bout, bois, pierre, glace, rond, star, pof, saute: signe(true), baisse: signe(false) });
+  return (T = { ecorce: ecorce(false), ecorceR: ecorce(true), bout, bois, pierre, glace, rond, star, pof, saute: signe(true) });
 }
 export function oublier() { if (T) for (const t of Object.values(T)) t.dispose(); T = null; }
 export { THREE, hasard };

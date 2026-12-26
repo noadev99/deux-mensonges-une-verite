@@ -11,9 +11,9 @@ const { creerPartie } = require('./_rondins');
 const ARENAS = [
   { id: 'radeau', name: 'Le radeau des nuages', ciel: 'jour' },
   { id: 'pierre', name: 'Le disque de pierre', ciel: 'couchant' },
-  { id: 'bascule', name: 'La grande bascule', ciel: 'bonbon' },
+  { id: 'bascule', name: 'La plateforme bonbon', ciel: 'bonbon' },
   { id: 'carrousel', name: 'Le carrousel', ciel: 'jour' },
-  { id: 'finale', name: 'La glissade finale', ciel: 'nuit' },
+  { id: 'finale', name: 'La grande finale', ciel: 'nuit' },
 ];
 const PLACE_PTS = [5, 3, 1];   // 1er, 2e, 3e de la manche
 const EJECT_PTS = 1;           // par joueur poussé dans le vide
@@ -23,7 +23,7 @@ const MAX = 8;
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['wins', 'jumps', 'ejections', 'falls']);
   const n = Math.max(1, ctx.rounds(ARENAS.length));
-  // version courte : les premières plateformes + toujours la glissade finale
+  // version courte : les premières plateformes + toujours la grande finale
   const arenas = n >= ARENAS.length ? ARENAS : [...ARENAS.slice(0, n - 1), ARENAS[ARENAS.length - 1]];
   return { scores, stats, round: 0, totalRounds: arenas.length, arenas, phase: 'intro', result: null, niveau: ctx.option('niveau') || 'normal', grille: Number(ctx.option('robots')) || 0 };
 }
@@ -88,7 +88,7 @@ function finishRound(ctx, g) {
 function onCtl(g, pid, c) {
   const j = g.phase === 'play' && g.sim?.J.get(pid); if (!j) return;
   const v = (x) => Math.max(-1, Math.min(1, Number(x) || 0)), n = Math.floor(Number(c?.n)) || 0;
-  j.cmd.x = v(c?.x); j.cmd.y = v(c?.y); j.cmd.b = !!c?.b; j.cmd.n = n;
+  j.cmd.x = v(c?.x); j.cmd.y = v(c?.y); j.cmd.n = n;
   j.cmd.t = Number.isFinite(c?.t) ? c.t : null;                  // instant de l'appui, vu du téléphone (la physique le borne)
 }
 
@@ -132,8 +132,8 @@ module.exports = {
   color: '#4fc3ff',
   name: 'Gare aux rondins',
   emoji: '🪵',
-  tagline: 'Saute, baisse-toi, tiens bon ! Le dernier debout gagne.',
-  description: 'Épreuve de survie en 3D : une plateforme suspendue au-dessus du vide, des rondins qui déboulent de partout. Sur la télé, ou directement sur les téléphones.',
+  tagline: 'Saute, saute encore, tiens bon ! Le dernier debout gagne.',
+  description: 'Épreuve de survie en 3D : une plateforme suspendue au-dessus du vide, des rondins qui déboulent de partout, de plus en plus vite. Sur la télé, ou directement sur les téléphones.',
   minPlayers: 1,
   maxPlayers: MAX,
   duration: '10 min',

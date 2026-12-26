@@ -31,14 +31,17 @@
   let jeu = null, enCharge = false, erreur3d = false, delai = 0.08, mesureT = null;
   const ici = () => { const S = UI.state; return !!(S && !S.spectator && !S.tv && !erreur3d); };
   const enPartie = () => { const S = UI.state; return !!(S && (S.spectator || ici()) && S.phase === 'playing' && S.gameId === 'ring' && S.game?.phase === 'play'); };
-  // délai aller-retour jusqu'au serveur (médiane des dernières mesures)
-  const mesures = []; function mesurer() { const s = performance.now(); UI.emit('echo', () => { mesures.push((performance.now() - s) / 1000); if (mesures.length > 9) mesures.shift(); delai = [...mesures].sort((a, b) => a - b)[mesures.length >> 1]; }); }
+  // délai aller-retour jusqu'au serveur (dernières mesures)
+  // on prend une valeur prudente (trois quarts des mesures) : en 4G le délai varie, et une commande en retard fait sauter le personnage
+  const mesures = []; function mesurer() { const s = performance.now(); UI.emit('echo', () => { mesures.push((performance.now() - s) / 1000); if (mesures.length > 12) mesures.shift(); delai = [...mesures].sort((a, b) => a - b)[Math.floor(mesures.length * 0.75)]; }); }
+  // le son se prépare au premier appui, pas en pleine partie : sa création fige l'image un instant
+  document.addEventListener('pointerdown', () => { if (UI.state?.gameId === 'ring' && ici()) MANETTE.audio(); });
   let attente = [];
   async function ecran() {
     if (enCharge || erreur3d || (jeu && !jeu.mort)) return; enCharge = true; const tel = ici(), boite = document.createElement('div'); boite.className = `rd-ecran ${tel ? 'ici' : ''}`; boite.innerHTML = '<canvas></canvas><div class="rd-hud"></div><div class="rd-charge"><b>Gare aux rondins</b><span>On coupe le bois…</span></div>'; document.body.append(boite);
     try {
       const { creerRondins3D } = await import('/rondins/ecran.js'), q = new URLSearchParams(location.search).get('qualite');
-      jeu = await creerRondins3D({ scene: boite, sons: SONS, actif: enPartie, moi: tel ? UI.state.you : null, manette: MANETTE.etatPad, echo: () => delai, quality: q == null ? (tel ? 2 : undefined) : Number(q), joueur: qui, esc }); window.__rondins = jeu;
+      jeu = await creerRondins3D({ scene: boite, sons: SONS, actif: enPartie, moi: tel ? UI.state.you : null, manette: MANETTE.etatPad, echo: () => delai, quality: q == null ? (tel ? 1 : undefined) : Number(q), joueur: qui, esc }); window.__rondins = jeu;
       if (enPartie()) { jeu.maj(UI.state.game); for (const m of attente) jeu.recevoir(m); } else jeu.detruire(); attente = [];
       requestAnimationFrame(() => boite.querySelector('.rd-charge')?.classList.add('fini')); setTimeout(() => boite.querySelector('.rd-charge')?.remove(), 800);
     } catch (e) { console.error(e); boite.remove(); jeu = null; erreur3d = true; UI.toast('La 3D ne démarre pas sur cet appareil : branche un autre écran 📺'); }
@@ -48,16 +51,16 @@
   function vueIci() {
     const v = ici() && enPartie(); document.body.classList.toggle('rondici', v);
     if (enPartie()) { if (jeu && !jeu.mort) jeu.maj(UI.state.game); else ecran(); }
-    if (v && !mesureT) { mesurer(); mesureT = setInterval(mesurer, 1500); } if (!v && mesureT) { clearInterval(mesureT); mesureT = null; }
+    if (v && !mesureT) { mesurer(); mesureT = setInterval(mesurer, 1000); } if (!v && mesureT) { clearInterval(mesureT); mesureT = null; }
   }
 
-  const KB_HELP = '<b>Flèches</b> ou <b>ZQSD</b> : courir · <b>Espace</b> : sauter · <b>Maj</b> : se baisser';
+  const KB_HELP = '<b>Flèches</b> ou <b>ZQSD</b> : courir · <b>Espace</b> : sauter';
   const keyboard = MANETTE.keyboard(KB_HELP);
   const RULES = `
     <div class="rg-rules">
-      <div><span class="rg-ico">🕹️</span><b>Joystick</b><small>courir… attention, ça glisse</small></div>
-      <div><span class="rg-ico rg-a">A</span><b>Sauter</b><small>par-dessus les rondins orange, jaunes et rouges</small></div>
-      <div><span class="rg-ico rg-b">B</span><b>Se baisser</b><small>maintiens-le sous les rondins bleus</small></div>
+      <div><span class="rg-ico">🕹️</span><b>Joystick</b><small>courir et changer de place</small></div>
+      <div><span class="rg-ico rg-a">A</span><b>Sauter</b><small>par-dessus tous les rondins</small></div>
+      <div><span class="rg-ico">⚡</span><b>De plus en plus vite</b><small>orange, puis jaune, puis rouge</small></div>
       <div><span class="rg-ico">🪵</span><b>Touché ?</b><small>tu t'envoles dans le vide : éliminé !</small></div>
     </div>`;
   const statusLabel = (me, g) => (g?.practice ? '🎯 Entraînement' : me === 'alive' ? (g.fini ? '👑 Gagné !' : '🟢 En jeu') : me === 'out' ? '💨 Éliminé : regarde la fin !' : '⏳ En attente de la prochaine manche');
@@ -65,7 +68,7 @@
   const screens = {
     intro(S, g) {
       if (S.spectator) {
-        return `<div class="rg-title"><span class="rg-art">${ICONS.game('ring')}</span><div><h1>Gare aux rondins</h1><p class="white">Sautez, baissez-vous, tenez bon : le dernier debout gagne !</p></div></div>
+        return `<div class="rg-title"><span class="rg-art">${ICONS.game('ring')}</span><div><h1>Gare aux rondins</h1><p class="white">Sautez, tenez bon : le dernier debout gagne !</p></div></div>
           ${RULES}
           <div class="card"><div class="players figs">${g.participants.filter(P).map((id) => `<div class="pfig" style="--c:${colorOf(id)}">${av(P(id), 'xl')}<span class="pn">${nom(id)}</span></div>`).join('')}</div></div>
           <p class="center white tv-big">${nom(S.hostId)} lance la partie depuis son téléphone 📱</p>`;
@@ -77,14 +80,13 @@
     },
     play(S, g) {
       if (S.spectator) {
-        return `<div class="rd-tv">${g.practice ? MANETTE.practiceBanner('Joystick : courir · A : sauter · B : se baisser. Touché ? Tu reviens. Appuyez sur « Je suis prêt » sur votre téléphone.') : ''}${kbName() ? `<div class="rg-kbhelp">⌨️ ${esc(kbName())} : ${KB_HELP}</div>` : ''}</div>`;
+        return `<div class="rd-tv">${g.practice ? MANETTE.practiceBanner('Joystick : courir · A : sauter. Touché ? Tu reviens. Appuyez sur « Je suis prêt » sur votre téléphone.') : ''}${kbName() ? `<div class="rg-kbhelp">⌨️ ${esc(kbName())} : ${KB_HELP}</div>` : ''}</div>`;
       }
       const me = P(S.you), out = g.me !== 'alive';
       return `<div class="pad rd-pad ${g.me}" style="--pc:${colorOf(S.you)}">
           <div class="pad-top">${av(me, 'sm')}<b>${esc(me?.name || '')}</b><span class="pad-status" data-live="status"></span>${MANETTE.readyBtn(S, g)}<button class="pad-fs" data-fs aria-label="Plein écran">⛶</button></div>
           <div class="pad-left"><div class="pad-base"><div class="pad-knob"></div></div><span class="pad-hint">${out ? '' : 'Glisse ton pouce ici'}</span></div>
           <div class="pad-right">
-            <button class="pad-btn pad-b" data-btn="b">B<small>Baisser</small></button>
             <button class="pad-btn pad-a" data-btn="a">A<small>Sauter</small></button>
           </div>
         </div>
@@ -105,9 +107,9 @@
     keyboard,
     rules: () => `
       <ol class="rules">
-        <li>Tout le monde est sur une <b>plateforme suspendue</b> qui glisse. Des <b>rondins</b> déboulent de tous les côtés : une flèche au sol annonce chaque arrivée.</li>
-        <li>Rondin <b>orange, jaune ou rouge</b> : <b>saute</b> par-dessus (A). Rondin <b>bleu</b> : <b>baisse-toi</b> (B), ou écarte-toi.</li>
-        <li>Touché, ou tombé du bord : <b>éliminé</b>. Ça va de plus en plus vite, et les bords finissent par s'écrouler.</li>
+        <li>Tout le monde est sur une <b>plateforme suspendue</b>. Des <b>rondins</b> déboulent de tous les côtés : une flèche au sol annonce chaque arrivée.</li>
+        <li><b>Saute</b> par-dessus (A) au bon moment. La couleur dit la vitesse : <b>orange</b>, puis <b>jaune</b>, puis <b>rouge</b>.</li>
+        <li>Touché, ou tombé du bord : <b>éliminé</b>. Les rondins vont de plus en plus vite.</li>
         <li>Le <b>dernier debout</b> gagne la manche. Tu peux aussi pousser les autres dans le vide !</li>
       </ol>
       <div class="muted" style="font-size:.92rem">5 manches, 5 plateformes · 1er : <b>+5</b> · 2e : <b>+3</b> · 3e : <b>+1</b> · chaque joueur poussé dans le vide : <b>+1</b> · les robots ne marquent pas</div>`,
