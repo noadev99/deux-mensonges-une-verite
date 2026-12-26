@@ -56,6 +56,33 @@
     jeu?.essai?.(g.practice ? `<b>🎯 ENTRAÎNEMENT</b> <span>${kbName() ? `⌨️ ${esc(kbName())} : ${KB_HELP}` : 'Rien ne compte : essayez les commandes, puis « Je suis prêt » sur le téléphone.'}</span><div>${MANETTE.readyChips(g)}</div>` : '');
   };
 
+  // ═══ Tout sur le téléphone (un joueur seul) ═══
+  // L'écran du salon s'ouvre dans la page, sous la manette : même jeu, même serveur, commandes transmises directement.
+  const DEDANS = new URLSearchParams(location.search).has('ici'), CLE_ICI = 'kart-ici';
+  if (DEDANS) { document.documentElement.classList.add('kt-dedans'); window.KART_CTL = (m) => { inputs[m.p] = m; }; window.KART_SON = audio; }
+  let cadre = null, lancer = false;
+  const iciActif = () => { try { return sessionStorage.getItem(CLE_ICI); } catch (e) { return null; } };
+  function ouvrirCadre(code) {
+    cadre = document.createElement('iframe'); cadre.className = 'kt-cadre'; cadre.title = 'La course'; cadre.setAttribute('allow', 'autoplay; fullscreen; screen-wake-lock'); cadre.src = `/?ecran=${code}&ici=1&qualite=2`; document.body.append(cadre); document.body.classList.add('kt-ici');
+    window.ECRAN_ICI = (m) => { const f = cadre?.contentWindow?.KART_CTL; if (!f) return false; f({ p: UI.state.you, ...m }); return true; };
+  }
+  function fermerCadre() { cadre?.remove(); cadre = null; lancer = false; window.ECRAN_ICI = null; document.body.classList.remove('kt-ici'); try { sessionStorage.removeItem(CLE_ICI); } catch (e) { /* stockage bloqué */ } }
+  function ici() {
+    const S = UI.state; try { sessionStorage.setItem(CLE_ICI, S.code); } catch (e) { /* stockage bloqué */ } lancer = true; if (!cadre) ouvrirCadre(S.code);
+    setTimeout(() => { if (lancer) { fermerCadre(); UI.refresh(); UI.toast('Connexion trop lente : réessaie'); } }, 20000);
+  }
+  if (!DEDANS) {
+    UI.on('state', (S) => {                                // l'état reçu, pas UI.state : l'iPhone peut être en train de recharger la page
+      if (!S || S.spectator || (!cadre && iciActif() !== S.code)) return;
+      if (S.gameId !== 'bolides' || (S.phase === 'lobby' && !lancer)) { fermerCadre(); return; }
+      if (!cadre) { ouvrirCadre(S.code); document.body.classList.remove('tvmode'); }   // page rechargée en cours de partie
+      if (lancer && S.phase === 'lobby' && S.tv) { lancer = false; UI.emit('startGame'); }
+      cadre.classList.toggle('on', S.phase === 'playing' && S.game?.phase === 'play');
+    });
+    // iPhone : le son ne démarre qu'après un vrai appui sur la page
+    for (const t of ['pointerdown', 'touchend']) document.addEventListener(t, () => { try { cadre?.contentWindow?.KART_SON?.(); } catch (e) { /* cadre pas prêt */ } });
+  }
+
   // ═══ Téléphone : volant + boutons ═══
   let vol = null, volCharge = null, ouvert = false;
   const chargerVolant = () => (volCharge = volCharge || import('/kart/manette/volant.js').then((m) => { vol = m.creerVolant(() => { envoyerPad(); peindre(); }); peindre(); return vol; }).catch((e) => { volCharge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); }));
@@ -68,7 +95,7 @@
     const s = z.querySelector('[data-v=sens]'); if (s) s.textContent = `${Math.round(vol.R.sens * 100)} %`; for (const k of ['auto', 'doigt']) z.querySelector(`[data-r=${k}]`)?.classList.toggle('on', !!vol.R[k]);
   }
   function lier(root) {
-    const z = root.querySelector('.kt-pad'); if (!z) return; startPad(root, { lire }); chargerVolant();
+    const z = root.querySelector('.kt-pad'); if (!z) return; startPad(root, { lire, couche: () => !!cadre && innerHeight > innerWidth }); chargerVolant();
     const clic = (s, f) => z.querySelectorAll(s).forEach((e) => e.addEventListener('click', (ev) => { ev.preventDefault(); if (vol) f(ev.currentTarget); }));
     clic('[data-capt]', async () => { const r = await vol.capteurs.demander(); if (r !== 'ok') { vol.regler('doigt', true); UI.toast(r === 'refuse' ? 'Mouvements refusés : direction au doigt' : 'Pas de capteur : direction au doigt'); } peindre(); });
     clic('[data-doigt]', () => { vol.regler('doigt', true); peindre(); }); clic('[data-regl]', () => { ouvert = !ouvert; peindre(); }); clic('[data-calib]', () => { vol.calibrer(); vib(40); UI.toast('C\'est noté : cette position va tout droit'); });
@@ -112,7 +139,7 @@
       return `<div class="phase"><div class="step">${g.totalRounds} course${g.totalRounds > 1 ? 's' : ''}</div><div class="t">Les Bolides 🏎️</div></div>
         ${garage(S, g)}
         ${UI.hostButton('Tour d\'essai 🎯')}
-        <div class="card center keep"><p style="margin-top:0"><b>📱 Ton téléphone devient un volant.</b><br>Tiens-le <b>couché</b>, à deux mains, et regarde l'écran !</p>${RULES}</div>`;
+        <div class="card center keep"><p style="margin-top:0"><b>📱 Ton téléphone devient un volant.</b><br>Tiens-le <b>couché</b>, à deux mains${cadre ? ' : la course s\'affiche dessus' : ', et regarde l\'écran'} !</p>${RULES}</div>`;
     },
     play(S, g) {
       if (S.spectator) return `<p class="center white tv-big" data-kart-etat>${esc(erreur || 'Les karts chauffent…')}</p>`;
@@ -140,7 +167,7 @@
 
   let gagne = 0;
   UI.registerGame('bolides', {
-    keyboard,
+    keyboard, ici,
     rules: () => `
       <ol class="rules">
         <li>La course est en 3D sur l'<b>écran</b>, vue de derrière ton kart. À plusieurs, l'écran se partage. Ton <b>téléphone est le volant</b> : tiens-le couché et penche-le.</li>

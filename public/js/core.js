@@ -431,7 +431,7 @@ const UI = (() => {
         ${g.oral ? `<div class="opt-row"><span class="opt-label">🎤 À l'oral</span>${isHost()
           ? `<button class="switch ${S.oral ? 'on' : ''}" data-oral aria-pressed="${S.oral}"><span></span></button>`
           : `<b>${S.oral ? 'oui' : 'non'}</b>`}<small class="muted">${S.oral ? 'on parle à voix haute, le téléphone sert à voter' : 'tout s\'écrit sur le téléphone'}</small></div>` : ''}
-        ${g.requiresTv && !S.tv ? `<p class="gp-warn">📺 Ce jeu se joue sur une télé ou un ordi : touche <b>Télé</b> en haut, ouvre l'adresse sur le grand écran, et vos téléphones deviennent des manettes.</p>` : ''}
+        ${g.requiresTv && !S.tv ? n === 1 && GAMES[g.id]?.ici ? '<p class="gp-warn">📱 Tu es seul : tu peux jouer directement sur ce téléphone, sans télé ni ordi.</p>' : `<p class="gp-warn">📺 Ce jeu se joue sur une télé ou un ordi : touche <b>Télé</b> en haut, ouvre l'adresse sur le grand écran, et vos téléphones deviennent des manettes.</p>` : ''}
         ${GAMES[S.gameId]?.rules ? `<details class="gp-rules"><summary>Comment on joue ?</summary>${GAMES[S.gameId].rules()}</details>` : ''}
       </div>
 
@@ -447,7 +447,8 @@ const UI = (() => {
       <p class="center"><a class="link" data-leave>Quitter le salon</a></p>
 
       <div class="dock">${isHost()
-        ? !missing && g.requiresTv && !S.tv ? `<button class="alt" data-tv>${esc(g.name)} : brancher l'écran 📺</button>`
+        ? !missing && g.requiresTv && !S.tv && n === 1 && GAMES[g.id]?.ici ? `<button class="alt" data-ici>Jouer sur ce téléphone 📱</button><a class="link dock-ou" data-tv>ou brancher un grand écran 📺</a>`
+          : !missing && g.requiresTv && !S.tv ? `<button class="alt" data-tv>${esc(g.name)} : brancher l'écran 📺</button>`
           : `<button class="alt" data-core="startGame" ${missing ? 'disabled' : ''}>${missing ? `Il manque ${missing} joueur${missing > 1 ? 's' : ''}` : `Lancer ${esc(g.name)}`}</button>`
         : `<p>${name(S.hostId)} ${crown} va lancer la partie…</p>`}</div>`;
   }
@@ -583,7 +584,7 @@ const UI = (() => {
       lastKey = key;
       $app.className = S.phase === 'lobby' ? 'wide' : '';
       // téléphone pendant qu'un écran partagé est branché : mode manette
-      document.body.classList.toggle('tvmode', !!(S.tv && !S.spectator && S.phase === 'playing'));
+      document.body.classList.toggle('tvmode', !!(S.tv && !window.ECRAN_ICI && !S.spectator && S.phase === 'playing'));
       if (S.phase === 'lobby') $app.innerHTML = S.spectator ? tvLobby() : lobbyScreen();
       else {
         const g = gameInfo();
@@ -641,6 +642,7 @@ const UI = (() => {
       window.open(url, '_blank');
       toast(`Sur la télé ou l'ordi, ouvre : ${location.host}/?ecran=${S.code}`);
     });
+    on('[data-ici]', (e) => { e.currentTarget.disabled = true; e.currentTarget.textContent = 'On prépare la piste…'; GAMES[S.gameId].ici(); });
     on('[data-oral]', () => socket.emit('setOral', !S.oral));
     on('[data-opt-key]', (e) => socket.emit('setOption', { key: e.currentTarget.dataset.optKey, value: e.currentTarget.dataset.optValue }));
     on('[data-quit]', () => { if (confirm('Arrêter la partie et revenir au salon ? Les points de cette partie seront perdus.')) socket.emit('toLobby'); });

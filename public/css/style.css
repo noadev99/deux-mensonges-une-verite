@@ -1547,3 +1547,23 @@ body.golfmode { overflow: hidden; overscroll-behavior: none; -webkit-user-select
 .kt-couleurs { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 14px; } .kt-couleurs button { width: 40px; height: 40px; padding: 0; border-radius: 50%; box-shadow: none; } .kt-couleurs .sel { outline: 4px solid var(--ink); outline-offset: 2px; }
 .kt-robot { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); } .kt-bot { opacity: .8; }
 .kt-etape { display: inline-block; margin: 3px; padding: 4px 12px; border-radius: 9em; border: 2px solid var(--ink); background: #fff; font-weight: 700; } .pfig .kt-dessin { max-width: 110px; }
+
+/* tout sur le téléphone : la course dans la page, la manette par-dessus */
+.dock-ou { display: block; margin-top: 8px; text-align: center; color: #fff; }
+.kt-cadre { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; border: 0; z-index: 39; visibility: hidden; background: #14102a; } .kt-cadre.on { visibility: visible; }
+.kt-ici .kt-pad { background: none; grid-template-columns: 128px 1fr 128px; }
+.kt-ici .kt-pad .pad-top { justify-content: center; background: none; border: 0; padding: 6px 130px; } .kt-ici .kt-pad .pad-top > :is(.av, .pad-status) { display: none; } .kt-ici .kt-pad .pad-top > * { flex: none; }
+.kt-ici .kt-hote { text-shadow: 0 1px 3px #000; color: #fff; }
+.kt-ici :is(.kt-g, .kt-d) { gap: 9px; padding: 0 10px 12px; } .kt-ici .kt-b { flex: none; height: min(33dvh, 124px); background: color-mix(in srgb, var(--b) 72%, transparent); border-color: rgba(26, 15, 46, .8); box-shadow: 0 4px 0 rgba(26, 15, 46, .7); } .kt-ici .kt-b:is(.objet, .frein) { height: min(21dvh, 80px); }
+.kt-ici .kt-b.objet { --b: #4fc3ff; } .kt-ici .kt-b.derape { --b: #ff6fa3; } .kt-ici .kt-b.frein { --b: #ffb13d; } .kt-ici .kt-b.gaz { --b: #3fcf7f; } .kt-ici .kt-b.down { background: var(--b); }
+.kt-ici .kt-volant, .kt-ici .kt-pad.doigt .pad-hint { display: none; } .kt-ici .kt-pad .kt-repl { position: absolute; left: 0; bottom: 14px; padding: 5px 9px; font-size: .78rem; opacity: .85; } .kt-ici .kt-pad.doigt .pad-base:not(.on) { opacity: 0; }
+@media (orientation: portrait) {
+  .kt-cadre { left: 100vw; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
+  .kt-ici .kt-pad, .kt-ici .kt-pad.doigt { inset: auto; left: 100vw; top: 0; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; grid-template-columns: 128px 1fr 128px; grid-template-rows: auto 1fr; padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); }
+  .kt-ici .kt-pad.doigt :is(.pad-left, .kt-g, .kt-d) { grid-row: 2; grid-column: auto; }
+  .kt-ici .kt-b { height: min(33vw, 124px); } .kt-ici .kt-b:is(.objet, .frein) { height: min(21vw, 80px); }
+}
+.kt-dedans :is(.kt-class, .kt-objet, .kt-essai) { display: none; }
+.kt-dedans .kt-place { bottom: auto; top: .4em; left: .8em; font-size: .8em; } .kt-dedans .kt-temps { top: .5em; padding: .3em .7em; font-size: .85em; }
+.kt-dedans .kt-carte.seul { top: 5.2em; width: 9em; } .kt-dedans .kt-bas { right: auto; left: 50%; bottom: .6em; transform: translateX(-50%); gap: .6em; } .kt-dedans .kt-drift { width: 8em; } .kt-dedans .kt-vit { padding: .25em .5em; min-width: 4.6em; } .kt-dedans .kt-vit b { font-size: 2.1em; }
+.kt-dedans .kt-titre { font-size: 2.8em; } .kt-dedans .kt-feux i { width: 2.6em; height: 2.6em; } .kt-dedans .kt-feux.go p { font-size: 3.4em; }

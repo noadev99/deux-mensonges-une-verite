@@ -85,6 +85,6 @@ Tout est dans `public/kart/` (Three.js et Rapier sont partagés avec le golf, da
 - `moteur/`, `vehicule/` : décor, lumière, effets, caméras, karts ; `modeles.json` : les karts et leurs réglages ;
 - `manette/volant.js` : l'inclinaison du téléphone devient le volant ; `ecran.js` relie le tout ; `interface.js` affiche place, tours, chrono, jauge, mini-carte.
 
-L'écran calcule la course, le serveur garde salons, joueurs, points et classement. Si un téléphone se coupe, un robot conduit jusqu'à son retour. La qualité baisse toute seule si l'ordinateur peine ; on peut la forcer avec `?qualite=0` à `3` dans l'adresse de l'écran.
+L'écran calcule la course, le serveur garde salons, joueurs, points et classement. Un joueur seul peut aussi tout faire sur son téléphone (« Jouer sur ce téléphone ») : l'écran s'ouvre dans la page, sous la manette (`?ici=1`), et reçoit les commandes directement ; test : `node tests/kart-tel.mjs android` ou `iphone`. Si un téléphone se coupe, un robot conduit jusqu'à son retour. La qualité baisse toute seule si l'ordinateur peine ; on peut la forcer avec `?qualite=0` à `3` dans l'adresse de l'écran.
 
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).

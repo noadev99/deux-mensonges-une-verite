@@ -56,16 +56,18 @@
   // ═══ Manette (téléphone) ═══
   // Le HTML attendu : .pad > .pad-left (.pad-base > .pad-knob) + boutons [data-btn="a|b|c"]
   let pad = null;
+  // l'écran est sur ce téléphone : les commandes y vont directement, sans passer par internet
+  const envoi = (msg) => { if (!window.ECRAN_ICI?.(msg)) UI.emit('ctl', msg); };
   function stopPad() {
     if (!pad) return;
     clearInterval(pad.beat);
-    UI.emit('ctl', { x: 0, y: 0, a: false, b: false, c: false });
+    envoi({ x: 0, y: 0, a: false, b: false, c: false });
     document.body.classList.remove('padmode');
     pad = null;
   }
   // lire(pad) → { x, y } : remplace le joystick (volant par inclinaison, bouton gaz…)
   let padFlush = null;
-  function startPad(root, { lire = null } = {}) {
+  function startPad(root, { lire = null, couche = () => false } = {}) {
     stopPad();
     const el = root.querySelector('.pad');
     if (!el) return;
@@ -81,7 +83,7 @@
       if (k === pad.sent && now - pad.lastSend < 300) return;           // rien n'a changé
       if (now - pad.lastSend < 40) { clearTimeout(pad.timer); pad.timer = setTimeout(flush, 40 - (now - pad.lastSend)); return; } // max ~25/s
       pad.sent = k; pad.lastSend = now;
-      UI.emit('ctl', msg);
+      envoi(msg);
     };
     padFlush = flush; pad.beat = setInterval(flush, 300); // renvoie l'état de temps en temps (au cas où un message se perd)
     const zone = el.querySelector('.pad-left');
@@ -93,13 +95,14 @@
       pad.stickId = e.pointerId; zone.setPointerCapture?.(e.pointerId);
       const zr = zone.getBoundingClientRect();
       pad.ox = e.clientX; pad.oy = e.clientY;
-      base.style.left = `${e.clientX - zr.left}px`; base.style.top = `${e.clientY - zr.top}px`;
+      base.style.left = `${couche() ? e.clientY - zr.top : e.clientX - zr.left}px`; base.style.top = `${couche() ? zr.right - e.clientX : e.clientY - zr.top}px`;
       base.classList.add('on');
     });
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== pad.stickId) return;
       e.preventDefault();
       let dx = (e.clientX - pad.ox) / R, dy = (e.clientY - pad.oy) / R;
+      if (couche()) [dx, dy] = [dy, -dx];                  // manette dessinée couchée sur un écran resté debout
       const l = Math.hypot(dx, dy);
       if (l > 1) { dx /= l; dy /= l; }
       pad.x = dx; pad.y = dy; setKnob(); flush();
