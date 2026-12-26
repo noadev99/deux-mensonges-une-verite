@@ -78,10 +78,10 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 
 ## 🤠 Le Duel de cowboys (western 3D)
 
-- **Écran partagé** : `public/duel/ecran.js` (chef d'orchestre), `moteur/` (rue, ciel, caméra, effets), `personnage/cowboy.js`. Tout est modélisé par le code avec Three.js, sans fichier 3D à charger. L'écran allège l'image tout seul s'il rame ; `?qualite=0` à `3` force un niveau. Sans 3D possible, un affichage simple prend le relais.
+- **Écran partagé** : `public/duel/ecran.js` (chef d'orchestre), `moteur/` (rue, ciel, caméra, effets), `personnage/cowboy.js`. Tout est modélisé par le code avec Three.js, sans fichier 3D à charger. L'écran allège l'image tout seul s'il rame ; `?qualite=0` à `3` force un niveau. Sans 3D possible, un affichage simple prend le relais. Sans télé, chaque téléphone affiche lui-même la scène, au-dessus de sa manette (bouton « Sans 3D » pour l'enlever).
 - **Téléphone** : `manette/degaine.js` mesure l'angle du bras (gyroscope et gravité). Position de départ mémorisée bras baissé, geste vu à 18°, tir à 80° (90° avec 10° de tolérance). Sans capteur, on glisse le pouce vers le haut.
 - **Règles** : `games/duel.js` (mise en place, préparation, silence, signal, résultat). Le temps est mesuré par le téléphone ; l'événement `bras` transmet l'angle en direct pour animer le cow-boy.
-- **Tests** : `npm run test:duel` (règles et détection), `npm run test:duel:partie -- android` ou `iphone` (partie complète avec téléphones simulés).
+- **Tests** : `npm run test:duel` (règles et détection), `npm run test:duel:partie -- android` ou `iphone` (partie complète avec téléphones simulés), `node tests/duel-tel.mjs android` ou `iphone` (sans télé).
 
 ## 🏎️ Les Bolides (karting 3D)
 

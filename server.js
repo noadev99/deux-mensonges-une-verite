@@ -385,15 +385,17 @@ io.on('connection', (socket) => {
     const msg = { p: player.id, th: n(c?.th, 400), g: !!c?.g, pw: Math.max(0, n(c?.pw, 1.1)), aim: n(c?.aim, 90), club: String(c?.club || '').slice(0, 10), e: String(c?.e || '').slice(0, 10) };
     for (const sid of room.screens) io.to(sid).volatile.emit('club', msg);
   });
-  // 🤠 Duel : angle du bras en direct (0 = le long du corps, 90 = à l'horizontale), pour animer le cow-boy sur l'écran
+  // 🤠 Duel : angle du bras en direct (0 = le long du corps, 90 = à l'horizontale), pour animer le cow-boy sur l'écran ou sur les autres téléphones
   let lastBras = 0;
   socket.on('bras', (c) => {
-    if (!room || !player || room.phase !== 'playing' || room.gameId !== 'duel' || !room.screens.size) return;
+    if (!room || !player || room.phase !== 'playing' || room.gameId !== 'duel') return;
     const now = Date.now();
-    if (now - lastBras < 15) return;
+    // sans écran partagé, chaque téléphone affiche la scène : on transmet aux autres joueurs, moins souvent s'ils sont nombreux
+    const cibles = room.screens.size ? [...room.screens] : [...room.players.values()].filter((p) => p !== player && p.connected && p.socketId).map((p) => p.socketId);
+    if (now - lastBras < (room.screens.size ? 15 : Math.max(30, 12 * cibles.length))) return;
     lastBras = now;
     const msg = { p: player.id, th: Math.max(0, Math.min(180, Number(c?.th) || 0)), e: String(c?.e || '').slice(0, 10) };
-    for (const sid of room.screens) io.to(sid).volatile.emit('bras', msg);
+    for (const sid of cibles) io.to(sid).volatile.emit('bras', msg);
   });
   // Télé → serveur : ce qui se passe dans le jeu (chute, choc, fin de manche). Seul le premier écran fait foi.
   socket.on('screenEvent', ({ type, payload } = {}) => {

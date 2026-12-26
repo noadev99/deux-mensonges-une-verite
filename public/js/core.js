@@ -23,7 +23,9 @@ const UI = (() => {
     return out;
   };
   // reconnexion rapide et sans fin (un téléphone peut rester en veille longtemps)
-  const socket = io({ reconnectionDelay: 500, reconnectionDelayMax: 2000, timeout: 8000 });
+  // WebSocket d'emblée : le passage de l'un à l'autre en cours de route pouvait couper la connexion et perdre « Créer un salon ».
+  // Si un réseau bloque WebSocket, on se rabat sur les requêtes classiques.
+  const socket = io({ transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelay: 500, reconnectionDelayMax: 2000, timeout: 8000 });
   const $app = document.getElementById('app');
   const GAMES = {}; // modules d'affichage des jeux
   let S = null;
@@ -695,6 +697,7 @@ const UI = (() => {
     // jeux en temps réel : messages directs (manette → télé, télé → serveur, vibrations)
     emit: (ev, data) => socket.emit(ev, data),
     on: (ev, fn) => socket.on(ev, fn),
+    couper: () => socket.disconnect(),
     // helpers pour les jeux
     esc, P, av, name, isHost, send, toast, hostButton, forceLink, scoreboard, podium, endFooter,
     header, gainsBlock, gainTotals, playerGrid, endScreen,

@@ -139,7 +139,7 @@
     const pseudo = String(nameTxt || '').trim().slice(0, 20);
     if (!S || !pseudo) return UI.toast('Choisis un pseudo pour le joueur clavier');
     const saved = kbSaved();
-    const sock = io({ forceNew: true });
+    const sock = io({ forceNew: true, transports: ['websocket', 'polling'], tryAllTransports: true });
     kb = { sock, name: pseudo, keys: new Set(), you: null, sent: '', last: 0, timer: null };
     sock.on('connect', () => {
       const code = UI.state?.code;

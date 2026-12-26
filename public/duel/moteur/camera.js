@@ -19,6 +19,14 @@ const PLANS = {
   faute: (t, s) => [V(s * (E - 2.1) + t * 0.05, 1.42, 1.9), V(s * E, 1.32, 0.05), 40],
   essai: (t, s, o) => [V(2.6 + Math.sin(t * 0.22) * 0.6, 1.7, 3.6 + o.nb * 0.62), V(0.1, 1.1, 0), 42],
 };
+// Écran plus haut que large (téléphone debout) : on recule, puis on ouvre l'angle, pour garder les deux duellistes à l'image.
+const LARGES = ['grue', 'large', 'tir', 'chute', 'deux', 'essai'];
+function cadrer(nom, a, b, f, aspect) {
+  if (aspect >= 1.7) return f;
+  let m = Math.min(1.7 / aspect, nom === 'essai' ? 2.3 : 9), recul = 1.25; if (LARGES.includes(nom)) recul = Math.max(1, Math.min(m, 10.4 / Math.max(a.z, 1))); else m = Math.min(m, 1.35);
+  if (nom === 'resultat' && aspect < 1) { b.y = 0.5; m = 1.7; }                       // l'affiche occupe le bas
+  a.sub(b).multiplyScalar(recul).add(b); a.y = Math.max(a.y, 0.24); return (Math.atan((Math.tan((f * Math.PI) / 360) * m) / recul) * 360) / Math.PI;
+}
 export function creerCamera(camera) {
   let nom = '', cote = -1, t = 0, secousse = 0, phase = 0; const p = V(0, 2, 8), r = V(0, 1, 0), o = { decale: 0, nb: 2 };
   return {
@@ -26,7 +34,7 @@ export function creerCamera(camera) {
     aller(n, s = cote, souple = false) { if (n === nom && s === cote) return; nom = n; cote = s; t = 0; if (!souple) phase = 1; else phase = 0; },
     secouer(f) { secousse = Math.max(secousse, f); },
     maj(dt) {
-      t += dt; const [a, b, f] = (PLANS[nom] || PLANS.large)(t, cote, o); if (phase >= 1) { p.copy(a); r.copy(b); camera.fov = f; } else { phase = Math.min(1, phase + dt / 1.4); const k = 1 - Math.exp(-dt * 4.5); p.lerp(a, k); r.lerp(b, k); camera.fov += (f - camera.fov) * k; }
+      t += dt; const as = camera.aspect, [a, b, f0] = (PLANS[nom] || PLANS.large)(t, cote, as < 1 ? { ...o, decale: 0 } : o), f = cadrer(nom, a, b, f0, as); if (phase >= 1) { p.copy(a); r.copy(b); camera.fov = f; } else { phase = Math.min(1, phase + dt / 1.4); const k = 1 - Math.exp(-dt * 4.5); p.lerp(a, k); r.lerp(b, k); camera.fov += (f - camera.fov) * k; }
       secousse *= Math.exp(-dt * 7); const m = (q) => Math.sin(t * q) * 0.5 + Math.sin(t * q * 1.7 + 1) * 0.5; camera.position.copy(p); camera.position.x += m(1.1) * 0.006 + m(61) * secousse; camera.position.y += m(1.4) * 0.006 + m(73) * secousse; camera.lookAt(r); camera.rotation.z += m(47) * secousse * 0.25;
     },
   };

@@ -1,7 +1,7 @@
 // 🤠 Le Duel de cowboys — ce fichier relie le salon au duel 3D (public/duel/), chargé seulement quand on joue.
 //   écran partagé → /duel/ecran.js (rue, cow-boys, caméra)
 //   téléphone     → /duel/manette/telephone.js (angle du bras, faux départ, tir à 90°)
-// Sans écran partagé, le duel se joue entièrement sur les téléphones, avec les mêmes règles.
+// Sans écran partagé, chaque téléphone affiche lui-même la scène 3D, au-dessus de sa manette (vue « ici »), avec les mêmes règles.
 (() => {
   const { esc, P, av, name } = UI;
   const { tone, noise, colorOf } = MANETTE;
@@ -29,27 +29,38 @@
     tonnerre: () => setTimeout(() => { noise(2.4, 0.4, 260, -190); noise(1.2, 0.25, 500, -400); }, 700),
     fin: () => { try { vent?.s.stop(); vent?.o.stop(); } catch (e) { /* déjà arrêté */ } vent = null; },
   };
-  const bang = () => { SONS.tir(0.8); vib([70]); };
+  const bang = () => { if (!document.body.classList.contains('duelici')) SONS.tir(0.8); vib([70]); };   // en vue « ici », le coup est joué par la scène
   const signal = () => { tone(880, 0.12, 'square', 0.22); tone(1320, 0.2, 'square', 0.22, 0, 0.09); vib(110); };
 
   // ═══ Écran partagé en 3D ═══
-  let jeu = null, enCharge = false, erreur3d = false;
-  const enPartie = () => { const S = UI.state; return !!(S && S.spectator && S.phase === 'playing' && S.gameId === 'duel' && S.game && S.game.phase !== 'end' && S.game.phase !== 'intro'); };
+  let jeu = null, enCharge = false, erreur3d = false, sans3d = false;
+  try { sans3d = localStorage.getItem('duel-sans-3d') === '1'; } catch (e) { /* stockage bloqué */ }
+  const ici = () => { const S = UI.state; return !!(S && !S.spectator && !S.tv && !sans3d && !erreur3d); };
+  const SONS_ICI = { ...SONS, feu: () => {} };             // sur le téléphone, le signal est déjà joué par la manette
+  const enPartie = () => { const S = UI.state; return !!(S && (S.spectator || ici()) && S.phase === 'playing' && S.gameId === 'duel' && S.game && S.game.phase !== 'end' && S.game.phase !== 'intro'); };
   async function ecran() {
     if (enCharge || erreur3d || (jeu && !jeu.mort)) return;
-    enCharge = true;
-    const boite = document.createElement('div'); boite.className = 'dw-ecran'; boite.innerHTML = '<canvas></canvas><div class="dw-hud"></div><div class="dw-charge"><b>Le Duel</b><span>La ville se réveille…</span></div>'; document.body.append(boite);
+    enCharge = true; const tel = ici();
+    const boite = document.createElement('div'); boite.className = `dw-ecran ${tel ? 'ici' : ''}`; boite.innerHTML = '<canvas></canvas><div class="dw-hud"></div><div class="dw-charge"><b>Le Duel</b><span>La ville se réveille…</span></div>'; document.body.append(boite);
     try {
       const { creerDuel } = await import('/duel/ecran.js'), q = new URLSearchParams(location.search).get('qualite');
-      jeu = await creerDuel({ scene: boite, sons: SONS, actif: enPartie, quality: q == null ? undefined : Number(q), panneau: affiche, esc,
+      jeu = await creerDuel({ scene: boite, sons: tel ? SONS_ICI : SONS, actif: enPartie, moi: tel ? UI.state.you : null, quality: q == null ? (tel ? 2 : undefined) : Number(q), panneau: affiche, esc,
         joueur: (id) => (P(id) ? { nom: P(id).name, couleur: colorOf(id), avatar: av(P(id)), graine: Math.max(0, UI.state.game.participants.indexOf(id)) } : null) });
       window.__duel = jeu;                                  // aide au débogage
       if (enPartie()) jeu.maj(UI.state.game); else jeu.detruire();
       boite.querySelector('.dw-charge')?.classList.add('fini'); setTimeout(() => boite.querySelector('.dw-charge')?.remove(), 700);
-    } catch (e) { console.error(e); boite.remove(); jeu = null; erreur3d = true; }   // pas de 3D ici : l'affichage simple, dessous, prend le relais
+    } catch (e) { console.error(e); boite.remove(); jeu = null; erreur3d = true; vueIci(); }   // pas de 3D ici : l'affichage simple, dessous, prend le relais
     enCharge = false;
   }
   UI.on('bras', (m) => jeu && !jeu.mort && jeu.bras(m));
+  // Vue « ici » : la scène occupe le haut du téléphone, la manette devient un bandeau en bas (sa hauteur règle celle de la scène)
+  const $app = document.getElementById('app'); let mesure = null;
+  function vueIci() {
+    const v = ici() && enPartie(); document.body.classList.toggle('duelici', v);
+    if (v && !mesure && window.ResizeObserver) { mesure = new ResizeObserver(() => document.body.style.setProperty('--dw-bas', `${$app.offsetHeight}px`)); mesure.observe($app); }
+    if (!v && mesure) { mesure.disconnect(); mesure = null; document.body.style.removeProperty('--dw-bas'); }
+    if (v) { if (jeu && !jeu.mort) jeu.maj(UI.state.game); else ecran(); }
+  }
 
   // affiche du résultat posée sur la scène
   function affiche(g) {
@@ -66,7 +77,7 @@
   // ═══ Téléphone : le bras ═══
   let man = null, charge = null, cur = null, phase = '', fireT = 0, armedAt = 0, envoyePose = null, joue = false;
   function manette() {
-    charge = charge || import('/duel/manette/telephone.js').then((m) => { man = m.creerManette({ emettre: (d) => { if (joue || cur?.phase === 'practice') UI.emit('bras', d); }, surEvenement: evenement, surChange: peindre }); setTimeout(peindre, 2700); peindre(); return man; }).catch((e) => { charge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
+    charge = charge || import('/duel/manette/telephone.js').then((m) => { man = m.creerManette({ emettre: (d) => { if (!joue && cur?.phase !== 'practice') return; UI.emit('bras', d); if (jeu && !jeu.mort && ici()) jeu.bras({ p: UI.state.you, ...d }); }, surEvenement: evenement, surChange: peindre }); setTimeout(peindre, 2700); peindre(); return man; }).catch((e) => { charge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
     return charge;
   }
   const direPose = () => { if (phase !== 'place' || !joue || !man) return; const ok = man.etat === 'pret'; if (ok !== envoyePose) { envoyePose = ok; UI.send('pose', ok); } };
@@ -94,7 +105,7 @@
       <div class="dw-auto"><p>Pour suivre ton bras, le téléphone doit pouvoir lire ses <b>mouvements</b>.</p><button class="alt" data-dw-autoriser>Autoriser les mouvements 📳</button><button class="chipbtn" data-dw-doigt="1">Jouer au doigt à la place</button></div>
       <div class="dw-zone" data-dw-zone><svg viewBox="0 0 220 150" aria-hidden="true"><path class="arc" d="M40 128 A100 100 0 0 0 140 28"/><path class="but" d="M122.6 29.5 A100 100 0 0 0 140 28"/><g class="bras"><path d="M40 28 V104"/><path class="arme" d="M40 100 V126 M40 104 H30"/></g><circle cx="40" cy="28" r="9"/></svg>
         <b data-d="gros"></b><span data-d="petit"></span></div>
-      <div class="dw-bas"><span data-d="capt"></span><button class="chipbtn" data-dw-doigt></button></div></div>`;
+      <div class="dw-bas"><span data-d="capt"></span>${S.tv || erreur3d ? '' : `<button class="chipbtn" data-dw-3d>${sans3d ? 'Voir en 3D' : 'Sans 3D'}</button>`}<button class="chipbtn" data-dw-doigt></button></div></div>`;
   function peindre() {
     const z = document.querySelector('.dw-tel'), g = cur; if (!z || !g) return;
     const q = (s) => z.querySelector(s), t = (s, v) => { const e = q(`[data-d=${s}]`); if (e && e.textContent !== v) e.textContent = v; }, zn = q('.dw-zone');
@@ -117,8 +128,9 @@
     const z = root.querySelector('.dw-tel'); if (!z) return; document.body.classList.add('duelmode'); manette();
     z.querySelector('[data-dw-autoriser]').addEventListener('click', async () => { MANETTE.audio(); if (!man) return; const r = await man.capteurs.demander(); if (r !== 'ok') { man.auDoigt(true); UI.toast(r === 'refuse' ? 'Mouvements refusés : tu joues au doigt' : 'Pas de capteur : tu joues au doigt'); } direPose(); peindre(); });
     z.querySelectorAll('[data-dw-doigt]').forEach((b) => b.addEventListener('click', async (ev) => { ev.stopPropagation(); if (!man) return; const v = b.dataset.dwDoigt === '1'; if (!v) { const r = await man.capteurs.demander(); if (r !== 'ok') return UI.toast('Les capteurs ne répondent pas sur ce téléphone'); } man.auDoigt(v); direPose(); }));
+    z.querySelector('[data-dw-3d]')?.addEventListener('click', (e) => { sans3d = !sans3d; try { localStorage.setItem('duel-sans-3d', sans3d ? '1' : '0'); } catch (x) { /* stockage bloqué */ } e.currentTarget.textContent = sans3d ? 'Voir en 3D' : 'Sans 3D'; vueIci(); });
     const zn = z.querySelector('.dw-zone'); let doigt = null; if (man?.doigt) man.lacher();
-    zn.addEventListener('pointerdown', (e) => { MANETTE.audio(); if (!man?.doigt || doigt != null) return; e.preventDefault(); doigt = e.pointerId; try { zn.setPointerCapture(doigt); } catch (x) { /* rien */ } man.poser(e.clientY, zn.clientHeight); });
+    zn.addEventListener('pointerdown', (e) => { MANETTE.audio(); if (!man?.doigt || doigt != null) return; e.preventDefault(); doigt = e.pointerId; try { zn.setPointerCapture(doigt); } catch (x) { /* rien */ } man.poser(e.clientY, Math.max(280, zn.clientHeight)); });
     zn.addEventListener('pointermove', (e) => { if (e.pointerId === doigt) man.glisser(e.clientY); });
     const fin = (e) => { if (e.pointerId === doigt) { doigt = null; man.lacher(); } }; zn.addEventListener('pointerup', fin); zn.addEventListener('pointercancel', fin); zn.addEventListener('touchstart', (e) => { if (man?.doigt) e.preventDefault(); }, { passive: false }); z.addEventListener('contextmenu', (e) => e.preventDefault());
     peindre();
@@ -197,7 +209,8 @@
       if (g.phase === 'aim' && neuf) armedAt = Date.now() + (g.cur.armIn || 0);
       if (g.phase === 'fire' && neuf) { fireT = performance.now(); if (joue) signal(); else if (!S.tv) signal(); }
       if (!joue && g.phase !== 'practice') document.body.classList.remove('duelmode');
-      direPose(); peindre();
+      direPose(); peindre(); vueIci();
+      if (g.phase === 'intro' && ici()) import('/duel/ecran.js').catch(() => {});   // on télécharge la 3D pendant la lecture des règles
     },
     live: { ready: (S, g) => MANETTE.readyChips(g) },
     bind: (S, g, root) => {
@@ -206,6 +219,6 @@
       if (!S.spectator) lier(root);
     },
   };
-  UI.on('state', (S) => { if (!S || S.phase !== 'playing' || S.gameId !== 'duel') { document.body.classList.remove('duelmode'); joue = false; cur = null; phase = ''; } });
+  UI.on('state', (S) => { if (!S || S.phase !== 'playing' || S.gameId !== 'duel') { document.body.classList.remove('duelmode'); joue = false; cur = null; phase = ''; vueIci(); } });
   UI.registerGame('duel', GAME);
 })();

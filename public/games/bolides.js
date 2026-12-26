@@ -59,14 +59,17 @@
   // ═══ Tout sur le téléphone (un joueur seul) ═══
   // L'écran du salon s'ouvre dans la page, sous la manette : même jeu, même serveur, commandes transmises directement.
   const DEDANS = new URLSearchParams(location.search).has('ici'), CLE_ICI = 'kart-ici';
-  if (DEDANS) { document.documentElement.classList.add('kt-dedans'); window.KART_CTL = (m) => { inputs[m.p] = m; }; window.KART_SON = audio; }
+  if (DEDANS) { document.documentElement.classList.add('kt-dedans'); window.KART_CTL = (m) => { inputs[m.p] = m; }; window.KART_SON = audio; window.KART_FIN = UI.couper; }
   let cadre = null, lancer = false;
   const iciActif = () => { try { return sessionStorage.getItem(CLE_ICI); } catch (e) { return null; } };
   function ouvrirCadre(code) {
     cadre = document.createElement('iframe'); cadre.className = 'kt-cadre'; cadre.title = 'La course'; cadre.setAttribute('allow', 'autoplay; fullscreen; screen-wake-lock'); cadre.src = `/?ecran=${code}&ici=1&qualite=2`; document.body.append(cadre); document.body.classList.add('kt-ici');
     window.ECRAN_ICI = (m) => { const f = cadre?.contentWindow?.KART_CTL; if (!f) return false; f({ p: UI.state.you, ...m }); return true; };
   }
-  function fermerCadre() { cadre?.remove(); cadre = null; lancer = false; window.ECRAN_ICI = null; document.body.classList.remove('kt-ici'); try { sessionStorage.removeItem(CLE_ICI); } catch (e) { /* stockage bloqué */ } }
+  function fermerCadre() {
+    // on prévient le serveur avant de retirer l'écran, sinon il le croit branché pendant près d'une minute
+    const f = cadre; if (f) { f.classList.remove('on'); try { f.contentWindow.KART_FIN?.(); } catch (e) { /* cadre pas prêt */ } setTimeout(() => f.remove(), 600); }
+    cadre = null; lancer = false; window.ECRAN_ICI = null; document.body.classList.remove('kt-ici'); try { sessionStorage.removeItem(CLE_ICI); } catch (e) { /* stockage bloqué */ } }
   function ici() {
     const S = UI.state; try { sessionStorage.setItem(CLE_ICI, S.code); } catch (e) { /* stockage bloqué */ } lancer = true; if (!cadre) ouvrirCadre(S.code);
     setTimeout(() => { if (lancer) { fermerCadre(); UI.refresh(); UI.toast('Connexion trop lente : réessaie'); } }, 20000);

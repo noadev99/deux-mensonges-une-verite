@@ -10,7 +10,7 @@ import { creerInterface } from './interface.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // joueur(id) → { nom, couleur, avatar, graine } · panneau(g) → affiche du résultat · sons : bruitages · actif() → la partie est toujours affichée
-export async function creerDuel({ scene: boite, joueur, sons, actif, quality, panneau, esc }) {
+export async function creerDuel({ scene: boite, joueur, sons, actif, quality, panneau, esc, moi = null }) {
   await Promise.race([document.fonts?.load('40px Rye').catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);   // les enseignes sont peintes avec cette police
   const M = creerScene(boite.querySelector('canvas')); M.regler(quality ?? 3);
   const vent = { temps: { value: 0 }, force: { value: 0.3 } }, rue = creerRue(vent), fx = creerEffets(M.scene, vent), cam = creerCamera(M.camera), ui = creerInterface(boite, { esc });
@@ -42,7 +42,7 @@ export async function creerDuel({ scene: boite, joueur, sons, actif, quality, pa
     const vict = (id) => g.histo.slice(0, g.round - 1).filter((x) => x.winner === id).length; ui.plaques({ ...A.j, pret: g.cur.poses.includes(A.id), victoires: vict(A.id) }, { ...B.j, pret: g.cur.poses.includes(B.id), victoires: vict(B.id) }, g);
     ui.pied(g.phase === 'result' ? '' : `<span>💰 ${g.cur.bets} pari${g.cur.bets > 1 ? 's' : ''}</span>`);
     if (g.phase === 'place') { ui.decor({ plaques: true }); if (nouveau) { for (const a of [A, B]) { a.cow.repos(); a.cow.garde(false); } ui.chrono(null); if (g.cur.reprises) { cam.aller('large', -1, true); ui.mot('On reprend sa place', 'petit', 'Bras le long du corps, on ne bouge plus'); } } if (!g.cur.reprises) ui.mot(g.cur.poses.length < 2 && cam.temps > 3.6 ? 'En position' : '', 'petit', 'Bras le long du corps, haut du téléphone vers le sol'); }
-    if (g.phase === 'aim' && nouveau) { armeA = performance.now() + (g.cur.armIn || 0); ui.decor({ cinema: true, plaques: true }); ui.titre(''); ui.mot('Préparez-vous…', 'prep'); A.cow.garde(true); B.cow.garde(true); plan = 0; sifflet = false; cam.aller('epaule', 1); sons.preparation?.(); }
+    if (g.phase === 'aim' && nouveau) { armeA = performance.now() + (g.cur.armIn || 0); ui.decor({ cinema: true, plaques: true }); ui.titre(''); ui.mot('Préparez-vous…', 'prep'); A.cow.garde(true); B.cow.garde(true); plan = 0; sifflet = false; cam.aller('epaule', acteurs.get(moi)?.cote || 1); sons.preparation?.(); }
     if (g.phase === 'fire' && nouveau) { feu = performance.now(); ui.decor({ cinema: false, plaques: true }); ui.mot('FEU !', 'feu'); ui.eclair(); cam.aller('tir', -1); sons.feu(); }
     if (g.phase === 'fire' || g.phase === 'result') for (const id of g.cur.tirs) tirer(id);
     if (g.phase === 'result' && nouveau) conclure();
