@@ -167,6 +167,8 @@
       est: (S, g) => `<div class="players">${g.participants.filter((id) => P(id)?.connected).map((id) => `<div class="player">${av(P(id))}<span>${name(id)} ${g.cur.done.includes(id) ? '✅' : '<span class="wait">🤔</span>'}</span></div>`).join('')}</div>`,
     },
 
+    onState: (S, g) => bruits(S, g),
+
     bind: (S, g, root) => {
       const on = (sel, fn) => root.querySelectorAll(sel).forEach((el) => el.addEventListener('click', fn));
       on('[data-sv]', (e) => { const [qi, v] = e.currentTarget.dataset.sv.split('|'); survey.ans[qi] = Number(v); UI.refresh(); });
@@ -190,5 +192,19 @@
       }
     },
   };
+  // bruitages : buzzer, bonne et mauvaise réponse
+  const { joue, salle } = MANETTE, bruit = { phase: '', manche: 0, buzzer: null, faux: 0 };
+  function bruits(S, g) {
+    MANETTE.charger(['buzzer', 'juste', 'faux', 'dommage', 'lance', 'fanfare', 'hourra']);
+    const b = bruit, c = g.cur || {}, faux = c.wrong?.length || 0;
+    if (salle(S) && b.phase) {
+      if ((g.phase === 'q' || g.phase === 'est') && g.round !== b.manche) joue('lance', 0.4);
+      else if (g.phase === 'q') { if (faux > b.faux) joue('faux', 0.55); if (c.buzzer && c.buzzer !== b.buzzer) joue('buzzer', 0.55); }
+      if (g.phase === 'reveal' && b.phase !== 'reveal') joue(c.winner || c.kind === 'est' ? 'juste' : 'dommage', 0.5);
+      if (g.phase === 'end' && b.phase !== 'end') MANETTE.podium();
+    }
+    Object.assign(b, { phase: g.phase, manche: g.round, buzzer: c.buzzer || null, faux });
+  }
+
   UI.registerGame('buzzer', GAME);
 })();

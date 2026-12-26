@@ -6,25 +6,39 @@
   const { tone, noise, audio, inputs, faceImg, colorOf, startPad, stopPad, envoyerPad, kbResume, kbName } = MANETTE;
   const vib = (p) => navigator.vibrate?.(p);
 
-  // ═══ Bruitages (générés, aucun fichier) ═══
+  // ═══ Bruitages : sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés ═══
+  const { joue } = MANETTE;
+  const ENREGISTRES = ['moteur', 'demarrage', 'turbo', 'derape', 'toupie', 'tole', 'cogne', 'klaxon', 'cale', 'plouf', 'atterrit', 'bonus', 'brille', 'bouchon', 'oiseau', 'tour', 'lance', 'bip', 'saut', 'fanfare', 'hourra', 'dommage'];
   let moteurs = [], sortie = null;
   const SONS = {
-    bip: () => tone(520, 0.18, 'square', 0.1), go: () => { tone(880, 0.12, 'square', 0.1); tone(1320, 0.4, 'square', 0.1, 0, 0.12); },
-    turbo: () => { noise(0.5, 0.2, 2600, -1900); tone(170, 0.38, 'sawtooth', 0.05, 430); }, etincelles: (n) => tone([0, 700, 900, 1150][n] || 700, 0.08, 'square', 0.05),
-    derape: () => noise(0.16, 0.08, 3200, -1400), saute: () => tone(330, 0.2, 'triangle', 0.07, 320), pouf: () => { noise(0.14, 0.24, 420, -200); tone(110, 0.12, 'sine', 0.14, -40); },
-    choc: (f) => { noise(0.12, 0.12 + f * 0.25, 700); tone(150, 0.12, 'sine', 0.16, -60); }, toupie: () => { tone(700, 0.5, 'sawtooth', 0.06, -550); noise(0.35, 0.15, 900); },
-    caisse: () => [660, 880, 1100].forEach((f, i) => tone(f, 0.07, 'square', 0.05, 0, i * 0.05)), recu: () => tone(1320, 0.12, 'triangle', 0.08), objet: () => tone(400, 0.15, 'square', 0.05, 300),
-    klaxon: () => { tone(330, 0.35, 'square', 0.1); tone(415, 0.35, 'square', 0.08); }, pop: () => { noise(0.08, 0.35, 3000); tone(900, 0.1, 'square', 0.05, -500); },
-    mouette: () => { tone(1100, 0.08, 'square', 0.05, -400); tone(900, 0.1, 'square', 0.05, -300, 0.09); }, plouf: () => { noise(0.7, 0.4, 1900, -1600); tone(500, 0.3, 'sine', 0.08, -350); },
-    cale: () => { noise(0.5, 0.2, 400); tone(90, 0.4, 'sawtooth', 0.08, -30); }, tour: () => { tone(988, 0.1, 'square', 0.07); tone(1319, 0.2, 'square', 0.07, 0, 0.1); },
-    dernier: () => [784, 784, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.12, 'square', 0.08, 0, i * 0.14)),
-    victoire: (p = 1) => (p <= 3 ? [523, 659, 784, 1047, 1319] : [523, 494, 523]).forEach((f, i) => tone(f, 0.22, 'square', 0.08, 0, i * 0.11)),
-    // ronron des moteurs : un par joueur, grave au ralenti, aigu à fond
+    bip: () => joue('bip', 0.5) || tone(520, 0.18, 'square', 0.1), go: () => { joue('demarrage', 0.6); joue('bip', 0.5, 1.6) || tone(1320, 0.4, 'square', 0.1); },
+    turbo: () => { if (joue('turbo', 0.75)) { tone(170, 0.45, 'sawtooth', 0.03, 430); return; } noise(0.5, 0.2, 2600, -1900); tone(170, 0.38, 'sawtooth', 0.05, 430); },
+    etincelles: (n) => tone([0, 700, 900, 1150][n] || 700, 0.08, 'square', 0.05),
+    derape: () => joue('derape', 0.3, 0.95 + Math.random() * 0.15) || noise(0.16, 0.08, 3200, -1400), saute: () => joue('saut', 0.3, 0.85) || tone(330, 0.2, 'triangle', 0.07, 320),
+    pouf: () => { if (joue('atterrit', 0.55)) return; noise(0.14, 0.24, 420, -200); tone(110, 0.12, 'sine', 0.14, -40); },
+    choc: (f) => { if (joue(f > 0.45 ? 'tole' : 'cogne', 0.25 + f * 0.5, 0.95 + Math.random() * 0.15)) return; noise(0.12, 0.12 + f * 0.25, 700); tone(150, 0.12, 'sine', 0.16, -60); },
+    toupie: () => { if (joue('toupie', 0.5)) return; tone(700, 0.5, 'sawtooth', 0.06, -550); noise(0.35, 0.15, 900); },
+    caisse: () => joue('bonus', 0.4) || [660, 880, 1100].forEach((f, i) => tone(f, 0.07, 'square', 0.05, 0, i * 0.05)), recu: () => joue('brille', 0.4) || tone(1320, 0.12, 'triangle', 0.08), objet: () => joue('lance', 0.45) || tone(400, 0.15, 'square', 0.05, 300),
+    klaxon: () => { if (joue('klaxon', 0.65)) return; tone(330, 0.35, 'square', 0.1); tone(415, 0.35, 'square', 0.08); }, pop: () => { if (joue('bouchon', 0.65)) return; noise(0.08, 0.35, 3000); tone(900, 0.1, 'square', 0.05, -500); },
+    mouette: () => { if (joue('oiseau', 0.4, 1.35)) { joue('oiseau', 0.3, 1.5, 0.28); return; } tone(1100, 0.08, 'square', 0.05, -400); tone(900, 0.1, 'square', 0.05, -300, 0.09); },
+    plouf: () => { if (joue('plouf', 0.65)) return; noise(0.7, 0.4, 1900, -1600); tone(500, 0.3, 'sine', 0.08, -350); },
+    cale: () => { if (joue('cale', 0.5)) return; noise(0.5, 0.2, 400); tone(90, 0.4, 'sawtooth', 0.08, -30); }, tour: () => { if (joue('tour', 0.55)) return; tone(988, 0.1, 'square', 0.07); tone(1319, 0.2, 'square', 0.07, 0, 0.1); },
+    dernier: () => { joue('tour', 0.55); [784, 784, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.12, 'square', 0.08, 0, i * 0.14)); },
+    victoire: (p = 1) => { if (p <= 3 ? joue('fanfare', 0.5) : joue('dommage', 0.4)) return; (p <= 3 ? [523, 659, 784, 1047, 1319] : [523, 494, 523]).forEach((f, i) => tone(f, 0.22, 'square', 0.08, 0, i * 0.11)); },
+    // moteurs : un par joueur, grave au ralenti, aigu à fond (moteur enregistré, ou ronron généré s'il n'est pas chargé)
     moteurs(n) {
-      moteurs.forEach((m) => { try { m.o.stop(); m.o2.stop(); m.g.disconnect(); } catch (e) { /* déjà arrêté */ } }); moteurs = []; const a = n && audio(); if (!a) return; sortie = a;
-      for (let i = 0; i < n; i++) { const o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(a.destination); o.start(); o2.start(); moteurs.push({ o, o2, f, g }); }
+      moteurs.forEach((m) => { if (m.b) return m.b.stop(); try { m.o.stop(); m.o2.stop(); m.g.disconnect(); } catch (e) { /* déjà arrêté */ } }); moteurs = []; const a = n && audio(); if (!a) return; sortie = a;
+      for (let i = 0; i < n; i++) {
+        const b = MANETTE.boucle('moteur'); if (b) { moteurs.push({ b, g: b.g }); continue; }
+        const o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(MANETTE.sortie()); o.start(); o2.start(); moteurs.push({ o, o2, f, g, essai: a.currentTime });
+      }
     },
-    moteur(i, v, gaz, turbo) { const m = moteurs[i]; if (!m) return; const t = sortie.currentTime, u = Math.min(1.5, Math.abs(v)), rap = (u * 3.2) % 1, h = 52 + u * 74 + (u < 1 ? rap * 22 : 22) + (gaz ? 6 : 0) + (turbo ? 18 : 0); m.o.frequency.setTargetAtTime(h, t, 0.05); m.o2.frequency.setTargetAtTime(h * 0.502, t, 0.05); m.f.frequency.setTargetAtTime(260 + u * 620 + (gaz ? 220 : 0), t, 0.06); m.g.gain.setTargetAtTime((0.018 + u * 0.016 + (gaz ? 0.01 : 0)) / Math.sqrt(moteurs.length), t, 0.08); },
+    moteur(i, v, gaz, turbo) {
+      let m = moteurs[i]; if (!m) return; const t = sortie.currentTime, u = Math.min(1.5, Math.abs(v)), rap = (u * 3.2) % 1, vol = Math.sqrt(moteurs.length);
+      if (!m.b && t - m.essai > 1) { m.essai = t; const b = MANETTE.boucle('moteur'); if (b) { try { m.o.stop(); m.o2.stop(); m.g.disconnect(); } catch (e) { /* déjà arrêté */ } m = moteurs[i] = { b, g: b.g }; } }   // le son vient d'arriver : il prend le relais
+      if (m.b) { m.b.src.playbackRate.setTargetAtTime(0.72 + u * 0.95 + (u < 1 ? rap * 0.28 : 0.28) + (gaz ? 0.08 : 0) + (turbo ? 0.25 : 0), t, 0.06); m.g.gain.setTargetAtTime((0.11 + u * 0.08 + (gaz ? 0.05 : 0)) / vol, t, 0.08); return; }
+      const h = 52 + u * 74 + (u < 1 ? rap * 22 : 22) + (gaz ? 6 : 0) + (turbo ? 18 : 0); m.o.frequency.setTargetAtTime(h, t, 0.05); m.o2.frequency.setTargetAtTime(h * 0.502, t, 0.05); m.f.frequency.setTargetAtTime(260 + u * 620 + (gaz ? 220 : 0), t, 0.06); m.g.gain.setTargetAtTime((0.018 + u * 0.016 + (gaz ? 0.01 : 0)) / vol, t, 0.08);
+    },
   };
 
   const ITEM = {
@@ -68,7 +82,7 @@
   }
   function fermerCadre() {
     // on prévient le serveur avant de retirer l'écran, sinon il le croit branché pendant près d'une minute
-    const f = cadre; if (f) { f.classList.remove('on'); try { f.contentWindow.KART_FIN?.(); } catch (e) { /* cadre pas prêt */ } setTimeout(() => f.remove(), 600); }
+    const f = cadre, bus = MANETTE.sousBus; if (f) { f.classList.remove('on'); try { f.contentWindow.KART_FIN?.(); } catch (e) { /* cadre pas prêt */ } setTimeout(() => { f.remove(); try { bus?.disconnect(); } catch (e) { /* déjà coupé */ } }, 600); }
     cadre = null; lancer = false; window.ECRAN_ICI = null; document.body.classList.remove('kt-ici'); try { sessionStorage.removeItem(CLE_ICI); } catch (e) { /* stockage bloqué */ } }
   function ici() {
     const S = UI.state; try { sessionStorage.setItem(CLE_ICI, S.code); } catch (e) { /* stockage bloqué */ } lancer = true; if (!cadre) ouvrirCadre(S.code);
@@ -190,8 +204,9 @@
         if (g.phase === 'intro' && !g.karts?.[S.you] && g.participants.includes(S.you) && envoye !== S.code + S.you) { envoye = S.code + S.you; let k = {}; try { k = JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { /* stockage bloqué */ } UI.send('kart', k); }
         return;
       }
+      MANETTE.charger(ENREGISTRES);
       if (enPartie()) { if (!jeu || jeu.mort) ecran(); else { jeu.maj(g); montrer(g); } }
-      if (g.phase === 'roundEnd' && gagne !== g.round) { gagne = g.round; SONS.victoire(); }
+      if (g.phase === 'roundEnd' && gagne !== g.round) { gagne = g.round; joue('hourra', 0.45) || SONS.victoire(); }
     },
     live: { status: (S, g) => statusLabel(g), ready: (S, g) => MANETTE.readyChips(g), item: (S, g) => (g.me === 'race' ? itemTxt(g.myItem) : '—') },
     bind: (S, g, root) => {

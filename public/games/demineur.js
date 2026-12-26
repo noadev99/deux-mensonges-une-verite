@@ -141,10 +141,24 @@
   };
 
   // ═══ Animation : chrono et thermostat ═══
+  // bruitages : tic-tac de la bombe, module désamorcé, erreur, explosion
+  const { joue, salle } = MANETTE, bruit = { phase: '', cle: '', erreurs: 0, faits: 0, sec: -1 };
+  function bruits(S, g) {
+    MANETTE.charger(['tic', 'bip', 'coupe', 'juste', 'court-circuit', 'explosion', 'gagne', 'fanfare', 'hourra']);
+    const b = bruit, faits = g.bomb ? g.bomb.modules.filter((m) => m.solved).length : 0, erreurs = g.bomb?.strikes || 0;
+    if (salle(S) && b.phase) {
+      if (g.phase === 'bomb' && b.phase === 'bomb') { if (erreurs > b.erreurs) joue('court-circuit', 0.6); if (faits > b.faits) joue('juste', 0.5); }
+      if (g.phase === 'boom' && b.phase === 'bomb') { if (g.result?.defused) { joue('gagne', 0.5); joue('hourra', 0.4, 1, 0.5); } else joue('explosion', 1); }
+      if (g.phase === 'end' && b.phase !== 'end') MANETTE.podium();
+    }
+    Object.assign(b, { phase: g.phase, erreurs, faits });
+  }
   function anim() {
     raf = 0;
     if (!cur || cur.phase !== 'bomb') return;
     const left = timeLeft();
+    const sec = Math.ceil(left / 1000);
+    if (sec !== bruit.sec) { bruit.sec = sec; if (left > 0 && MANETTE.maitre(UI.state)) { joue('tic', 0.55); if (left < 30000) joue('bip', 0.2, 1.2); if (left < 10000) joue('tic', 0.55, 1.1, 0.5); } }
     const hide = cur.bomb.twist?.id === 'masque' && left > 30000;
     document.querySelectorAll('[data-timer]').forEach((el) => {
       el.textContent = hide ? '??:??' : fmt(left);
@@ -177,7 +191,7 @@
     tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
 
     onState: (S, g) => {
-      cur = g; recvAt = Date.now();
+      cur = g; recvAt = Date.now(); bruits(S, g);
       if (g.now) offset = g.now - Date.now();
       if (g.phase === 'bomb' && !raf) raf = requestAnimationFrame(anim);
       if (g.phase !== 'bomb') { armed = null; tab = 'bomb'; }
@@ -187,7 +201,7 @@
       root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; UI.refresh(); }));
       root.querySelectorAll('[data-cut]').forEach((b) => b.addEventListener('click', () => {
         const [m, i] = b.dataset.cut.split('|');
-        if (armed === `${m}${i}`) { armed = null; UI.send('cut', { m, i: Number(i) }); }
+        if (armed === `${m}${i}`) { armed = null; joue('coupe', 0.7); UI.send('cut', { m, i: Number(i) }); }
         else { armed = `${m}${i}`; UI.refresh(); setTimeout(() => { if (armed === `${m}${i}`) { armed = null; UI.refresh(); } }, 3000); }
       }));
       root.querySelectorAll('[data-dial]').forEach((b) => b.addEventListener('click', () => { const [m, d] = b.dataset.dial.split('|'); UI.send('dial', { m, d: Number(d) }); }));

@@ -31,12 +31,25 @@
   };
 
   // La mèche brûle de plus en plus vite (sans révéler quand la bombe explose)
+  // bruitages : la mèche brûle, le tic-tac accélère, la bombe passe de main en main puis explose
+  const { joue, salle, maitre } = MANETTE; let phaseAvant = '', coups = 0;
+  function bruits(S, g) {
+    MANETTE.charger(['meche', 'tic', 'lance', 'explosion', 'fanfare', 'hourra']);
+    if (g.phase === 'playing' && maitre(S)) MANETTE.fond('meche', 0.16, () => UI.state?.phase === 'playing' && UI.state.gameId === 'patate' && UI.state.game.phase === 'playing');
+    if (salle(S) && phaseAvant) {
+      if (g.phase === 'playing' && lastHolder !== null && g.holder !== lastHolder) joue('lance', 0.6);
+      if (g.phase === 'boom' && phaseAvant === 'playing') joue('explosion', 1);
+      if (g.phase === 'end' && phaseAvant !== 'end') MANETTE.podium();
+    }
+    phaseAvant = g.phase;
+  }
   function startFuse() {
     clearInterval(fuseTimer);
     fuseTimer = setInterval(() => {
       const el = document.querySelector('.pt-bomb');
       if (!el) return clearInterval(fuseTimer);
       const t = (Date.now() - litAt) / 1000;
+      if ((t > 15 || ++coups % 2) && maitre(UI.state)) { joue('tic', 0.5); if (t > 30) joue('tic', 0.5, 1.1, 0.25); }
       el.style.setProperty('--shake', `${Math.max(.12, .9 - t / 45)}s`);
     }, 500);
   }
@@ -103,6 +116,7 @@
     key: (S, g) => [g.phase, g.round, g.holder === S.you, g.phase === 'playing' ? g.holder : '', g.answers.length > 0].join('|'),
 
     onState: (S, g) => {
+      bruits(S, g);
       if (g.phase === 'playing') {
         if (!litAt || g.elapsed < 1500) litAt = Date.now() - g.elapsed;
         if (g.holder === S.you && lastHolder !== S.you) navigator.vibrate?.(150);

@@ -127,10 +127,26 @@
 
   // ═══ Animation locale : compte à rebours, jauge de secousse ═══
   let raf = 0, cur = null;
+  // bruitages : la course s'entend sur l'écran partagé (ou les téléphones), l'effort sur le téléphone de celui qui secoue
+  const { joue, salle } = MANETTE;
+  const bruit = { phase: '', feu: null, pris: 0, arrives: 0, compte: 0, effort: 0, moi: null };
+  function bruits(S, g) {
+    MANETTE.charger(['bip', 'sifflet', 'tour', 'dommage', 'foule', 'gagne', 'fanfare', 'hourra', ...(S.spectator ? [] : ['effort1', 'effort2', 'effort3', 'souffle'])]);
+    const b = bruit, neuf = g.phase !== b.phase;
+    if (!neuf && g.phase === 'race' && salle(S)) {
+      if (g.light && b.feu && g.light !== b.feu) joue(g.light === 'red' ? 'sifflet' : 'tour', 0.55);
+      if (g.caught.length > b.pris) joue('dommage', 0.45);
+      if (g.finished.length > b.arrives) joue('foule', 0.5);
+    }
+    if (!neuf && g.me === 'done' && b.moi === 'race') joue('souffle', 0.6);
+    if (neuf && b.phase && salle(S)) { if (g.phase === 'roundEnd') joue('gagne', 0.5); if (g.phase === 'end') MANETTE.podium(); }
+    Object.assign(b, { phase: g.phase, feu: g.light, pris: g.caught.length, arrives: g.finished.length, moi: g.me });
+  }
   function anim() {
     raf = 0;
     if (!cur || cur.phase !== 'race') return;
-    const left = goAt - Date.now();
+    const left = goAt - Date.now(), n = Math.ceil(left / 1000);
+    if (n !== bruit.compte) { if (salle(UI.state)) { if (n > 0 && n <= 3) joue('bip', 0.45); if (n === 0 && bruit.compte === 1) joue('sifflet', 0.55); } bruit.compte = n; }
     document.querySelectorAll('[data-count]').forEach((el) => {
       const txt = left > 0 ? String(Math.ceil(left / 1000)) : left > -900 ? 'SECOUE !' : '';
       if (el.textContent !== txt) { el.textContent = txt; el.classList.toggle('go', left <= 0); }
@@ -138,6 +154,7 @@
     const meter = document.querySelector('[data-meter]');
     if (meter) {
       const lvl = Math.min(1, (hasSensor() ? motion.level / 9 : tapLevel / 6));
+      if (racing && left <= 0 && lvl > 0.55 && Date.now() > bruit.effort) { bruit.effort = Date.now() + 1300 + Math.random() * 1500; joue(['effort1', 'effort2', 'effort3', 'effort2'][Math.floor(Math.random() * 4)], 0.3 + lvl * 0.25); }
       meter.style.width = `${Math.round(lvl * 100)}%`;
       const ico = document.querySelector('.dr-phone-ico');
       if (ico) ico.style.transform = `rotate(${(Math.random() - 0.5) * 60 * lvl}deg) scale(${1 + lvl * 0.3})`;
@@ -161,7 +178,7 @@
     tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
 
     onState: (S, g) => {
-      cur = g;
+      cur = g; bruits(S, g);
       racing = g.phase === 'race' && g.me === 'race';
       if (g.phase === 'race') {
         // heure du départ : fixée une fois par manche (après le départ, le serveur envoie 0)

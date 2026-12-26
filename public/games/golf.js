@@ -6,19 +6,21 @@
   const { tone, noise, colorOf, faceImg } = MANETTE;
   const vib = (p) => navigator.vibrate?.(p);
 
-  // ═══ Bruitages (générés, aucun fichier) ═══
+  // ═══ Bruitages : sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés ═══
+  const { joue } = MANETTE, ENREGISTRES = ['swing', 'golf', 'putt', 'sable', 'herbe', 'eau', 'feuilles', 'trou', 'bravo', 'tour'];
   const SONS = {
-    elan: (p) => noise(0.16, 0.05 + p * 0.1, 900, 2600),
+    elan: (p) => joue('swing', 0.2 + p * 0.45, 0.85 + p * 0.3) || noise(0.16, 0.05 + p * 0.1, 900, 2600),
     frappe: (club, p, sol) => {
-      if (club === 'putter') { tone(1500, 0.05, 'triangle', 0.16); tone(700, 0.05, 'sine', 0.12); return; }
-      if (sol === 'bunker') noise(0.35, 0.35, 2400, -1700);
+      if (club === 'putter') { if (joue('putt', 0.45)) return; tone(1500, 0.05, 'triangle', 0.16); tone(700, 0.05, 'sine', 0.12); return; }
+      if (sol === 'bunker') joue('sable', 0.6) || noise(0.35, 0.35, 2400, -1700);
+      if (joue('golf', 0.5 + p * 0.5, club === 'driver' ? 1.05 : 0.95)) { tone(240, 0.12, 'sine', 0.15 * p, -120); return; }
       noise(0.05, 0.4, 6000, -3000); tone(club === 'driver' ? 1900 : 1300, 0.09, 'triangle', 0.22, -700); tone(240, 0.12, 'sine', 0.25 * p, -120);
     },
-    rebond: (sol, f) => (sol === 'bunker' ? noise(0.3, 0.3, 1500, -900) : noise(0.09, Math.min(0.3, 0.05 + f * 0.012), sol === 'green' ? 520 : 380, -200)),
-    eau: () => { noise(0.7, 0.45, 2600, -2100); tone(320, 0.35, 'sine', 0.12, -200, 0.06); },
-    feuilles: () => noise(0.45, 0.22, 4200, -1500),
-    trou: () => { tone(900, 0.05, 'triangle', 0.2); tone(620, 0.07, 'triangle', 0.2, 0, 0.07); tone(480, 0.09, 'triangle', 0.18, 0, 0.15); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, 0, 0.42 + i * 0.1)); setTimeout(() => noise(1.6, 0.16, 1900, -900), 420); },
-    tour: () => { tone(660, 0.1, 'triangle', 0.1); tone(880, 0.14, 'triangle', 0.1, 0, 0.1); },
+    rebond: (sol, f) => joue(sol === 'bunker' ? 'sable' : 'herbe', Math.min(0.55, 0.12 + f * 0.03), 1.1) || (sol === 'bunker' ? noise(0.3, 0.3, 1500, -900) : noise(0.09, Math.min(0.3, 0.05 + f * 0.012), sol === 'green' ? 520 : 380, -200)),
+    eau: () => { if (joue('eau', 0.7)) return; noise(0.7, 0.45, 2600, -2100); tone(320, 0.35, 'sine', 0.12, -200, 0.06); },
+    feuilles: () => joue('feuilles', 0.7) || noise(0.45, 0.22, 4200, -1500),
+    trou: () => { const e = joue('trou', 0.7); if (e) joue('bravo', 0.6, 1, 0.45); else { tone(900, 0.05, 'triangle', 0.2); tone(620, 0.07, 'triangle', 0.2, 0, 0.07); tone(480, 0.09, 'triangle', 0.18, 0, 0.15); } [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, 0, 0.42 + i * 0.1)); if (!e) setTimeout(() => noise(1.6, 0.16, 1900, -900), 420); },
+    tour: () => { if (joue('tour', 0.4)) return; tone(660, 0.1, 'triangle', 0.1); tone(880, 0.14, 'triangle', 0.1, 0, 0.1); },
   };
 
   // ═══ Écran partagé ═══
@@ -58,7 +60,7 @@
   function manette() {
     manCharge = manCharge || import('/golf/manette/telephone.js').then((m) => m.creerManette({
       emettre: (d) => UI.emit('club', d), frapper: (c) => UI.send('swing', c), vibrer: vib,
-      son: { pret: () => tone(880, 0.07, 'triangle', 0.12), frappe: (p) => { noise(0.06, 0.4, 5000, -2500); tone(1300, 0.09, 'triangle', 0.2 + p * 0.1, -600); const f = document.querySelector('.gf-zone'); if (f) { f.classList.remove('coup'); void f.offsetWidth; f.classList.add('coup'); } } },
+      son: { pret: () => tone(880, 0.07, 'triangle', 0.12), frappe: (p) => { if (!joue('golf', 0.4 + p * 0.3)) { noise(0.06, 0.4, 5000, -2500); tone(1300, 0.09, 'triangle', 0.2 + p * 0.1, -600); } const f = document.querySelector('.gf-zone'); if (f) { f.classList.remove('coup'); void f.offsetWidth; f.classList.add('coup'); } } },
       surChange: () => peindre(),
     })).then((m) => { man = m; suivre(); return m; }).catch((e) => { manCharge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
     return manCharge;
@@ -182,6 +184,7 @@
     screen: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     onState: (S, g) => {
+      MANETTE.charger(S.spectator ? ENREGISTRES : ['golf']);
       if (S.spectator) { if (g.phase === 'play') ecran(); if (jeu && !jeu.mort) { jeu.maj(g); montrer(g); } } else {
         if (!(g.phase === 'play' && g.moi === 'joue')) document.body.classList.remove('golfmode');
         if (g.phase !== 'end') manette(); suivre();

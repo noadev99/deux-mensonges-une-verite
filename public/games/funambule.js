@@ -67,6 +67,7 @@
       if (dot) dot.style.transform = `translate(${x * 70}px, ${y * 70}px)`;
     }, 45);
   }
+  let phaseAvant = '';
   function stopCtl() { clearInterval(ctl.timer); ctl.timer = 0; }
 
   // --- télé : physique de toutes les billes ---
@@ -117,7 +118,7 @@
       const k = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
       if (vn > 0.25 && (!arena.hits[k] || now - arena.hits[k] > 400)) {
         arena.hits[k] = now; sendTv('hit', { a: a.id, b: b.id });
-        MANETTE.tone(180 + Math.random() * 60, 0.08, 'triangle', 0.12);
+        MANETTE.joue('bonk', Math.min(0.7, 0.2 + vn * 0.3), 1.1 + Math.random() * 0.4) || MANETTE.tone(180 + Math.random() * 60, 0.08, 'triangle', 0.12);
       }
     }
     for (const b of live) {
@@ -125,7 +126,7 @@
       b.out = true; b.outAt = now;
       const by = b.by && now - b.byAt < 2500 ? b.by : null;
       sendTv('fall', { pid: b.id, by });
-      MANETTE.tone(320, 0.45, 'sawtooth', 0.12, -240);
+      MANETTE.joue('tombe', 0.4, 1.2) || MANETTE.tone(320, 0.45, 'sawtooth', 0.12, -240);
       if (arena.practice) {                          // entraînement : on réapparaît près du centre
         setTimeout(() => { Object.assign(b, spawn(b.id, 0, 1, 0), { x: (Math.random() - 0.5) * 0.3, y: (Math.random() - 0.5) * 0.3 }); }, 900);
       }
@@ -210,7 +211,7 @@
       sim.y += sim.vy * dt * 0.55;
       if (Math.hypot(sim.x, sim.y) > radius(t, sim.level)) {
         sim.out = true;
-        if (!sim.sentFall) { sim.sentFall = true; UI.send('fall'); navigator.vibrate?.(250); MANETTE.tone(300, 0.4, 'sawtooth', 0.12, -200); }
+        if (!sim.sentFall) { sim.sentFall = true; UI.send('fall'); navigator.vibrate?.(250); MANETTE.joue('glisse', 0.45) || MANETTE.tone(300, 0.4, 'sawtooth', 0.12, -200); }
         if (sim.practice) { sim.falls++; setTimeout(() => { reset(); }, 700); }
       }
     } else if (t <= 0) { calibrate(); }
@@ -317,7 +318,8 @@
     key: (S, g) => [g.phase, g.round, g.practice, S.spectator ? '' : g.me, MANETTE.isReady(g, S.you), needsPermission(), hasSensor()].join('|'),
     screen: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     onState: (S, g) => {
-      cur = g;
+      cur = g; MANETTE.charger(['bonk', 'tombe', 'glisse', 'gagne', 'fanfare', 'hourra']);
+      if (g.phase !== phaseAvant) { if (phaseAvant && MANETTE.salle(S)) { if (g.phase === 'roundEnd') MANETTE.joue('gagne', 0.45); if (g.phase === 'end') MANETTE.podium(); } phaseAvant = g.phase; }
       if (g.phase === 'play' && g.shared) {
         const k = `${g.round}|${g.practice}|${g.seed}`;
         if (S.spectator) {

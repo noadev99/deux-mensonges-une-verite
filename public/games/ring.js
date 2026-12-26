@@ -4,14 +4,16 @@
 (() => {
   const { esc, P, av } = UI;
   const { tone, noise, colorOf, startPad, stopPad, kbResume, kbName } = MANETTE;
+  // sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés
+  const { joue } = MANETTE, ENREGISTRES = ['bip', 'sifflet', 'saut', 'pose', 'tronc', 'troncs', 'bonk', 'poing', 'tombe', 'glisse', 'gagne', 'fanfare', 'hourra'];
   const SONS = {
-    bip: () => tone(660, 0.16, 'square', 0.1), go: () => { tone(880, 0.12, 'square', 0.1); tone(1320, 0.35, 'square', 0.1, 0, 0.12); },
-    manche: () => [392, 494, 587, 784].forEach((f, i) => tone(f, 0.16, 'triangle', 0.11, 0, i * 0.1)),
-    saut: (v = 1) => tone(330, 0.16, 'sine', 0.16 * v, 420), reception: (v = 1) => { noise(0.07, 0.2 * v, 420); tone(120, 0.07, 'sine', 0.16 * v, -40); },
-    pose: (type) => { noise(0.35, type === 'rapide' ? 0.4 : 0.32, 420, -240); tone(type === 'rapide' ? 95 : 70, 0.25, 'sine', 0.32, -25); if (type === 'rapide') tone(420, 0.4, 'sawtooth', 0.05, 300); }, vole: () => { for (let i = 0; i < 6; i++) tone(150 + (i % 2) * 40, 0.07, 'sawtooth', 0.035, 0, i * 0.07); },
-    choc: () => { noise(0.16, 0.55, 1300, -900); tone(190, 0.2, 'square', 0.13, -120); tone(1200, 0.12, 'triangle', 0.09, -500, 0.03); }, oups: () => tone(520, 0.35, 'triangle', 0.12, -320), chute: () => tone(980, 1.0, 'sine', 0.085, -820),
+    bip: () => joue('bip', 0.5) || tone(660, 0.16, 'square', 0.1), go: () => { if (joue('sifflet', 0.5)) return; tone(880, 0.12, 'square', 0.1); tone(1320, 0.35, 'square', 0.1, 0, 0.12); },
+    manche: () => joue('gagne', 0.4) || [392, 494, 587, 784].forEach((f, i) => tone(f, 0.16, 'triangle', 0.11, 0, i * 0.1)),
+    saut: (v = 1) => joue('saut', 0.45 * v, 0.94 + Math.random() * 0.12) || tone(330, 0.16, 'sine', 0.16 * v, 420), reception: (v = 1) => { if (joue('pose', 0.4 * v)) return; noise(0.07, 0.2 * v, 420); tone(120, 0.07, 'sine', 0.16 * v, -40); },
+    pose: (type) => { if (joue('tronc', 0.55, type === 'rapide' ? 1.15 : 0.9)) { joue('troncs', 0.4, type === 'rapide' ? 1.2 : 1); return; } noise(0.35, type === 'rapide' ? 0.4 : 0.32, 420, -240); tone(type === 'rapide' ? 95 : 70, 0.25, 'sine', 0.32, -25); if (type === 'rapide') tone(420, 0.4, 'sawtooth', 0.05, 300); }, vole: () => { for (let i = 0; i < 6; i++) tone(150 + (i % 2) * 40, 0.07, 'sawtooth', 0.035, 0, i * 0.07); },
+    choc: () => { if (joue('bonk', 0.75)) { joue('poing', 0.5); return; } noise(0.16, 0.55, 1300, -900); tone(190, 0.2, 'square', 0.13, -120); tone(1200, 0.12, 'triangle', 0.09, -500, 0.03); }, oups: () => joue('glisse', 0.35, 1.15) || tone(520, 0.35, 'triangle', 0.12, -320), chute: () => joue('tombe', 0.35) || tone(980, 1.0, 'sine', 0.085, -820),
     alerte: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 520 : 700, 0.2, 'square', 0.08, 0, i * 0.24); }, ecroule: () => { noise(1.1, 0.5, 520, -400); tone(60, 0.8, 'sine', 0.35, -20); },
-    victoire: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.6 : 0.16, 'square', 0.08, 0, i * 0.13)),
+    victoire: () => { joue('hourra', 0.45, 1, 0.4); if (!joue('fanfare', 0.5)) [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.6 : 0.16, 'square', 0.08, 0, i * 0.13)); },
   };
 
   // ═══ Personnages : la bouille du joueur, avec quatre expressions ═══
@@ -117,7 +119,7 @@
     key: (S, g) => [g.phase, g.round, g.practice, g.phase === 'play' ? g.startedAt : '', S.spectator ? '' : g.me, S.spectator ? '' : MANETTE.isReady(g, S.you)].join('|'),
     screen: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
-    onState: (S, g) => { if (g.phase !== 'play') stopPad(); vueIci(); if (g.phase === 'intro' && (S.spectator || ici())) import('/rondins/ecran.js').catch(() => {}); },   // la 3D se télécharge pendant la lecture des règles
+    onState: (S, g) => { if (S.spectator || ici()) MANETTE.charger(ENREGISTRES); if (g.phase !== 'play') stopPad(); vueIci(); if (g.phase === 'intro' && (S.spectator || ici())) import('/rondins/ecran.js').catch(() => {}); },   // la 3D se télécharge pendant la lecture des règles
     live: { status: (S, g) => statusLabel(g.me, g), ready: (S, g) => MANETTE.readyChips(g) },
     bind: (S, g, root) => { if (S.spectator) kbResume(); if (g.phase === 'play' && !S.spectator) startPad(root, { vite: true, horloge: () => (jeu && !jeu.mort && ici() ? jeu.instant() : null) }); },
   });

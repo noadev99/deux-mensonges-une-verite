@@ -7,26 +7,28 @@
   const { tone, noise, colorOf } = MANETTE;
   const vib = (p) => navigator.vibrate?.(p);
 
-  // ═══ Bruitages (générés, aucun fichier) ═══
+  // ═══ Bruitages : sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés ═══
+  const { joue: entendre } = MANETTE, ENREGISTRES = ['tir', 'metal', 'vent', 'western', 'cloche', 'bottes', 'armer', 'corps', 'poing', 'coeur', 'tonnerre', 'rate', 'foule'];
   let vent = null;
   function souffler() {
     const a = MANETTE.audio(); if (!a || vent) return;
+    const e = MANETTE.boucle('vent', 0.16); if (e) { vent = { s: e, o: null }; return; }
     const b = a.createBuffer(1, a.sampleRate * 4, a.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < d.length; i++) { v += (Math.random() * 2 - 1 - v) * 0.12; d[i] = v; } for (let i = 0; i < 8000; i++) d[i] = d[i] * (i / 8000) + d[d.length - 8000 + i] * (1 - i / 8000);
-    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), og = a.createGain(); s.buffer = b; s.loop = true; s.loopEnd = (d.length - 8000) / a.sampleRate; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.8; g.gain.value = 0.16; o.frequency.value = 0.13; og.gain.value = 190; o.connect(og).connect(f.frequency); s.connect(f).connect(g).connect(a.destination); s.start(); o.start(); vent = { s, o };
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), og = a.createGain(); s.buffer = b; s.loop = true; s.loopEnd = (d.length - 8000) / a.sampleRate; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.8; g.gain.value = 0.16; o.frequency.value = 0.13; og.gain.value = 190; o.connect(og).connect(f.frequency); s.connect(f).connect(g).connect(MANETTE.sortie()); s.start(); o.start(); vent = { s, o };
   }
   const cloche = (f, v, d = 0) => [1, 2.01, 2.76, 5.4].forEach((k, i) => tone(f * k, 1.7 / (i + 1), 'sine', v / (i + 1), 0, d));
   const SONS = {
-    arrivee: () => { souffler(); for (let i = 0; i < 5; i++) setTimeout(() => { noise(0.07, 0.12, 900, -500); tone(3900 + i * 60, 0.05, 'sine', 0.025); }, 500 + i * 460); },
-    preparation: () => { tone(147, 1.5, 'triangle', 0.13); tone(220, 1.5, 'triangle', 0.08, 0, 0.12); tone(294, 1.2, 'triangle', 0.06, 0, 0.24); },
+    arrivee: () => { souffler(); entendre('western', 0.4); if (entendre('bottes', 0.5, 1, 0.5)) { for (let i = 0; i < 4; i++) tone(3900 + i * 60, 0.05, 'sine', 0.02, 0, 0.55 + i * 0.62); return; } for (let i = 0; i < 5; i++) setTimeout(() => { noise(0.07, 0.12, 900, -500); tone(3900 + i * 60, 0.05, 'sine', 0.025); }, 500 + i * 460); },
+    preparation: () => { entendre('armer', 0.7); tone(147, 1.5, 'triangle', 0.13); tone(220, 1.5, 'triangle', 0.08, 0, 0.12); tone(294, 1.2, 'triangle', 0.06, 0, 0.24); },
     silence: () => tone(1180, 0.9, 'sine', 0.035, -420),
-    coeur: () => { tone(58, 0.13, 'sine', 0.42, -14); tone(50, 0.15, 'sine', 0.3, -12, 0.2); },
-    feu: () => { cloche(620, 0.22); tone(880, 0.14, 'square', 0.12); },
-    tir: (v = 1) => { noise(0.05, 0.9 * v, 9000, -5000); noise(0.32, 0.7 * v, 2600, -2300); tone(95, 0.22, 'sine', 0.55 * v, -50); [0.14, 0.3, 0.52].forEach((t, i) => setTimeout(() => noise(0.5, (0.17 * v) / (i + 1), 900, -600), t * 1000)); },
-    touche: () => { noise(0.12, 0.45, 700, -450); tone(110, 0.16, 'sine', 0.35, -50); }, chute: () => { noise(0.35, 0.5, 340, -230); tone(55, 0.25, 'sine', 0.45, -15); },
-    metal: () => { tone(2300, 0.07, 'triangle', 0.07); tone(3400, 0.05, 'triangle', 0.05, 0, 0.03); },
-    faute: () => { tone(233, 0.28, 'sawtooth', 0.1); tone(208, 0.28, 'sawtooth', 0.1, 0, 0.26); tone(175, 0.7, 'sawtooth', 0.11, -30, 0.52); },
-    victoire: () => [392, 523, 659, 784, 659, 1047].forEach((f, i) => tone(f, i === 5 ? 0.7 : 0.17, 'triangle', 0.13, 0, i * 0.13)),
-    tonnerre: () => setTimeout(() => { noise(2.4, 0.4, 260, -190); noise(1.2, 0.25, 500, -400); }, 700),
+    coeur: () => { if (entendre('coeur', 0.9)) return; tone(58, 0.13, 'sine', 0.42, -14); tone(50, 0.15, 'sine', 0.3, -12, 0.2); },
+    feu: () => { if (!entendre('cloche', 0.8)) cloche(620, 0.22); tone(880, 0.14, 'square', 0.12); },
+    tir: (v = 1) => { if (entendre('tir', 1 * v, 0.96 + Math.random() * 0.08)) { tone(95, 0.22, 'sine', 0.35 * v, -50); return; } noise(0.05, 0.9 * v, 9000, -5000); noise(0.32, 0.7 * v, 2600, -2300); tone(95, 0.22, 'sine', 0.55 * v, -50); [0.14, 0.3, 0.52].forEach((t, i) => setTimeout(() => noise(0.5, (0.17 * v) / (i + 1), 900, -600), t * 1000)); },
+    touche: () => { if (entendre('poing', 0.8)) return; noise(0.12, 0.45, 700, -450); tone(110, 0.16, 'sine', 0.35, -50); }, chute: () => { if (entendre('corps', 0.9)) return; noise(0.35, 0.5, 340, -230); tone(55, 0.25, 'sine', 0.45, -15); },
+    metal: () => { if (entendre('metal', 0.35)) return; tone(2300, 0.07, 'triangle', 0.07); tone(3400, 0.05, 'triangle', 0.05, 0, 0.03); },
+    faute: () => { if (entendre('rate', 0.55)) return; tone(233, 0.28, 'sawtooth', 0.1); tone(208, 0.28, 'sawtooth', 0.1, 0, 0.26); tone(175, 0.7, 'sawtooth', 0.11, -30, 0.52); },
+    victoire: () => { entendre('foule', 0.45, 1, 0.3); if (!entendre('western', 0.5)) [392, 523, 659, 784, 659, 1047].forEach((f, i) => tone(f, i === 5 ? 0.7 : 0.17, 'triangle', 0.13, 0, i * 0.13)); },
+    tonnerre: () => setTimeout(() => { if (entendre('tonnerre', 0.6)) return; noise(2.4, 0.4, 260, -190); noise(1.2, 0.25, 500, -400); }, 700),
     fin: () => { try { vent?.s.stop(); vent?.o.stop(); } catch (e) { /* déjà arrêté */ } vent = null; },
   };
   const bang = () => { if (!document.body.classList.contains('duelici')) SONS.tir(0.8); vib([70]); };   // en vue « ici », le coup est joué par la scène
@@ -201,6 +203,7 @@
     key: (S, g) => [g.cur?.me === 'duel' && ['place', 'aim', 'fire'].includes(g.phase) ? 'duel' : g.phase, g.round, g.cur?.myBet, MANETTE.isReady(g, S.you)].join('|'),
     screen: (S, g) => screens[g.phase](S, g),
     onState: (S, g) => {
+      MANETTE.charger(S.spectator || ici() ? ENREGISTRES : ['tir']);
       cur = g; const avant = phase, neuf = g.phase !== phase; phase = g.phase;
       if (S.spectator) { if (enPartie()) { if (jeu && !jeu.mort) jeu.maj(g); else ecran(); } if (g.phase === 'fire' && neuf && (!jeu || jeu.mort)) signal(); return; }
       joue = g.cur?.me === 'duel' && ['place', 'aim', 'fire'].includes(g.phase);

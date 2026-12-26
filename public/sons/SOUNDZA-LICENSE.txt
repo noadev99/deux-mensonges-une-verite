@@ -1,0 +1,75 @@
+Sound effects from Soundza (https://soundza.com)
+
+The sound files in this folder (the "Sounds") come from Soundza and are used under
+the Soundza Standard License: https://soundza.com/license
+
+The Sounds are NOT covered by this project's own license (if any). They may be used
+only as part of this game. They may not be extracted, resold or redistributed on
+their own, and they may not be used to train AI models.
+
+Les sons ont été raccourcis, passés en mono et mis au même volume. Origine :
+
+- armer.mp3 : Short Gun Cock Click — https://soundza.com/sound/short-gun-cock-click
+- atterrit.mp3 : Rally Car Landing Impact — https://soundza.com/sound/rally-car-landing-impact
+- bip.mp3 : Countdown Beep Single — https://soundza.com/sound/countdown-beep-single
+- bonk.mp3 : Deep Bonk Hit — https://soundza.com/sound/deep-bonk-hit
+- bonus.mp3 : Item Pickup — https://soundza.com/sound/item-pickup
+- bottes.mp3 : Hiking Boot Footsteps on Gravel — https://soundza.com/sound/hiking-boot-footsteps-on-gravel
+- bouchon.mp3 : Champagne Cork Pop — https://soundza.com/sound/champagne-cork-pop
+- bravo.mp3 : Polite Crowd Applause Short — https://soundza.com/sound/polite-crowd-applause-short
+- brille.mp3 : Shiny Item Pickup — https://soundza.com/sound/shiny-item-pickup
+- buzzer.mp3 : Car Wash Buzzer — https://soundza.com/sound/car-wash-buzzer
+- cale.mp3 : Old Scooter Engine Stopping — https://soundza.com/sound/old-scooter-engine-stopping
+- cloche.mp3 : Church Bell Strike — https://soundza.com/sound/church-bell-strike
+- coeur.mp3 : Single Heartbeat — https://soundza.com/sound/single-heartbeat
+- cogne.mp3 : Car Door Slam — https://soundza.com/sound/car-door-slam
+- corps.mp3 : Heavy Body Fall on Dirt — https://soundza.com/sound/heavy-body-fall-on-dirt
+- coupe.mp3 : Scissors Snip 3 — https://soundza.com/sound/scissors-snip-3
+- court-circuit.mp3 : Electrical Fault Zap Tonal — https://soundza.com/sound/electrical-fault-zap-tonal
+- demarrage.mp3 : Big Block V8 Engine Rev — https://soundza.com/sound/big-block-v8-engine-rev
+- derape.mp3 : Tire Squeal Brake — https://soundza.com/sound/tire-squeal-brake
+- dommage.mp3 : Small Crowd Aww Reaction — https://soundza.com/sound/small-crowd-aww-reaction
+- eau.mp3 : Splash — https://soundza.com/sound/splash
+- effort1.mp3 : Male Effort Grunt — https://soundza.com/sound/male-effort-grunt
+- effort2.mp3 : Human Heave Grunt — https://soundza.com/sound/human-heave-grunt
+- effort3.mp3 : Female Effort Grunt — https://soundza.com/sound/female-effort-grunt
+- explosion.mp3 : Big Explosion Burst — https://soundza.com/sound/big-explosion-burst
+- fanfare.mp3 : Level Up Success Fanfare — https://soundza.com/sound/level-up-success-fanfare
+- faux.mp3 : Wrong Answer Buzzer Short — https://soundza.com/sound/wrong-answer-buzzer-short
+- feuilles.mp3 : Crunching Dry Leaves in Hand 13 — https://soundza.com/sound/crunching-dry-leaves-in-hand-13
+- foule.mp3 : Small Crowd Cheer Expression — https://soundza.com/sound/small-crowd-cheer-expression
+- gagne.mp3 : Game Round Win Stinger — https://soundza.com/sound/game-round-win-stinger
+- glisse.mp3 : Swanee Whistle Down — https://soundza.com/sound/swanee-whistle-down
+- golf.mp3 : Golf Ball Strike — https://soundza.com/sound/golf-ball-strike
+- herbe.mp3 : Soft Footstep on Grass — https://soundza.com/sound/soft-footstep-on-grass
+- hourra.mp3 : Small Crowd Cheering with Whistles — https://soundza.com/sound/small-crowd-cheering-with-whistles
+- juste.mp3 : Correct Answer Ding — https://soundza.com/sound/correct-answer-ding
+- klaxon.mp3 : Clown Horn Honk — https://soundza.com/sound/clown-horn-honk
+- lance.mp3 : Bamboo Swoosh 8 — https://soundza.com/sound/bamboo-swoosh-8
+- meche.mp3 : Burning Fuse Short — https://soundza.com/sound/burning-fuse-short
+- metal.mp3 : Light Armor — https://soundza.com/sound/light-armor
+- moteur.mp3 : Lawn Tractor Engine Loop — https://soundza.com/sound/lawn-tractor-engine-loop
+- oiseau.mp3 : Water Bird Honk — https://soundza.com/sound/water-bird-honk
+- plouf.mp3 : Big Water Splash — https://soundza.com/sound/big-water-splash
+- poing.mp3 : Punch to Body — https://soundza.com/sound/punch-to-body
+- pose.mp3 : Landing Jump on Dirt — https://soundza.com/sound/landing-jump-on-dirt
+- putt.mp3 : Ping Pong Ball Hit — https://soundza.com/sound/ping-pong-ball-hit
+- rate.mp3 : Sad Party Blower — https://soundza.com/sound/sad-party-blower
+- sable.mp3 : Sand Footstep — https://soundza.com/sound/sand-footstep
+- saut.mp3 : Game Jump Boing — https://soundza.com/sound/game-jump-boing
+- sifflet.mp3 : Short Referee Whistle Blow — https://soundza.com/sound/short-referee-whistle-blow
+- souffle.mp3 : Heavy Exhale Breath — https://soundza.com/sound/heavy-exhale-breath
+- swing.mp3 : Axe Swing Whoosh — https://soundza.com/sound/axe-swing-whoosh
+- tic.mp3 : clock tick 01 — https://soundza.com/sound/clock-tick-01
+- tir.mp3 : Classic Gunshot — https://soundza.com/sound/classic-gunshot
+- tole.mp3 : Rally Car Metal Impact — https://soundza.com/sound/rally-car-metal-impact
+- tombe.mp3 : Cartoon Fall Whistle — https://soundza.com/sound/cartoon-fall-whistle
+- tonnerre.mp3 : Close Thunder Strike — https://soundza.com/sound/close-thunder-strike
+- toupie.mp3 : Distant Car Tire Screech — https://soundza.com/sound/distant-car-tire-screech
+- tour.mp3 : Typewriter Ding — https://soundza.com/sound/typewriter-ding-1
+- tronc.mp3 : Wooden Barrel Impact — https://soundza.com/sound/wooden-barrel-impact
+- troncs.mp3 : Logs Thrown Clattering — https://soundza.com/sound/logs-thrown-clattering
+- trou.mp3 : Stone Drop in Metal Can 1 — https://soundza.com/sound/stone-drop-in-metal-can-1
+- turbo.mp3 : Fire Spell 1 — https://soundza.com/sound/fire-spell-1
+- vent.mp3 : Strong Desert Wind — https://soundza.com/sound/strong-desert-wind
+- western.mp3 : Distorted Western Guitar — https://soundza.com/sound/distorted-western-guitar

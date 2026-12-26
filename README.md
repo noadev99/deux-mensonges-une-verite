@@ -102,3 +102,9 @@ Tout est dans `public/kart/` (Three.js et Rapier sont partagés avec le golf, da
 L'écran calcule la course, le serveur garde salons, joueurs, points et classement. Un joueur seul peut aussi tout faire sur son téléphone (« Jouer sur ce téléphone ») : l'écran s'ouvre dans la page, sous la manette (`?ici=1`), et reçoit les commandes directement ; test : `node tests/kart-tel.mjs android` ou `iphone`. Si un téléphone se coupe, un robot conduit jusqu'à son retour. La qualité baisse toute seule si l'ordinateur peine ; on peut la forcer avec `?qualite=0` à `3` dans l'adresse de l'écran.
 
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).
+
+## 🔊 Les bruitages
+
+Les sons enregistrés sont dans `public/sons/` (environ 900 Ko en tout). Ils viennent de [Soundza](https://soundza.com) et ne suivent pas la licence du projet : voir `public/sons/SOUNDZA-LICENSE.txt`, à garder avec eux.
+
+Dans `public/js/manette.js` : `charger([...])` télécharge les sons d'un jeu pendant ses règles, `joue(nom, volume, vitesse, délai)` en joue un et renvoie `false` s'il n'est pas prêt (le jeu garde alors son bruitage généré), `boucle` et `fond` servent aux moteurs, au vent et à la mèche.

@@ -7,13 +7,62 @@
   const { esc } = UI;
 
   // ═══ Sons (aucun fichier) ═══
-  let actx = null;
+  let actx = null, bus = null, voulu = false;
+  // course affichée dans un cadre sur le téléphone : on emprunte le son de la page, seule à recevoir les appuis du joueur
+  const parente = (() => { try { return window.parent !== window ? window.parent.MANETTE || null : null; } catch (e) { return null; } })();
+  const sortie = () => { if (!bus) { bus = actx.createGain(); bus.connect(actx.destination); if (parente) parente.sousBus = bus; } return bus; };
   const audio = () => {
-    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
-    if (actx && actx.state === 'suspended') actx.resume();
+    if (parente) { const a = parente.audio(); if (a && a !== actx) { actx = a; bus = null; decoder(); } return actx; }
+    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) { actx = new C(); decoder(); } }
+    if (actx && actx.state !== 'running') actx.resume?.()?.catch?.(() => {});
     return actx;
   };
-  document.addEventListener('pointerdown', () => { if (document.body.classList.contains('tv')) audio(); });
+  for (const e of ['pointerdown', 'touchend', 'click']) document.addEventListener(e, () => { if (voulu || document.body.classList.contains('tv')) audio(); }, { capture: true, passive: true });
+
+  // ═══ Sons enregistrés (public/sons, voir SOUNDZA-LICENSE.txt) ═══
+  // Chaque jeu charge les siens pendant ses règles. joue() renvoie false si le son n'est pas prêt : le jeu garde alors son bruitage généré.
+  const sons = {}, fonds = {};
+  function charger(noms) {
+    voulu = true;
+    for (const n of noms) {
+      if (sons[n]) continue;
+      const s = sons[n] = { octets: null, tampon: null, debut: 0, dernier: 0 };
+      fetch(`/sons/${n}.mp3?v=${window.BUILD || ''}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((o) => { s.octets = o; decoder(); }).catch(() => { setTimeout(() => { if (sons[n] === s) delete sons[n]; }, 15000); });
+    }
+  }
+  function decoder() {
+    if (!actx) return;
+    for (const s of Object.values(sons)) {
+      if (!s.octets) continue; const o = s.octets; s.octets = null;
+      actx.decodeAudioData(o, (b) => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.008) i++; s.debut = i < d.length ? i / b.sampleRate : 0; s.tampon = b; }, () => {});
+    }
+  }
+  function joue(nom, v = 0.5, vitesse = 1, delai = 0) {
+    const s = sons[nom]; if (!s?.tampon || !actx) return false;
+    if (actx.state !== 'running') { audio(); return true; }            // muet tant que personne n'a touché l'écran : rien ne s'empile
+    const t = actx.currentTime + delai; if (Math.abs(t - s.dernier) < 0.05) return true; s.dernier = t;
+    const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = s.tampon; src.playbackRate.value = vitesse; g.gain.value = v;
+    src.connect(g).connect(sortie()); src.start(t, s.debut); return true;
+  }
+  // boucle sans raccord audible : la fin du son se fond dans son début
+  function boucle(nom, v = 0) {
+    const s = sons[nom]; if (!s?.tampon || !actx) return null;
+    if (!s.boucle) {
+      const b = s.tampon, sr = b.sampleRate, bord = Math.floor(sr * 0.08), f = Math.floor(sr * 0.25), d = b.getChannelData(0), n = d.length - bord * 2 - f, c = actx.createBuffer(1, n, sr), r = c.getChannelData(0);
+      for (let i = 0; i < n; i++) { const k = i / f; r[i] = k < 1 ? d[bord + i] * Math.sqrt(k) + d[bord + n + i] * Math.sqrt(1 - k) : d[bord + i]; } s.boucle = c;
+    }
+    const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = s.boucle; src.loop = true; g.gain.value = v; src.connect(g).connect(sortie()); src.start(0, Math.random() * s.boucle.duration);
+    return { src, g, stop() { try { src.stop(); } catch (e) { /* déjà arrêté */ } g.disconnect(); } };
+  }
+  // bruit de fond : s'arrête tout seul dès que « actif » devient faux (fin de manche, retour au salon…)
+  function fond(nom, v, actif) {
+    if (fonds[nom]) return; const f = fonds[nom] = { b: null };
+    const suivre = () => { if (!actif()) { clearInterval(f.t); f.b?.stop(); delete fonds[nom]; } else if (!f.b && actx?.state === 'running') { f.b = boucle(nom, 0); f.b?.g.gain.setTargetAtTime(v, actx.currentTime, 0.3); } };
+    f.t = setInterval(suivre, 200); suivre();
+  }
+  // qui fait entendre la salle : l'écran partagé, sinon les téléphones (et un seul, celui de l'hôte, pour les bruits répétés)
+  const salle = (S) => !!(S.spectator || !S.tv), maitre = (S) => !!(S.spectator || (!S.tv && S.hostId === S.you));
+  const podium = () => { joue('fanfare', 0.5); joue('hourra', 0.4, 1, 0.5); };
   function tone(freq, dur, type = 'square', vol = 0.12, slide = 0, delay = 0) {
     const a = audio(); if (!a) return;
     const t = a.currentTime + delay;
@@ -21,7 +70,7 @@
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g).connect(sortie()); o.start(t); o.stop(t + dur + 0.02);
   }
   function noise(dur, vol = 0.25, freq = 800, slide = 0) {
     const a = audio(); if (!a) return;
@@ -32,7 +81,7 @@
     src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, a.currentTime);
     if (slide) f.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), a.currentTime + dur);
     g.gain.value = vol;
-    src.connect(f).connect(g).connect(a.destination); src.start();
+    src.connect(f).connect(g).connect(sortie()); src.start();
   }
 
   // ═══ Télé : dernière commande reçue de chaque joueur ═══
@@ -236,7 +285,7 @@
 
   window.MANETTE = {
     readyBtn, readyChips, practiceBanner, isReady,
-    audio, tone, noise, inputs, faceImg, colorOf,
+    audio, tone, noise, charger, joue, boucle, fond, salle, maitre, podium, sortie: () => audio() && sortie(), sousBus: null, inputs, faceImg, colorOf,
     startPad, stopPad, etatPad: () => pad, envoyerPad: () => pad && padFlush?.(), keyboard, kbResume,
     kbName: () => kb?.name || null,
   };
