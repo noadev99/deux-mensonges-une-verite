@@ -13,11 +13,13 @@
   const sortie = () => { if (!bus) { bus = actx.createGain(); bus.connect(actx.destination); if (parente) parente.sousBus = bus; } return bus; };
   const audio = () => {
     if (parente) { const a = parente.audio(); if (a && a !== actx) { actx = a; bus = null; decoder(); } return actx; }
+    // iPhone : sans écran partagé, le jeu s'entend même en mode silencieux (comme une vidéo) ; avec une télé, on ne coupe pas la musique du téléphone
+    try { if (navigator.audioSession) { const t = UI.state?.tv ? 'auto' : 'playback'; if (navigator.audioSession.type !== t) navigator.audioSession.type = t; } } catch (e) { /* réglage refusé */ }
     if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) { actx = new C(); decoder(); } }
     if (actx && actx.state !== 'running') actx.resume?.()?.catch?.(() => {});
     return actx;
   };
-  for (const e of ['pointerdown', 'touchend', 'click']) document.addEventListener(e, () => { if (voulu || document.body.classList.contains('tv')) audio(); }, { capture: true, passive: true });
+  for (const e of ['pointerdown', 'touchend', 'click']) document.addEventListener(e, () => { if (voulu || UI.state || document.body.classList.contains('tv')) audio(); }, { capture: true, passive: true });
 
   // ═══ Sons enregistrés (public/sons, voir SOUNDZA-LICENSE.txt) ═══
   // Chaque jeu charge les siens pendant ses règles. joue() renvoie false si le son n'est pas prêt : le jeu garde alors son bruitage généré.
