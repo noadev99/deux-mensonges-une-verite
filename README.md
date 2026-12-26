@@ -33,7 +33,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🗡️ Le Complot — des traîtres cachés sabotent vos missions, démasquez-les | 5–10 |
 | 🤝 Les Alliances — alliances secrètes, coffres communs… puis fidèle ou poignard | 3–10 |
 | 🧼 Le ring savonneux — action en temps réel sur la télé : les téléphones sont des manettes (joystick + A/B) | 2–6 |
-| 🏎️ Les Bolides — course de petites voitures sur la télé : drifts qui chargent un turbo, départ canon, aspiration, objets (piment, savon, bouchon, klaxon, mouette), 4 circuits | 2–6 |
+| 🏎️ Les Bolides — karting en 3D : le téléphone est le volant (on le penche), écran partagé, robots, 4 circuits (parc, désert, port, neige), dérapages qui chargent un turbo, départ canon, tremplins, raccourcis, objets (piment, savon, bouchon, klaxon, mouette) | 1–6 |
 | 🚩 La Course au drapeau — on secoue son téléphone pour courir : sprint, feu rouge / feu vert, mât savonné (pas de capteur ? on tape vite à l'écran) | 2–12 |
 | 💣 Le Démineur — coopératif contre la montre : bombe qui grossit avec le nombre de joueurs (3 à 8 modules), 7 types de modules et 19 variantes tirées au hasard dont des modules très durs 💀 (câbles multiples, code, interrupteurs binaires, flèches), pièges (fiches tournantes, chrono masqué, court-circuit), règles spéciales à 3 joueurs (chacun ses modules, relais, capitaine, muet, fiches anonymes), manuel découpé entre les joueurs, mode Expert | 2–10 |
 | 🔔 Le Buzzer — quiz de rapidité sans propositions : le premier qui buzze répond à voix haute (ou l'écrit), le maître du jeu (l'hôte, qui voit la réponse) valide (+100 / −50 et main aux autres) ; l'hôte peut aussi jouer, estimations (le plus proche gagne), questions « sur nous » (deviner ce qu'un ami a répondu en début de partie), 3 dernières questions à double mise ; difficulté au choix : classique, difficile 🔥 ou de plus en plus dur (par défaut) | 2–12 |
@@ -75,3 +75,16 @@ Ajouter un jeu : voir [games/README.md](games/README.md).
 
 Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne = une entrée, rangée sous un titre `# NOM`
 (les `|` séparent les champs, par ex. `Question ?|Réponse`). Les doublons sont retirés automatiquement.
+
+## 🏎️ Les Bolides (karting 3D)
+
+Tout est dans `public/kart/` (Three.js et Rapier sont partagés avec le golf, dans `public/golf/vendor/`) :
+
+- `parcours/` : tracés, surfaces, tremplins, raccourcis (aucune dépendance à la 3D, testable avec Node) ;
+- `physique/monde.js` : la course (conduite, dérapage, turbo, objets, tours) à 60 pas par seconde ; `physique/pilote.js` : les robots ;
+- `moteur/`, `vehicule/` : décor, lumière, effets, caméras, karts ; `modeles.json` : les karts et leurs réglages ;
+- `manette/volant.js` : l'inclinaison du téléphone devient le volant ; `ecran.js` relie le tout ; `interface.js` affiche place, tours, chrono, jauge, mini-carte.
+
+L'écran calcule la course, le serveur garde salons, joueurs, points et classement. Si un téléphone se coupe, un robot conduit jusqu'à son retour. La qualité baisse toute seule si l'ordinateur peine ; on peut la forcer avec `?qualite=0` à `3` dans l'adresse de l'écran.
+
+Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).

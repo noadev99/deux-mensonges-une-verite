@@ -6,8 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "golf:vendor": "node outils/golf-vendor.mjs",
-    "test:golf": "node --test tests/*.test.mjs",
-    "test:golf:partie": "node tests/golf-partie.mjs"
+    "test:golf": "node --test tests/golf-*.test.mjs",
+    "test:golf:partie": "node tests/golf-partie.mjs",
+    "test:kart": "node --test tests/kart-course.test.mjs",
+    "test:kart:partie": "node tests/kart-partie.mjs"
   },
   "engines": {
     "node": ">=18"

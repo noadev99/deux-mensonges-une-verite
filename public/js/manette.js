@@ -63,7 +63,9 @@
     document.body.classList.remove('padmode');
     pad = null;
   }
-  function startPad(root) {
+  // lire(pad) → { x, y } : remplace le joystick (volant par inclinaison, bouton gaz…)
+  let padFlush = null;
+  function startPad(root, { lire = null } = {}) {
     stopPad();
     const el = root.querySelector('.pad');
     if (!el) return;
@@ -73,7 +75,7 @@
     const R = 60;
     const flush = () => {
       if (!pad) return;
-      const msg = { x: Math.round(pad.x * 100) / 100, y: Math.round(pad.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c };
+      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c };
       const k = JSON.stringify(msg);
       const now = Date.now();
       if (k === pad.sent && now - pad.lastSend < 300) return;           // rien n'a changé
@@ -81,10 +83,11 @@
       pad.sent = k; pad.lastSend = now;
       UI.emit('ctl', msg);
     };
-    pad.beat = setInterval(flush, 300); // renvoie l'état de temps en temps (au cas où un message se perd)
+    padFlush = flush; pad.beat = setInterval(flush, 300); // renvoie l'état de temps en temps (au cas où un message se perd)
     const zone = el.querySelector('.pad-left');
     const setKnob = () => { knob.style.transform = `translate(${pad.x * R}px, ${pad.y * R}px)`; };
     zone.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;             // un bouton posé dans la zone reste un bouton
       e.preventDefault();
       if (pad.stickId != null) return;
       pad.stickId = e.pointerId; zone.setPointerCapture?.(e.pointerId);
@@ -230,7 +233,7 @@
   window.MANETTE = {
     readyBtn, readyChips, practiceBanner, isReady,
     audio, tone, noise, inputs, faceImg, colorOf,
-    startPad, stopPad, keyboard, kbResume,
+    startPad, stopPad, envoyerPad: () => pad && padFlush?.(), keyboard, kbResume,
     kbName: () => kb?.name || null,
   };
 })();

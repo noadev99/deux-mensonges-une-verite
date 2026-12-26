@@ -314,7 +314,7 @@ const UI = (() => {
   // iPhone : secouer le téléphone après avoir tapé du texte ouvre « Annuler Saisie » par-dessus le jeu.
   // Safari n'oublie le texte tapé qu'au rechargement : on recharge une fois, pendant l'intro des jeux à mouvement.
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const SHAKE_GAMES = ['golf', 'drapeau', 'duel', 'funambule'];
+  const SHAKE_GAMES = ['bolides', 'golf', 'drapeau', 'duel', 'funambule'];
   let typed = false;
   document.addEventListener('input', (e) => { if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])')) typed = true; }, true);
   const forgetTyping = (s) => {

@@ -1,0 +1,6 @@
+{
+  "classique": { "nom": "Le Classique", "desc": "Équilibré partout", "vmax": 1, "acc": 1, "tour": 1, "masse": 1, "notes": [3, 3, 3] },
+  "fusee": { "nom": "La Fusée", "desc": "Très rapide, démarre doucement", "vmax": 1.035, "acc": 0.82, "tour": 0.95, "masse": 1.1, "notes": [5, 2, 2] },
+  "puce": { "nom": "La Puce", "desc": "Vive et maniable, mais légère", "vmax": 0.975, "acc": 1.25, "tour": 1.12, "masse": 0.8, "notes": [2, 5, 5] },
+  "costaud": { "nom": "Le Costaud", "desc": "Lourd : il bouscule tout le monde", "vmax": 1.02, "acc": 0.9, "tour": 0.93, "masse": 1.5, "notes": [4, 2, 2] }
+}
