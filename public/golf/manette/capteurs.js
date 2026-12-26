@@ -8,6 +8,8 @@ export function creerCapteurs(surMesure) {
   let signe = ios ? -1 : 1, vote = 0, tPrec = 0, euler = null, qE = null, tE = 0, actif = false;
   const demandable = () => typeof window.DeviceMotionEvent?.requestPermission === 'function';
 
+  // instant réel de la mesure : si le téléphone s'est figé un moment, les mesures en attente gardent leur heure
+  const instant = (e) => { const n = performance.now(); return e.timeStamp <= n && n - e.timeStamp < 2000 ? e.timeStamp : n; };
   function motion(e) {
     const a = e.accelerationIncludingGravity, r = e.rotationRate; if (!a || a.x == null) return;
     const t = e.timeStamp || performance.now(), dt = tPrec ? Math.min(0.1, Math.max(0.002, (t - tPrec) / 1000)) : 1 / 60; tPrec = t;
@@ -20,7 +22,7 @@ export function creerCapteurs(surMesure) {
     }
     haut = haut.map((v) => v * signe);
     if (r && r.alpha != null && (r.alpha || r.beta || r.gamma)) {
-      C.gyro = true; axes.apprendre(r, haut, dt); const w = axes.lire(r); surMesure(attitude.maj(w, haut, dt), w, dt);
+      C.gyro = true; axes.apprendre(r, haut, dt); const w = axes.lire(r); surMesure(attitude.maj(w, haut, dt), w, dt, instant(e));
     }
   }
   // secours sans gyroscope : on déduit la rotation de l'orientation
@@ -34,7 +36,7 @@ export function creerCapteurs(surMesure) {
     if (qE && dt > 0.002 && dt < 0.2) {
       let d = [qE[3] * q[0] - qE[0] * q[3] - qE[1] * q[2] + qE[2] * q[1], qE[3] * q[1] + qE[0] * q[2] - qE[1] * q[3] - qE[2] * q[0], qE[3] * q[2] - qE[0] * q[1] + qE[1] * q[0] - qE[2] * q[3], qE[3] * q[3] + qE[0] * q[0] + qE[1] * q[1] + qE[2] * q[2]];
       if (d[3] < 0) d = d.map((v) => -v); const s = Math.hypot(d[0], d[1], d[2]), k = s > 1e-6 ? (2 * Math.atan2(s, d[3])) / s / dt : 0;
-      C.mesures++; if (C.mesures > 4) C.etat = 'ok'; surMesure(q, [d[0] * k, d[1] * k, d[2] * k], dt);
+      C.mesures++; if (C.mesures > 4) C.etat = 'ok'; surMesure(q, [d[0] * k, d[1] * k, d[2] * k], dt, instant(e));
     }
     qE = q;
   }

@@ -34,7 +34,11 @@ export function creerDegaine({ surEvenement = () => {} } = {}) {
     }
     const avant = D.theta, th = Math.acos(borne(b[0] * bas0[0] + b[1] * bas0[1] + b[2] * bas0[2])) / RAD; D.theta = th;
     const croise = (a) => tPrec + (t - tPrec) * borne((a - avant) / (th - avant || 1));       // instant du passage par l'angle a
-    if (avant < ANGLE_DEBUT && th >= ANGLE_DEBUT) tDebut = croise(ANGLE_DEBUT);
+    if (avant < ANGLE_DEBUT && th >= ANGLE_DEBUT) {
+      tDebut = croise(ANGLE_DEBUT);
+      // mesures manquantes (téléphone figé) : on remonte le geste à sa vitesse réelle, au lieu de l'étaler sur tout le trou et de le dater trop tôt
+      if (t - tPrec > 50) tDebut = Math.max(tDebut, t - ((th - ANGLE_DEBUT) / Math.max(D.vitesse, 400)) * 1000);
+    }
     if (D.etat === 'pret' && D.vitesse < 30) tDebut = t;             // tant que le bras est calme, même un peu écarté, le geste n'a pas commencé
     if (D.etat === 'pret') {
       if (D.incline > 62 && D.vitesse < 60 && th < ANGLE_LEVE) { D.remise(); tPrec = t; return; }   // il a glissé doucement hors position
@@ -42,7 +46,7 @@ export function creerDegaine({ surEvenement = () => {} } = {}) {
       if (th >= ANGLE_LEVE) { vers('leve'); surEvenement('leve', { t: tDebut }); }
     }
     if (D.etat === 'leve') {
-      if (th >= ANGLE_TIR) { const tir = avant < ANGLE_TIR ? croise(ANGLE_TIR) : t; vers('tire'); surEvenement('tir', { t: tir, depart: tDebut, angle: th }); }
+      if (th >= ANGLE_TIR) { const tir = Math.max(tDebut, avant < ANGLE_TIR ? croise(ANGLE_TIR) : t); vers('tire'); surEvenement('tir', { t: tir, depart: tDebut, angle: th }); }
       else if (th < ANGLE_DEBUT && D.vitesse < 60) vers('pret');
     }
     if (D.etat === 'tire' && th < 25 && D.vitesse < 60) D.remise();     // arme rangée : on reprendra la mesure au repos

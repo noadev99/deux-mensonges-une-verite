@@ -5,6 +5,7 @@
 (() => {
   const { esc, P, av, name } = UI;
   const { tone, noise, colorOf } = MANETTE;
+  const sec = (ms) => `${(Math.max(10, ms) / 1000).toFixed(2).replace('.', ',')} s`;
   const vib = (p) => navigator.vibrate?.(p);
 
   // ═══ Bruitages : sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés ═══
@@ -89,7 +90,7 @@
 
   // affiche du résultat posée sur la scène
   function affiche(g) {
-    const c = g.cur, w = c.winner, S = UI.state, tot = UI.gainTotals(c.gains), t = (id) => (c.early.includes(id) ? (c.pieges?.[id] ? `piégé par ${c.pieges[id]}` : 'faux départ') : c.rt[id] != null ? `${c.rt[id]} ms` : 'touché avant de tirer');
+    const c = g.cur, w = c.winner, S = UI.state, tot = UI.gainTotals(c.gains), t = (id) => (c.early.includes(id) ? (c.pieges?.[id] ? `piégé par ${c.pieges[id]}` : c.avance?.[id] ? `parti ${sec(c.avance[id])} avant « FEU ! »` : 'faux départ') : c.rt[id] != null ? `${c.rt[id]} ms` : 'touché avant de tirer');
     const paris = Object.entries(c.betsList).filter(([id]) => P(id)), bons = paris.filter(([, b]) => b === w);
     return `<div class="dw-affiche"><small>${w ? (c.early.length ? 'Victoire sur faux départ' : 'La gâchette la plus rapide') : 'Pas de vainqueur'}</small><h2>${w ? name(w) : esc(c.why)}</h2>
       ${w ? `<div class="dw-temps">${c.pair.map((id) => `<div class="${id === w ? 'gagne' : ''}">${av(P(id))}<b>${name(id)}</b><span>${w ? t(id) : ''}</span></div>`).join('')}</div>` : ''}
@@ -110,22 +111,24 @@
     if (type === 'etat') { if (d.etat === 'pret' && (joue || pr.actif)) { vib(35); tone(640, 0.06, 'triangle', 0.1); } direPose(); if (pr.actif) essaiEtat(d.etat); return; }
     if (cur?.phase === 'practice') return essaiGeste(type, d);
     if (!joue) return;
-    // Bras levé alors que ce téléphone n'a pas reçu le signal : l'écran l'affiche peut-être déjà. On attend un instant avant de juger.
-    if (type === 'leve' && phase === 'aim') { const l = leve = { t: d.t, tir: null, dit: false }; setTimeout(() => { if (leve === l && phase === 'aim') fauxDepart(l); }, 450); }
+    // Bras levé alors que ce téléphone n'a pas reçu le signal : on le dit tout de suite au serveur, seul arbitre. S'il a déjà donné le signal, il compare les heures.
+    if (type === 'leve' && phase === 'aim') { leve = { t: d.t, tir: null }; UI.send('early', horloge ? { at: Math.round(d.t + horloge.ecart), marge: marge() } : null); }
     if (type === 'tir' && phase === 'aim' && leve) leve.tir = d;
     if (type === 'tir' && phase === 'fire') tirer(d);
   }
-  const MIN_RT = 90; let leve = null, commun = 0;
-  function fauxDepart(l) { if (l.dit) return; l.dit = true; vib(300); UI.send('early', horloge ? { at: Math.round(l.t + horloge.ecart) } : null); }
+  let leve = null, commun = 0;
+  const marge = () => (horloge ? Math.min(80, Math.round(20 + horloge.rtt / 2)) : 80);   // incertitude de l'horloge commune : le doute profite au joueur
   // Temps compté depuis le signal : le même instant pour tous s'il y a un écran partagé, sinon son affichage sur ce téléphone
-  function tirer(d) { bang(); const r = UI.state?.tv || d.depart - fireT < MIN_RT ? commun : fireT; UI.send('draw', { rt: Math.round(d.t - r), depart: Math.round(d.depart - r) }); }
+  function tirer(d) { bang(); const r = UI.state?.tv || d.depart < fireT ? commun : fireT; UI.send('draw', { rt: Math.round(d.t - r), depart: Math.round(d.depart - r), marge: marge() }); }
   function signalRecu(g) {
     fireT = performance.now(); commun = horloge && g.cur.fireAt ? Math.max(fireT - 2000, Math.min(fireT, g.cur.fireAt - horloge.ecart)) : fireT;
-    const l = leve; if (!joue || !l) return; if (l.t - commun < MIN_RT) fauxDepart(l); else if (l.tir) tirer(l.tir);
+    if (joue && leve?.tir) tirer(leve.tir);
   }
   // Écart entre l'horloge du téléphone et celle du serveur, d'après l'aller-retour le plus rapide
-  let horloge = null; const mesures = [];
-  function mesurer() { const a = performance.now(); UI.emit('echo', (s) => { const b = performance.now(); if (!Number.isFinite(s)) return; mesures.push({ rtt: b - a, ecart: s - (a + b) / 2 }); if (mesures.length > 12) mesures.shift(); horloge = mesures.reduce((m, x) => (x.rtt < m.rtt ? x : m)); }); }
+  let horloge = null, base = 0; const mesures = [];
+  function mesurer() {
+    const d = Date.now() - performance.now(); if (Math.abs(d - base) > 40) { base = d; mesures.length = 0; }   // téléphone mis en veille : son horloge s'est arrêtée, on remesure
+    const a = performance.now(); UI.emit('echo', (s) => { const b = performance.now(); if (!Number.isFinite(s)) return; mesures.push({ rtt: b - a, ecart: s - (a + b) / 2 }); if (mesures.length > 12) mesures.shift(); horloge = mesures.reduce((m, x) => (x.rtt < m.rtt ? x : m)); }); }
   setInterval(() => { if (cur && ['practice', 'place', 'aim'].includes(phase)) mesurer(); }, 900);
 
   // ═══ Entraînement local : mêmes règles, temps affiché ═══
@@ -135,7 +138,7 @@
   function essaiGeste(type, d) {
     if (!pr.actif) { if (type === 'tir') bang(); return; }
     if (type === 'leve' && pr.etat === 'attend') { clearTimeout(pr.minuteur); vib(300); pr.actif = false; pr.etat = 'repos'; pr.msg = '😬 Faux départ ! Ton bras a bougé avant le signal.'; }
-    if (type === 'tir' && pr.etat === 'feu') { bang(); const rt = Math.round(d.t - pr.t0), tot = d.depart - pr.t0 < 90; pr.actif = false; pr.etat = 'repos'; if (tot) pr.msg = '😬 Trop tôt : tu as anticipé le signal.'; else { pr.meilleur = Math.min(pr.meilleur ?? Infinity, rt); pr.msg = `💥 ${rt} ms ${rt < 450 ? '⚡ Rapide !' : rt < 750 ? '👍' : '🐢'}`; } }
+    if (type === 'tir' && pr.etat === 'feu') { bang(); const rt = Math.round(d.t - pr.t0), tot = d.depart < pr.t0; pr.actif = false; pr.etat = 'repos'; if (tot) pr.msg = '😬 Trop tôt : tu as anticipé le signal.'; else { pr.meilleur = Math.min(pr.meilleur ?? Infinity, rt); pr.msg = `💥 ${rt} ms ${rt < 450 ? '⚡ Rapide !' : rt < 750 ? '👍' : '🐢'}`; } }
     peindre();
   }
 
@@ -208,7 +211,7 @@
 
     result(S, g) {
       const c = g.cur;
-      const line = (id) => `<div class="score">${av(P(id))}<span class="n">${name(id)}${c.winner === id ? ' 🏆' : ''}</span><span class="p">${c.early.includes(id) ? (c.pieges?.[id] ? `😬 piégé par ${c.pieges[id]}` : '😬 faux départ') : c.rt[id] != null ? `${c.rt[id]} ms` : c.winner ? '💥 touché avant de tirer' : '😴 pas tiré'}</span></div>`;
+      const line = (id) => `<div class="score">${av(P(id))}<span class="n">${name(id)}${c.winner === id ? ' 🏆' : ''}</span><span class="p">${c.early.includes(id) ? (c.pieges?.[id] ? `😬 piégé par ${c.pieges[id]}` : c.avance?.[id] ? `😬 parti ${sec(c.avance[id])} avant « FEU ! »` : '😬 faux départ') : c.rt[id] != null ? `${c.rt[id]} ms` : c.winner ? '💥 touché avant de tirer' : '😴 pas tiré'}</span></div>`;
       return `${UI.header(g.round + 1, g.totalRounds + 1, step(g), c.winner ? `${name(c.winner)} gagne le duel ! 🤠` : esc(c.why))}
         <div class="card center reveal">${c.winner ? `${av(P(c.winner), 'lg')}<h2>${c.why === 'early' ? 'Victoire sur faux départ adverse !' : 'La gâchette la plus rapide !'}</h2>` : `<h2>${esc(c.why)}</h2>`}</div>
         <div class="card">${c.pair.map(line).join('')}</div>

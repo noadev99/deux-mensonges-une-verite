@@ -38,3 +38,11 @@ test('téléphone à plat ou écran vers le ciel : pas de position de départ', 
 test('après un tir, il faut baisser le bras et ne plus bouger pour recommencer', () => {
   const haut = geste(1.2, 0.25), { ev, D } = jouer((t) => (t < 2.4 ? haut(t) : 92 * Math.max(0, 1 - (t - 2.4) / 0.4)), { duree: 4 }); assert.equal(ev.filter((e) => e.type === 'tir').length, 1); assert.equal(D.etat, 'pret');
 });
+test('téléphone figé au moment du signal : le geste n\'est jamais daté trop tôt', () => {
+  for (const [d, f] of [[0, 0], [60, 300], [100, 400], [20, 350], [150, 380], [100, 520]]) {
+    const R = Math.PI / 180, q = (a) => { const x = (180 - a) * R; return [Math.sin(x / 2), 0, 0, Math.cos(x / 2)]; }; let r = null, tir = null, p = 0;
+    const D = creerDegaine({ surEvenement: (type, x) => { if (type === 'leve') r = x.t - 2000; if (type === 'tir') tir = [x.depart, x.t]; } });
+    for (let t = 0; t < 2700; t += 16) { if (d + f && t > 2000 - d && t < 2000 + f) continue; const u = Math.max(0, Math.min(1, (t - 2200) / 260)); D.maj(q(92 * u * u * (3 - 2 * u)), [-92 * 6 * u * (1 - u) / 0.26 * R, 0, 0], (t - p) / 1000, t); p = t; }
+    assert.ok(r > 180 && r < 540, `figé -${d}/+${f} : ${r}`); assert.ok(tir[1] >= tir[0]);
+  }
+});

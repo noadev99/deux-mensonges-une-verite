@@ -16,7 +16,7 @@ const READY_MS = 2400;            // « Préparez-vous… » : lever le bras ici
 const WAIT_MIN = 2000, WAIT_MAX = 6500;
 const RETOUR_MS = 25000;          // délai laissé à un adversaire déconnecté
 const FIRE_MS = 4000;             // temps max pour dégainer après le signal
-const MIN_RT = 90;                // geste commencé plus tôt que ça après le signal = anticipation = faux départ
+const MARGE_MAX = 80;             // seul un geste commencé AVANT le signal est un faux départ ; en deçà de l'incertitude des horloges, le doute profite au joueur
 const GRACE_MS = 450;             // après le premier tir, on attend si l'autre a tiré avant (réseau plus lent)
 const DOUBLE_MS = 300;            // après un faux départ, délai pour savoir si l'autre est tombé dans le même piège
 const AVANCE_MS = 250;            // une feinte est envoyée un peu avant son heure : tous les écrans la jouent au même instant
@@ -56,7 +56,7 @@ function nextDuel(ctx, g) {
   if (pair.length < 2) return endGame(ctx, g);
   g.round++;
   pair.forEach((id) => g.duels[id]++);
-  g.cur = { pair, bets: {}, rt: {}, depart: {}, early: [], pieges: {}, poses: {}, reprises: 0, winner: null, result: null };
+  g.cur = { pair, bets: {}, rt: {}, depart: {}, early: [], pieges: {}, avance: {}, poses: {}, reprises: 0, winner: null, result: null };
   prendrePlace(ctx, g);
 }
 
@@ -119,11 +119,14 @@ function fauxDepart(ctx, g, pid, at = Date.now()) {
   g.stats[pid].early++;
   const f = (c.jouees || []).filter((x) => at >= x.at + 60 && at <= x.at + 1800).pop();
   if (f) c.pieges[pid] = FEINTES[f.type].nom;
+  if (g.phase === 'fire') c.avance[pid] = Math.round(g.fireAt - at);   // l'écran a pu afficher « FEU ! » : on dira de combien il est parti trop tôt
   ctx.buzz(pid, [300]);
   if (c.early.length > 1) return resolve(ctx, g);
   const tok = ++g.tok;
   ctx.schedule(DOUBLE_MS, () => { if (g.tok === tok) resolve(ctx, g); });
 }
+
+const marge = (p) => { const m = Number(p?.marge); return Number.isFinite(m) ? Math.max(0, Math.min(MARGE_MAX, m)) : 40; };
 
 function resolve(ctx, g) {
   if (!['place', 'aim', 'fire'].includes(g.phase)) return;
@@ -190,7 +193,7 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
   if (type === 'early' && (g.phase === 'aim' || g.phase === 'fire')) {
     if (c.early.includes(pid) || pid in c.rt) return { quiet: true };
     const now = Date.now(), at = Number.isFinite(payload?.at) ? Math.max(now - 2000, Math.min(now, payload.at)) : now;
-    if (g.phase === 'fire' && at >= g.fireAt + MIN_RT) return { quiet: true };
+    if (g.phase === 'fire' && at >= g.fireAt - marge(payload)) return { quiet: true };
     if (g.phase === 'aim' && at < g.armedAt) {       // encore la préparation : on reprend place, sans punir
       if (c.reprises >= 3) return { quiet: true };
       c.reprises++; c.poses[pid] = false;
@@ -203,7 +206,7 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
     if (c.early.includes(pid) || pid in c.rt) return { quiet: true };
     if (g.phase === 'aim') return Date.now() < g.armedAt ? { quiet: true } : fauxDepart(ctx, g, pid);
     const rt = Math.round(Number(payload?.rt ?? payload)), depart = Math.round(Number(payload?.depart ?? rt));
-    if (!Number.isFinite(rt) || !(depart >= MIN_RT) || rt < depart) return fauxDepart(ctx, g, pid); // il avait anticipé
+    if (!Number.isFinite(rt) || !(depart >= -marge(payload)) || rt < depart) return fauxDepart(ctx, g, pid, g.fireAt + (Number.isFinite(depart) ? depart : 0)); // il avait anticipé
     c.rt[pid] = Math.min(rt, FIRE_MS);
     c.depart[pid] = depart;
     if (c.pair.every((id) => id in c.rt)) return resolve(ctx, g);
@@ -251,7 +254,7 @@ function stateFor(ctx, g, pid) {
     // la feinte en cours, la même pour tout le monde ; jamais les suivantes ni leur nombre
     if (g.phase === 'aim' && c.feinte && !c.early.length) s.cur.feinte = { ...c.feinte, dans: c.feinte.at - Date.now() };
     if (g.phase === 'fire') s.cur.fireAt = g.fireAt;          // seulement une fois le signal donné
-    if (g.phase === 'result') Object.assign(s.cur, { winner: c.winner, why: c.why, rt: c.rt, depart: c.depart, early: c.early, pieges: c.pieges, betsList: c.bets, gains: c.gains });
+    if (g.phase === 'result') Object.assign(s.cur, { winner: c.winner, why: c.why, rt: c.rt, depart: c.depart, early: c.early, pieges: c.pieges, avance: c.avance, betsList: c.bets, gains: c.gains });
   }
   if (g.phase === 'end') { s.awards = g.awards; s.best = g.best; }
   return s;
@@ -280,5 +283,5 @@ module.exports = {
   onAction,
   onPlayersChanged,
   stateFor,
-  _test: { MIN_RT, FIRE_MS, READY_MS, POSE_MIN, GRACE_MS, RETOUR_MS, DOUBLE_MS, APRES_FEINTE, AVANCE_MS, FEINTES, tirerFeintes },
+  _test: { MARGE_MAX, FIRE_MS, READY_MS, POSE_MIN, GRACE_MS, RETOUR_MS, DOUBLE_MS, APRES_FEINTE, AVANCE_MS, FEINTES, tirerFeintes },
 };

@@ -13,8 +13,8 @@ export function creerManette({ emettre, surEvenement, surChange }) {
     if (!force && (t - tEnvoi < 30 || (k === envoye && t - tEnvoi < 400))) return;
     envoye = k; tEnvoi = t; emettre({ th, e: M.etat });
   }
-  const C = creerCapteurs((q, w, dt) => {
-    const t = performance.now(); D.maj(q, w, dt, t); if (M.doigt) return;
+  const C = creerCapteurs((q, w, dt, quand) => {
+    const t = performance.now(); D.maj(q, w, dt, quand ?? t); if (M.doigt) return;
     envoyer(); if (t - peint > 60) { peint = t; surChange(); }
   });
   M.capteurs = C;
