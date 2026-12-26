@@ -257,7 +257,9 @@ function fitGame(room) {
   if (!n) return;
   const ok = (g) => playable(room, g);
   const wanted = GAMES[room.wantedGame || room.gameId];
-  if (ok(wanted)) { room.gameId = wanted.id; return; }      // le jeu choisi par l'hôte redevient jouable
+  // le jeu choisi par l'hôte passe d'abord ; s'il ne manque que la télé, on le garde : le salon explique comment la brancher
+  const k = playersFor(room, wanted);
+  if (k >= wanted.minPlayers && k <= wanted.maxPlayers) { room.gameId = wanted.id; return; }
   if (ok(GAMES[room.gameId])) return;
   const next = Object.values(GAMES).find(ok) || Object.values(GAMES).find((g) => { if (g.minPlayers < 2) return false; const k = playersFor(room, g); return k >= g.minPlayers && k <= g.maxPlayers; });
   if (next) room.gameId = next.id;

@@ -439,14 +439,16 @@ const UI = (() => {
       <div data-live="tueur"></div>
       ${isHost() ? `<div class="card">
         <div class="cardhead"><h2>Changer de jeu</h2>${fits.length ? '<button class="chipbtn" data-random-game>🎲 Au hasard</button>' : ''}</div>
-        ${GAME_CATS(S.games).map(([title, list]) => `<div class="gt-cat">${title}</div><div class="gtiles">${list.map((x) => `<button class="gtile ${x.id === S.gameId ? 'sel' : ''} ${nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers ? 'few' : ''}" data-game="${x.id}" style="--c:${x.color}" ${(nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers) && x.id !== S.gameId ? 'disabled' : ''}>
+        ${n === 1 ? `<p class="gt-solo">Tu es seul dans le salon. Tu peux jouer à <b>${S.games.filter((x) => x.minPlayers <= 1).map((x) => esc(x.name)).join('</b>, <b>')}</b>. Les autres jeux 🔒 se débloquent quand quelqu'un te rejoint.</p>` : ''}
+        ${GAME_CATS(S.games).map(([title, list]) => `<div class="gt-cat">${title}</div><div class="gtiles">${list.map((x) => `<button class="gtile ${x.id === S.gameId ? 'sel' : ''} ${nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers ? 'few' : ''}" data-game="${x.id}" style="--c:${x.color}" ${(nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers) && x.id !== S.gameId ? 'aria-disabled="true"' : ''}>
           <span class="gt-art">${ICONS.game(x.id)}</span><span class="gt-name">${esc(x.name)}</span>${nFor(x) < x.minPlayers ? `<small>🔒 ${x.minPlayers} joueurs min.</small>` : nFor(x) > x.maxPlayers ? `<small>🔒 ${x.maxPlayers} max.</small>` : `<small>${x.minPlayers}–${x.maxPlayers} joueurs</small>`}</button>`).join('')}</div>`).join('')}
       </div>` : ''}
       ${soireeCard()}
       <p class="center"><a class="link" data-leave>Quitter le salon</a></p>
 
       <div class="dock">${isHost()
-        ? `<button class="alt" data-core="startGame" ${missing || (g.requiresTv && !S.tv) ? 'disabled' : ''}>${missing ? `Il manque ${missing} joueur${missing > 1 ? 's' : ''}` : g.requiresTv && !S.tv ? 'Branche la télé pour jouer 📺' : `Lancer ${esc(g.name)}`}</button>`
+        ? !missing && g.requiresTv && !S.tv ? `<button class="alt" data-tv>${esc(g.name)} : brancher l'écran 📺</button>`
+          : `<button class="alt" data-core="startGame" ${missing ? 'disabled' : ''}>${missing ? `Il manque ${missing} joueur${missing > 1 ? 's' : ''}` : `Lancer ${esc(g.name)}`}</button>`
         : `<p>${name(S.hostId)} ${crown} va lancer la partie…</p>`}</div>`;
   }
 
@@ -650,7 +652,14 @@ const UI = (() => {
       sendHost(el.dataset.hostAction);
       setTimeout(() => { delete el.dataset.busy; el.classList.remove('busy'); }, 1500); // si rien ne change (erreur), on réactive
     });
-    on('[data-game]', (e) => isHost() && socket.emit('selectGame', e.currentTarget.dataset.game));
+    on('[data-game]', (e) => {
+      if (!isHost()) return;
+      // jeu verrouillé : on dit pourquoi au lieu de ne rien faire
+      const x = S.games.find((k) => k.id === e.currentTarget.dataset.game), k = S.players.filter((p) => p.connected && (!p.kb || x.keyboard)).length, m = x.minPlayers - k;
+      if (m > 0) return toast(`🔒 ${x.name} : il manque ${m} joueur${m > 1 ? 's' : ''}. Touche « Inviter » en haut pour faire venir du monde.`);
+      if (k > x.maxPlayers) return toast(`🔒 ${x.name} : ${x.maxPlayers} joueurs maximum`);
+      socket.emit('selectGame', x.id);
+    });
     on('[data-m]', (e) => {
       const { m, v } = e.currentTarget.dataset;
       mForm[m] = m === 'mode' ? v : Number(v);
