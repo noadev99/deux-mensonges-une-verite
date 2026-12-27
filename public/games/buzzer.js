@@ -199,8 +199,9 @@
     const b = bruit, c = g.cur || {}, faux = c.wrong?.length || 0;
     if (salle(S) && b.phase) {
       if ((g.phase === 'q' || g.phase === 'est') && g.round !== b.manche) joue('lance', 0.4);
-      else if (g.phase === 'q') { if (faux > b.faux) joue('faux', 0.55); if (c.buzzer && c.buzzer !== b.buzzer) joue('buzzer', 0.55); }
+      else if (g.phase === 'q') { if (faux > b.faux) { joue('faux', 0.55); VOIX.dire('faux'); } if (c.buzzer && c.buzzer !== b.buzzer) joue('buzzer', 0.55); }
       if (g.phase === 'reveal' && b.phase !== 'reveal') joue(c.winner || c.kind === 'est' ? 'juste' : 'dommage', 0.5);
+      if (g.phase === 'reveal' && b.phase === 'q') VOIX.dire(c.winner ? 'juste' : 'personne', { prio: VOIX.NORMAL });
       if (g.phase === 'end' && b.phase !== 'end') MANETTE.podium();
     }
     Object.assign(b, { phase: g.phase, manche: g.round, buzzer: c.buzzer || null, faux });

@@ -111,9 +111,9 @@ export async function creerGolf({ scene: boite, joueur, envoyer, sons, actif, qu
       if (e.type === 'rebond') { if (e.force > 1.2) { effets.impact(e.sol, e.p, e.force); sons.rebond(e.sol, e.force); } }
       else if (e.type === 'eau') { effets.eau(e.p); sons.eau(); if (!g.practice) ui.annonce('Plouf ! 💦', '+1 coup de pénalité', '#4fc3f7'); }
       else if (e.type === 'feuilles') { effets.feuilles(e.p); sons.feuilles(); }
-      else if (e.type === 'dehors') { if (!g.practice) ui.annonce('Hors limites !', '+1 coup, on rejoue du même endroit', '#ff8a65'); }
+      else if (e.type === 'dehors') { sons.dehors?.(); if (!g.practice) ui.annonce('Hors limites !', '+1 coup, on rejoue du même endroit', '#ff8a65'); }
       else if (e.type === 'trou') {
-        sons.trou(); effets.fete(trou.terrain.trou); a.golfeur.feter();
+        sons.trou(g.practice ? 0 : g.balles[a.id]?.coups); effets.fete(trou.terrain.trou); a.golfeur.feter();
         if (!g.practice) { ui.score(g.balles[a.id].coups, g.trou.par); trou.camera.aller('trou'); }
       }
     }

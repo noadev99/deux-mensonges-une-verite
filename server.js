@@ -100,6 +100,8 @@ app.get(['/', '/index.html'], (req, res) => { res.set('Cache-Control', 'no-store
 // /v/<empreinte>/… : adresse qui change à chaque mise à jour, donc gardée un an par le navigateur sans rien redemander
 app.get('/v/:build/app.js', (req, res) => res.set('Cache-Control', req.params.build === BUILD ? UN_AN : 'no-store').type('js').send(APP));
 app.use('/v/:build', (req, res, next) => { req.aJour = req.params.build === BUILD; next(); }, express.static(path.join(__dirname, 'public'), { index: false, cacheControl: false, setHeaders: (res) => res.set('Cache-Control', res.req.aJour ? UN_AN : 'no-store') }));
+// voix : l'empreinte est dans le nom de chaque fichier, une mise à jour du site ne les fait pas retélécharger
+app.use('/voix', express.static(path.join(__dirname, 'public', 'voix'), { index: false, maxAge: '365d', immutable: true }));
 // sans numéro de version (vieux navigateurs) : le navigateur vérifie à chaque fois si le fichier a changé
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: 0 }));
 // QR code (SVG) pour rejoindre un salon : /api/qr?u=<lien>
@@ -238,6 +240,8 @@ function stateFor(room, pid) {
     // la liste des jeux (22 Ko) arrive une fois pour toutes avec la page : inutile de la renvoyer à chacun à chaque action
     oral: !!room.oral,
     options: gameOptions(room),     // options du jeu choisi (ex. { pack: 'anime' })
+    depuis: room.depuis,             // heure de la dernière étape : toutes les voix partent en même temps
+    voix: room.voix || null,         // réglage des voix du grand écran, choisi par l'hôte
     tv: room.screens.size > 0,      // un écran partagé (mode salon) est connecté
     marathon: room.marathon ? {
       list: room.marathon.list, idx: room.marathon.idx, rounds: room.marathon.rounds, done: room.marathon.done,
@@ -281,6 +285,8 @@ function broadcast(room, soft = false) {
   // soft : simple mise à jour en cours de manche (positions…) → l'écran ne change pas,
   // donc le numéro anti double-clic reste le même et « Suivant / Arrêter » reste valable
   if (!soft) room.v = (room.v || 0) + 1;
+  const g = room.phase === 'playing' ? room.game : null, etape = [room.phase, room.gameId, g?.phase, g?.practice, g?.round, g?.manche, g?.tour].join('|');
+  if (etape !== room.etape) { room.etape = etape; room.depuis = Date.now(); }
   for (const p of room.players.values()) {
     if (p.connected && p.socketId) io.to(p.socketId).emit('state', stateFor(room, p.id));
   }
@@ -459,6 +465,12 @@ io.on('connection', (socket) => {
 
   // L'hôte active / désactive les réponses à l'oral
   // Le joueur change son perso (depuis le salon)
+  socket.on('setVoix', (v) => {
+    if (!room || !player || room.hostId !== player.id || !v) return;
+    room.voix = { on: v.on !== false, st: v.st !== false, vol: Math.max(0, Math.min(1, Number(v.vol) || 0)) };
+    broadcast(room, true);
+  });
+
   socket.on('setLook', (look) => {
     if (!room || !player) return;
     player.look = cleanLook(look);

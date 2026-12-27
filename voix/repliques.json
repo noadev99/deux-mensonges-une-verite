@@ -1,0 +1,209 @@
+{
+  "_lire": "La bibliothèque de voix. Un personnage = une voix fixe. Un évènement porte le nom d'une phase du jeu (il se déclenche alors tout seul) ou celui d'un bruitage branché dans public/games/. Chaque réplique : [texte, émotion]. Après une modification : outils/voix/generer.sh (seules les répliques nouvelles ou changées sont enregistrées).",
+  "emotions": {
+    "neutre": "Ton naturel et vivant.",
+    "joie": "Très joyeux, on entend le sourire.",
+    "enthousiasme": "Très enthousiaste, plein d'énergie, projette sa voix.",
+    "stress": "Stressé et pressant, débit rapide, souffle court.",
+    "surprise": "Très surpris, stupéfait.",
+    "colere": "En colère, ferme et indigné.",
+    "suspense": "Suspense, voix retenue et tendue, presque chuchotée.",
+    "moquerie": "Moqueur et taquin, se retient de rire.",
+    "deception": "Déçu et compatissant, voix qui retombe."
+  },
+  "personnages": {
+    "paillette": { "nom": "Gustave Paillette", "role": "présentateur télé", "couleur": "#ffc23d", "voix": "Homme français de 45 ans, présentateur de jeu télévisé, voix chaude, claire et enjouée de baryton, accent français de France.",
+      "commun": { "end": [["Et c'est terminé ! On applaudit très fort nos champions !", "enthousiasme"], ["Quelle partie, mes amis ! Voici le classement final !", "joie"]] } },
+    "victoria": { "nom": "Victoria", "role": "reine du quiz", "couleur": "#ff8a3d", "voix": "Femme française de 35 ans, animatrice de quiz télévisé, voix dynamique, nette et malicieuse, accent français de France.",
+      "commun": { "end": [["C'est fini ! Qui avait la meilleure mémoire ? Regardez le podium !", "enthousiasme"], ["Stylos posés, cerveaux en pause. Voici les résultats !", "joie"]] } },
+    "lola": { "nom": "Lola Zest", "role": "humoriste", "couleur": "#ff6fa3", "voix": "Jeune femme française de 28 ans, humoriste de stand-up, voix pétillante, un peu éraillée, débit rapide et complice, accent français de France.",
+      "commun": { "end": [["Allez, c'est fini ! J'ai mal aux joues d'avoir ri !", "joie"], ["Fin du spectacle ! Et le public choisit ses vedettes !", "enthousiasme"]] } },
+    "ombre": { "nom": "Monsieur Ombre", "role": "narrateur des mensonges", "couleur": "#a88bff", "voix": "Homme français de 55 ans, narrateur de roman policier, voix très grave, veloutée et mystérieuse, débit lent, accent français de France.",
+      "commun": { "end": [["Les masques sont tombés. Voici qui mentait le mieux.", "suspense"], ["L'affaire est classée. Jusqu'à la prochaine trahison.", "neutre"]] } },
+    "nadia": { "nom": "Coach Nadia", "role": "arbitre des épreuves", "couleur": "#3fdf9f", "voix": "Femme française de 40 ans, coach sportive et arbitre, voix puissante, tonique et légèrement rauque, accent français de France.",
+      "commun": { "end": [["C'est fini ! Respirez, buvez un coup, et regardez le podium !", "joie"], ["Magnifique ! Voilà ce que j'appelle des champions !", "enthousiasme"]] } },
+    "turbo": { "nom": "Enzo Turbo", "role": "commentateur de course", "couleur": "#ff5a4d", "voix": "Homme français de 30 ans, commentateur de course automobile, voix de ténor survoltée, débit très rapide, accent français de France.",
+      "commun": { "end": [["Drapeau à damier ! Quelle course, mais quelle course !", "enthousiasme"], ["C'est terminé ! Les moteurs refroidissent, le champagne aussi !", "joie"]] } },
+    "bernard": { "nom": "Bernard Duvert", "role": "commentateur de golf", "couleur": "#7ed957", "voix": "Homme français de 65 ans, commentateur de golf distingué, voix douce et feutrée, posée, très élégante, accent français de France.",
+      "commun": { "end": [["Quelle belle leçon de golf. Enfin, par moments.", "moquerie"], ["La partie est terminée. Rendez-vous au club-house !", "joie"]] } },
+    "jed": { "nom": "Le Vieux Jed", "role": "conteur de l'Ouest", "couleur": "#e0a060", "voix": "Vieil homme français de 70 ans, conteur de western, voix très grave, rocailleuse et lente, accent français de France.",
+      "commun": { "end": [["Le soleil se couche. Et un seul nom restera dans la légende.", "neutre"], ["Rangez vos pistolets. Cette ville a trouvé son héros.", "neutre"]] } },
+    "vega": { "nom": "Capitaine Véga", "role": "cheffe des démineurs", "couleur": "#5fd0ff", "voix": "Femme française de 35 ans, cheffe d'une équipe de déminage à la radio, voix posée, nette et autoritaire, accent français de France.",
+      "commun": { "end": [["Mission terminée. Rentrez vous reposer, vous l'avez mérité.", "neutre"], ["Beau travail, l'équipe. Rapport complet sur mon bureau demain.", "joie"]] } },
+    "pepin": { "nom": "Pépin", "role": "farceur", "couleur": "#ffe066", "hauteur": 260, "voix": "Homme français de 25 ans, personnage de dessin animé farceur, voix de lutin très aiguë, perchée, nasillarde et espiègle, accent français de France.",
+      "commun": { "end": [["Déjà fini ? Oh non, encore une ! Encore une !", "joie"], ["Hé hé hé ! J'ai jamais autant rigolé !", "moquerie"]] } }
+  },
+  "jeux": {
+    "salon": { "perso": "paillette", "evenements": {
+      "bienvenue": [["Bienvenue à la Soirée Jeux ! Sortez vos téléphones, et rejoignez-nous !", "enthousiasme"]],
+      "arrivee": [["Et voilà quelqu'un de plus ! Installez-vous !", "joie"], ["Oh, du renfort ! Plus on est de fous, plus on rit !", "joie"]] } },
+
+    "etiquette": { "perso": "paillette", "evenements": {
+      "bonsoir": [["Bonsoir et bienvenue dans L'Étiquette !", "enthousiasme"]],
+      "regle": [["Le plus proche sans dépasser gagne la manche !", "neutre"]],
+      "invite1": [["À vos téléphones : combien ça coûte ?", "joie"]],
+      "invite2": [["Alors, quel est votre prix ?", "suspense"]],
+      "invite3": [["Attention à ne pas dépasser !", "neutre"]],
+      "invite4": [["Prenez votre temps… mais pas trop !", "moquerie"]],
+      "verrou": [["Les prix sont verrouillés. Montrez vos réponses !", "enthousiasme"]],
+      "suspense": [["Et le vrai prix est…", "suspense"]],
+      "exact": [["Incroyable ! C'est le prix exact !", "surprise"]],
+      "gagne": [["Bravo ! Le plus proche sans dépasser !", "enthousiasme"], ["Et voilà un œil de commissaire-priseur !", "joie"]],
+      "trop": [["Oh là là, tout le monde a dépassé !", "surprise"]],
+      "personne": [["Personne n'a proposé de prix ? Réveillez-vous !", "moquerie"]] } },
+
+    "golf": { "perso": "bernard", "evenements": {
+      "intro": [["Bienvenue sur le parcours. Le gazon est tondu, l'air est pur, tout va bien se passer.", "neutre"]],
+      "eau": [["Oh. Un petit plongeon.", "deception"], ["Et la balle part nager avec les canards.", "moquerie"]],
+      "dehors": [["Aïe, hors limites. On cherchera la balle demain.", "deception"], ["C'est un coup généreux… pour le terrain d'à côté.", "moquerie"]],
+      "sable": [["Ah, le bunker. Un peu de plage, ça fait du bien.", "moquerie"]],
+      "feuilles": [["Dans les arbres ! Les écureuils n'apprécient pas.", "surprise"]],
+      "trou": [["Et elle rentre ! Superbe !", "joie"], ["Dans le trou ! Magnifique toucher.", "enthousiasme"], ["Quelle délicatesse. C'est rentré.", "joie"]],
+      "unseulcoup": [["Un trou en un ! Mais c'est extraordinaire !", "surprise"]],
+      "roundEnd": [["Trou terminé. Voyons un peu la carte des scores.", "neutre"], ["Allez, on range les clubs et on compte.", "neutre"]] } },
+
+    "bolides": { "perso": "turbo", "evenements": {
+      "intro": [["Les moteurs chauffent, les pneus fument, bienvenue sur la grille de départ !", "enthousiasme"]],
+      "go": [["C'est parti ! Pied au plancher !", "enthousiasme"], ["Et ils s'élancent ! Ça démarre fort !", "enthousiasme"]],
+      "dernier": [["Dernier tour ! Tout se joue maintenant !", "stress"]],
+      "plouf": [["Oh, dans l'eau ! Quelle sortie de piste !", "surprise"]],
+      "toupie": [["En toupie ! Il a perdu le contrôle !", "surprise"], ["Oh, le tête-à-queue !", "surprise"]],
+      "victoire": [["Victoire ! Quelle maîtrise !", "enthousiasme"]],
+      "roundEnd": [["Tout le monde au stand ! On regarde les temps !", "enthousiasme"]] } },
+
+    "ring": { "perso": "nadia", "evenements": {
+      "intro": [["En place sur la plateforme ! Un rondin arrive, vous sautez. C'est simple, non ?", "moquerie"]],
+      "go": [["Sautez !", "enthousiasme"]],
+      "alerte": [["Attention, le bord s'écroule ! Reviens au centre !", "stress"]],
+      "chute": [["Et ça dégage !", "moquerie"], ["Oh, la belle gamelle !", "surprise"], ["Éliminé ! Au suivant !", "enthousiasme"]],
+      "roundEnd": [["Manche terminée ! Ça, c'est de l'équilibre !", "enthousiasme"], ["Stop ! On souffle, et on y retourne !", "enthousiasme"]] } },
+
+    "funambule": { "perso": "nadia", "evenements": {
+      "intro": [["Gardez la bille au centre, et chargez les canons ! Ça va secouer !", "enthousiasme"]],
+      "go": [["Feu à volonté !", "enthousiasme"]],
+      "annonce": [["Attention, ça se gâte !", "stress"], ["Accrochez-vous, danger en approche !", "stress"]],
+      "chute": [["Une bille à la mer !", "surprise"], ["Perdu l'équilibre ! C'est fini pour cette plateforme !", "surprise"]],
+      "roundEnd": [["Cessez-le-feu ! La manche est terminée !", "enthousiasme"]] } },
+
+    "drapeau": { "perso": "nadia", "evenements": {
+      "intro": [["Bienvenue à la plage ! Les pieds dans le sable, les yeux sur le drapeau !", "enthousiasme"]],
+      "go": [["Courez ! Courez !", "enthousiasme"]],
+      "pris": [["Pris ! On ne bouge pas au rouge !", "colere"], ["Je t'ai vu ! Au rouge, on s'arrête !", "colere"]],
+      "roundEnd": [["Drapeau attrapé ! Quelle course !", "enthousiasme"]] } },
+
+    "duel": { "perso": "jed", "evenements": {
+      "intro": [["Dans cette ville, y a de la place que pour un seul d'entre vous.", "suspense"]],
+      "place": [["Le bras le long du corps, l'ami. Et pas un geste.", "suspense"], ["Midi sonne. Prenez place.", "suspense"], ["Regardez-vous dans les yeux. Ça va pas durer.", "suspense"]],
+      "faute": [["Faux départ ! Trop nerveux, cow-boy.", "colere"], ["Tirer avant l'heure… C'est pas des manières.", "deception"]],
+      "victoire": [["Et voilà. Le plus rapide de l'Ouest.", "joie"], ["Vite et bien. Comme au bon vieux temps.", "joie"], ["Le croque-mort va encore avoir du travail.", "moquerie"]] } },
+
+    "demineur": { "perso": "vega", "evenements": {
+      "intro": [["Ici Capitaine Véga. On a une bombe dans la cave, et vous êtes ma seule équipe. Parlez-vous !", "stress"]],
+      "bomb": [["Compte à rebours lancé. Restez calmes, et décrivez ce que vous voyez.", "stress"]],
+      "juste": [["Module désamorcé. Continuez !", "joie"], ["Bien joué. Au suivant !", "enthousiasme"]],
+      "erreur": [["Négatif ! Mauvaise manipulation !", "colere"], ["Attention ! Encore une erreur comme ça et tout saute !", "stress"]],
+      "soixante": [["Une minute ! Il reste une minute !", "stress"]],
+      "trente": [["Trente secondes ! Dépêchez-vous !", "stress"]],
+      "dix": [["Dix secondes !", "stress"]],
+      "desamorcee": [["Bombe désamorcée ! Vous êtes formidables !", "joie"], ["C'est bon, c'est bon ! Elle est désamorcée !", "joie"]],
+      "explosion": [["Équipe ? Équipe, répondez !", "stress"], ["On l'a perdue. On fera mieux la prochaine fois.", "deception"]] } },
+
+    "buzzer": { "perso": "victoria", "evenements": {
+      "intro": [["Doigts sur le buzzer ! Ici, on répond vite, et surtout, on répond juste !", "enthousiasme"]],
+      "est": [["Question d'estimation ! Au plus proche !", "neutre"]],
+      "juste": [["Bonne réponse !", "enthousiasme"], ["C'est exact ! Bravo !", "joie"], ["Oui ! Mille fois oui !", "enthousiasme"]],
+      "faux": [["Et non ! Quelqu'un d'autre ?", "moquerie"], ["Raté ! La main passe !", "deception"], ["Ce n'est pas du tout ça !", "moquerie"]],
+      "personne": [["Personne ? Celle-là était difficile.", "deception"]] } },
+    "petitbac": { "perso": "victoria", "evenements": {
+      "intro": [["Une lettre, cinq catégories. Et on écrit plus vite que ça !", "enthousiasme"]],
+      "write": [["Voici la lettre ! À vos claviers !", "enthousiasme"]],
+      "check": [["Stop ! On pose tout, et on vérifie les réponses.", "neutre"]],
+      "reveal": [["Voyons un peu les points !", "joie"]] } },
+    "trombi": { "perso": "victoria", "evenements": {
+      "intro": [["Un personnage mystère, des questions par oui ou par non. Qui trouvera le premier ?", "suspense"]],
+      "reveal": [["Et le personnage mystère était…", "suspense"]] } },
+    "curseur": { "perso": "victoria", "evenements": {
+      "intro": [["Un seul indice, une cible cachée. Il va falloir lire dans les pensées !", "suspense"]],
+      "guess": [["L'indice est tombé ! Placez le curseur !", "enthousiasme"]],
+      "reveal": [["Où était la cible ? Regardez !", "suspense"]] } },
+    "mime": { "perso": "victoria", "evenements": {
+      "intro": [["Interdit de parler ! On mime, on gesticule, et on devine !", "enthousiasme"]],
+      "turn": [["C'est parti ! Le chrono tourne !", "enthousiasme"]],
+      "turnEnd": [["Temps écoulé ! On arrête tout !", "neutre"]],
+      "mancheEnd": [["Fin de la manche ! Voyons les scores.", "neutre"]] } },
+    "fredonnette": { "perso": "victoria", "evenements": {
+      "intro": [["Échauffez vos voix ! On fredonne, sans une seule parole !", "enthousiasme"]],
+      "hum": [["Silence, artiste en scène ! Quelle est cette chanson ?", "suspense"]],
+      "reveal": [["Et la chanson, c'était celle-ci !", "joie"]] } },
+    "imitateur": { "perso": "victoria", "evenements": {
+      "intro": [["Un personnage, une minute, et tout votre talent. Place aux imitateurs !", "enthousiasme"]],
+      "show": [["Projecteurs ! La scène est à toi !", "enthousiasme"]],
+      "rate": [["Mesdames et messieurs les jurés, vos notes !", "enthousiasme"]],
+      "reveal": [["Le jury a rendu son verdict !", "suspense"]] } },
+
+    "patate": { "perso": "pepin", "evenements": {
+      "intro": [["Une patate, une mèche, et personne qui veut la garder. Hé hé hé !", "moquerie"]],
+      "playing": [["Allumée ! Vite, vite, vite !", "stress"], ["Ça chauffe ! Fais passer !", "stress"]],
+      "boom": [["Boum ! En purée !", "joie"], ["Hé hé ! Ça sent la frite !", "moquerie"], ["Elle a explosé ! Encore ! Encore !", "enthousiasme"]] } },
+    "valise": { "perso": "pepin", "evenements": {
+      "intro": [["Je pars en voyage, et j'emporte… beaucoup trop de choses !", "joie"]],
+      "missed": [["Oubliée ! Ta valise est restée sur le quai !", "moquerie"]] } },
+
+    "chute": { "perso": "lola", "evenements": {
+      "intro": [["Je commence la phrase, tu la finis. Et surtout, sois drôle !", "enthousiasme"]],
+      "vote": [["Oh là là, vous êtes graves ! Allez, on vote pour la meilleure !", "moquerie"]],
+      "reveal": [["Et la chute préférée du public, c'est…", "suspense"]] } },
+    "qui-de-nous": { "perso": "lola", "evenements": {
+      "intro": [["Qui de nous est le pire ? On va enfin régler ça entre amis !", "moquerie"]],
+      "reveal": [["Verdict ! Sans rancune, hein !", "moquerie"], ["Ah, là, tout le monde est d'accord !", "joie"]] } },
+    "sondage": { "perso": "lola", "evenements": {
+      "intro": [["Réponse secrète, conséquences publiques ! C'est le Sondage !", "enthousiasme"]],
+      "reveal": [["Alors, combien ont osé dire oui ?", "suspense"]] } },
+    "classement": { "perso": "lola", "evenements": {
+      "intro": [["Classez vos amis, du meilleur au pire. Ça va bien se passer, promis !", "moquerie"]],
+      "reveal": [["Et voici le vrai classement !", "suspense"]] } },
+    "dessin": { "perso": "lola", "evenements": {
+      "intro": [["Dessine, devine, déforme ! Même pas besoin de savoir dessiner !", "joie"]],
+      "album": [["Ouvrons l'album. J'ai peur, mais j'ai hâte !", "moquerie"]] } },
+    "note": { "perso": "lola", "evenements": {
+      "intro": [["Raconte-nous une histoire qui vaut ta note. Mais chut, ne dis pas le chiffre !", "moquerie"]],
+      "guess": [["Alors, vous lui mettez combien ?", "moquerie"]],
+      "reveal": [["Et la vraie note, c'était…", "suspense"]] } },
+
+    "deux-mensonges": { "perso": "ombre", "evenements": {
+      "intro": [["Trois histoires. Une seule est vraie. À qui ferez-vous confiance ?", "suspense"]],
+      "match": [["Les récits sont là. Mais qui les a écrits ?", "suspense"]],
+      "guessTrue": [["Deux mensonges, une vérité. Choisissez bien.", "suspense"]],
+      "revealTrue": [["La vérité éclate, enfin.", "neutre"]] } },
+    "intrus": { "perso": "ombre", "evenements": {
+      "intro": [["Quelqu'un, ici, ne connaît pas le mot. Trouvez-le.", "suspense"]],
+      "vote": [["Les indices sont donnés. Qui accusez-vous ?", "suspense"]],
+      "guess": [["Démasqué. Mais il lui reste une chance.", "suspense"]],
+      "reveal": [["Voici la vérité.", "neutre"]] } },
+    "infiltres": { "perso": "ombre", "evenements": {
+      "intro": [["Des infiltrés se cachent parmi vous. Pesez chaque mot.", "suspense"]],
+      "vote": [["L'heure du vote a sonné. Qui doit sortir ?", "suspense"]],
+      "out": [["La porte se referme. Était-ce le bon choix ?", "suspense"]],
+      "reveal": [["Les visages se découvrent.", "neutre"]] } },
+    "image": { "perso": "ombre", "evenements": {
+      "intro": [["Tous regardent la même image. Tous, sauf un.", "suspense"]],
+      "vote": [["Qui n'a rien vu ? Votez.", "suspense"]],
+      "reveal": [["Voici l'image, et voici le menteur.", "neutre"]] } },
+    "dico": { "perso": "ombre", "evenements": {
+      "intro": [["Un mot que personne ne connaît. Inventez sa définition, et soyez crédibles.", "neutre"]],
+      "vote": [["Une seule définition est vraie. Les autres sont vos œuvres.", "suspense"]],
+      "reveal": [["Et le dictionnaire répond.", "neutre"]] } },
+    "complot": { "perso": "ombre", "evenements": {
+      "intro": [["Un complot se prépare. Et les traîtres sont autour de cette table.", "suspense"]],
+      "vote": [["Faites-vous confiance à cette équipe ?", "suspense"]],
+      "mission": [["La mission commence. Priez pour qu'elle soit loyale.", "suspense"]],
+      "accuse": [["Dernière chance. Désignez un coupable.", "suspense"]] } },
+    "alliances": { "perso": "ombre", "evenements": {
+      "intro": [["Choisissez un allié. Et souvenez-vous que l'or rend fou.", "suspense"]],
+      "final": [["Loyauté, ou trahison ? L'heure est venue.", "suspense"]],
+      "finalReveal": [["Voyons qui a tenu parole.", "suspense"]] } },
+    "butin": { "perso": "ombre", "evenements": {
+      "intro": [["Un butin, deux complices. Partager, ou trahir ?", "suspense"]],
+      "reveal": [["Les cartes sont sur la table.", "suspense"]] } }
+  }
+}

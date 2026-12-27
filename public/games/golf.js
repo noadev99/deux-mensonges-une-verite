@@ -19,9 +19,11 @@
     rebond: (sol, f) => joue(sol === 'bunker' ? 'sable' : 'herbe', Math.min(0.55, 0.12 + f * 0.03), 1.1) || (sol === 'bunker' ? noise(0.3, 0.3, 1500, -900) : noise(0.09, Math.min(0.3, 0.05 + f * 0.012), sol === 'green' ? 520 : 380, -200)),
     eau: () => { if (joue('eau', 0.7)) return; noise(0.7, 0.45, 2600, -2100); tone(320, 0.35, 'sine', 0.12, -200, 0.06); },
     feuilles: () => joue('feuilles', 0.7) || noise(0.45, 0.22, 4200, -1500),
+    dehors: () => {},
     trou: () => { const e = joue('trou', 0.7); if (e) joue('bravo', 0.6, 1, 0.45); else { tone(900, 0.05, 'triangle', 0.2); tone(620, 0.07, 'triangle', 0.2, 0, 0.07); tone(480, 0.09, 'triangle', 0.18, 0, 0.15); } [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, 0, 0.42 + i * 0.1)); if (!e) setTimeout(() => noise(1.6, 0.16, 1900, -900), 420); },
     tour: () => { if (joue('tour', 0.4)) return; tone(660, 0.1, 'triangle', 0.1); tone(880, 0.14, 'triangle', 0.1, 0, 0.1); },
   };
+  VOIX.brancher('golf', SONS, { eau: 'eau', dehors: 'dehors', feuilles: 'feuilles', trou: (coups) => (coups === 1 ? 'unseulcoup' : 'trou'), rebond: (sol) => (sol === 'bunker' ? 'sable' : null) });
 
   // ═══ Écran partagé ═══
   let jeu = null, enCharge = false, erreur = '';

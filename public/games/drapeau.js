@@ -52,6 +52,7 @@
     victoire: () => { jouer('fanfare', 0.55) || [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, 0, i * 0.13)); jouer('hourra', 0.55); },
     artifice: () => { noise(0.5, 0.16, 900, -750); tone(150, 0.3, 'sine', 0.16, -90); },
   };
+  VOIX.brancher('drapeau', SONS, { go: 'go', pris: 'pris' });
 
   // ═══ Personnages : la bouille du joueur, avec quatre expressions (comme dans « Gare aux rondins ») ═══
   const INK = '#1a0f2e', svg = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="3 6 34 30" preserveAspectRatio="none" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c}</svg>`;

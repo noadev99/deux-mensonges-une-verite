@@ -14,7 +14,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const TOMBE = 1.6;                                  // secondes entre l'arrivée du prix et le moment où ses derniers chiffres se fixent
 
 // joueur(id) → { nom, couleur, tete (image), la (connecté) } · panneau(g) → classement · sons : bruitages · actif() → la partie est toujours affichée
-export async function creerPlateauTV({ scene: boite, joueur, sons, actif, quality, fige, panneau, esc, volume, nom = 'L\'Étiquette' }) {
+export async function creerPlateauTV({ scene: boite, joueur, sons, voix, actif, quality, fige, panneau, esc, volume, nom = 'L\'Étiquette' }) {
   await Promise.race([Promise.all([document.fonts?.load('60px "Bagel Fat One"').catch(() => {}), document.fonts?.load('600 40px Fredoka').catch(() => {})]), new Promise((r) => setTimeout(r, 2500))]);
   const M = creerScene(boite.querySelector('canvas')), mur = creerMur(), deco = creerPlateau(M, mur), produit = creerProduit(), fx = creerEffets(M.scene), ui = creerInterface(boite, { esc, volume }), S = { cx: 0, large: 12, w: 6, px: -4, py: 0, pz: 1.5, ox: -5.4, oz: 1.5, gx: 0, gy: 0, gz: 0, rangs: 1 }, cam = creerCamera(M.camera, S);
   M.scene.add(deco.groupe, produit.groupe); M.surNiveau = (Q) => deco.monde(Q.public); M.demarrer(quality); if (fige) M.fixe();
@@ -31,6 +31,7 @@ export async function creerPlateauTV({ scene: boite, joueur, sons, actif, qualit
   }
   const capVers = (p) => Math.atan2(p.x - S.px, p.z - S.pz);
   const dire = (texte, s = 3) => { ui.dire(texte.replace(/ ([?!:])/g, '\u00a0$1'), s + 0.6); animateur.parler(s); };
+  const dit = (e) => { if (decal < 0.7) voix?.(e); };                          // l'animateur parle pour de vrai (public/js/voix.js)
   const son = (n, ...a) => { if (decal < 0.7) sons[n]?.(...a); };         // on arrive en cours d'étape : pas de bruitages en rafale
   // positions du présentateur
   const face = () => { animateur.tourner(0.18); animateur.regarder(OEIL); }, auxCandidats = (pose, o) => { animateur.tourner(Math.PI * 0.36); animateur.regarder(P_CAND); animateur.prendre(pose, o); }, aLEcran = () => { animateur.tourner(capVers(P_ECRAN) - 0.75); animateur.regarder(P_ECRAN); animateur.prendre('montrer', { vers: P_ECRAN }); };
@@ -48,9 +49,9 @@ export async function creerPlateauTV({ scene: boite, joueur, sons, actif, qualit
     conducteur([
       [0, () => { son('generique'); cam.aller('grue'); agiteC = 0.75; }], [0.5, () => M.regie('plateau', 1.6)],
       [0.3, (d) => { if (d > 1.5) { tous((c) => c.p.placer(c.x, c.y, c.z, c.cap)); return animateur.placer(S.px, 0, S.pz, 0.18); } tous((c) => { c.p.aller(c.x, c.y, c.z - 0.3, c.cap, () => { c.p.aller(c.x, c.y, c.z, c.cap, () => { c.p.prendre('saluer', { puis: 'attente', apres: 1.6 + c.retard }); }); }); }); animateur.aller(S.px, 0, S.pz, 0.18); }],
-      [5.4, () => { cam.aller('presentateur'); face(); animateur.prendre('accueillir', { puis: 'parler', apres: 2 }); agiteC = 0.1; dire(`Bonsoir et bienvenue dans <b>${esc(nom)}</b> !`, 2.8); son('foule'); regards(P_PRES); }],
+      [5.4, () => { cam.aller('presentateur'); face(); animateur.prendre('accueillir', { puis: 'parler', apres: 2 }); agiteC = 0.1; dit('bonsoir'); dire(`Bonsoir et bienvenue dans <b>${esc(nom)}</b> !`, 2.8); son('foule'); regards(P_PRES); }],
       [9, () => { auxCandidats('montrer', { vers: P_CAND }); cam.aller('candidats'); dire(C.length > 1 ? `${C.length} candidats, un seul but : trouver le juste prix.` : 'Notre candidat est prêt.', 3.2); regards(OEIL); tous((c) => c.p.prendre(c.i % 3 ? 'applaudir' : 'saluer', { puis: 'attente', apres: 2 + c.retard })); }],
-      [15, () => { mur.montrer('regles'); aLEcran(); cam.aller('ecran', 1.6); regards(P_ECRAN); dire('Le plus proche <b>sans dépasser</b> gagne la manche !', 3.4); }],
+      [15, () => { mur.montrer('regles'); aLEcran(); cam.aller('ecran', 1.6); regards(P_ECRAN); dit('regle'); dire('Le plus proche <b>sans dépasser</b> gagne la manche !', 3.4); }],
       [22, () => { cam.aller('general', 1.6); face(); animateur.prendre('ecouter'); regards(null); }], ...boucler(30, 9, ['candidats', () => { cam.aller('presentateur', 1.6); animateur.prendre('parler', { puis: 'ecouter', apres: 3 }); dire('On commence dès que vous êtes prêts.', 2.4); }, 'general', 'ecran']),
     ]);
   }
@@ -63,7 +64,7 @@ export async function creerPlateauTV({ scene: boite, joueur, sons, actif, qualit
       [0, () => { M.regie('plateau', 4); mur.montrer('produit', { emoji: c.emoji, label: c.label, unit: c.unit, faits: 0, nb: presents(), total: 35 }); cam.aller('duo'); animateur.tourner(capVers(P_PRODUIT) * 0.55); animateur.regarder(P_PRODUIT); animateur.prendre('montrer', { vers: P_PRODUIT }); son('produit'); }],
       [0.35, (d) => { produit.montrer(c.emoji, d); if (d < 1) fx.etincelles(v1.set(S.ox, 1.1, S.oz), '#ffd98a', 40, 2.6); dire(`${g.round === g.totalRounds ? 'Dernier objet ! ' : ''}Combien coûte… <b>${esc(c.label)}</b> ?`, 3.4); }],
       [2.5, () => cam.aller('produit')], [4.3, () => { cam.aller('ecran'); aLEcran(); regards(P_ECRAN); }],
-      [8, () => { cam.aller('general', 1.8); M.regie('reflexion', 1.2); auxCandidats('montrer', { vers: P_CAND }); dire(INVITE[g.round % INVITE.length], 2.6); tous(cherche); }], [11.5, () => { animateur.prendre('ecouter'); }],
+      [8, () => { cam.aller('general', 1.8); M.regie('reflexion', 1.2); auxCandidats('montrer', { vers: P_CAND }); dit(`invite${1 + (g.round % INVITE.length)}`); dire(INVITE[g.round % INVITE.length], 2.6); tous(cherche); }], [11.5, () => { animateur.prendre('ecouter'); }],
       [13, () => cam.aller('candidats', 1.6)], [19.5, () => cam.aller('ecran', 1.6)], [24, () => { cam.aller('general', 1.6); }], [25, () => { if (C.some((x) => !faits.has(x.id))) { auxCandidats('parler', { puis: 'ecouter', apres: 2.6 }); dire('Plus que dix secondes !', 2); } agiteC = 0.12; }],
     ]);
   }
@@ -75,8 +76,8 @@ export async function creerPlateauTV({ scene: boite, joueur, sons, actif, qualit
   const montrerPrix = (net) => { montres = true; const p = g.cur.props || Object.fromEntries((g.cur.list || []).map((x) => [x.id, x.v])); return C.map((c, i) => [1.35 + (net ? 0 : (i * 1.35) / C.length), () => { if (p[c.id] == null) return pup.etat(c.i, 'muet'); pup.etat(c.i, 'montre', { v: p[c.id] }); if (!net) { pup.flash(c.i, 0.9); son('pupitre', i / C.length); } }]); };
   function verrou() {
     tous((c) => { c.p.regarder(P_PRES); c.p.prendre(g.cur.props[c.id] == null ? 'hausser' : 'attente'); });
-    conducteur([[0, () => { M.regie('verrou', 5); mur.montrer('verrou'); cam.aller('general'); auxCandidats('montrer', { vers: P_CAND }); dire('Les prix sont verrouillés. Montrez vos réponses !', 2.4); son('verrou'); agiteC = 0; }], [1.1, () => cam.aller('pupitres')], ...montrerPrix(false),
-      [3.1, () => { M.regie('suspense', 3.4); mur.montrer('suspense'); cam.aller('revelation', 1.2); animateur.tourner(capVers(P_ECRAN) - 0.9); animateur.regarder(P_ECRAN); animateur.prendre('suspensePres'); dire('Et le vrai prix est…', 2); tous((c) => { c.p.prendre('suspense'); c.p.regarder(P_ECRAN); }); son('suspense'); }], [4.6, () => aLEcran()]]);
+    conducteur([[0, () => { M.regie('verrou', 5); mur.montrer('verrou'); cam.aller('general'); auxCandidats('montrer', { vers: P_CAND }); dit('verrou'); dire('Les prix sont verrouillés. Montrez vos réponses !', 2.4); son('verrou'); agiteC = 0; }], [1.1, () => cam.aller('pupitres')], ...montrerPrix(false),
+      [3.1, () => { M.regie('suspense', 3.4); mur.montrer('suspense'); cam.aller('revelation', 1.2); animateur.tourner(capVers(P_ECRAN) - 0.9); animateur.regarder(P_ECRAN); animateur.prendre('suspensePres'); dit('suspense'); dire('Et le vrai prix est…', 2); tous((c) => { c.p.prendre('suspense'); c.p.regarder(P_ECRAN); }); son('suspense'); }], [4.6, () => aLEcran()]]);
   }
 
   // ─── 5 et 6. Révélation, puis gagnants ───
@@ -88,9 +89,9 @@ export async function creerPlateauTV({ scene: boite, joueur, sons, actif, qualit
       [T, () => { M.regie('revele', 9); if (decal < 0.6) { M.eclair(0.9); cam.secouer(0.05); } agiteC = W.length ? 0.8 : 0.15; son('revele', !!W.length); dire(`${nombre(c.price)} ${esc(c.unit)} !`, 1.6);
         tous((x) => { const l = ligne(x.id), gagne = W.includes(x); if (l) pup.etat(x.i, gagne ? 'gagne' : l.over || trop ? 'perdu' : 'montre', { v: l.v, extra: l.d < 1e-9 ? 'PRIX EXACT !' : l.over ? `+${nombre(Math.round(l.d * 100) / 100)} : trop cher` : `à ${nombre(Math.round(l.d * 100) / 100)} près` }); x.p.prendre(gagne ? 'joie' : l ? 'decu' : 'hausser', { vitesse: 12, puis: gagne ? null : 'applaudir', apres: 2.6 + x.retard }); x.p.regarder(gagne ? OEIL : null); }); }],
       ...(W.length ? [
-        [T + 2.1, () => { M.viser(W[0].x, W[0].y + 1.2, W[0].z); M.regie('gagnant', 4); cam.aller('gagnant'); mur.montrer('gagnant', { titre: exact ? 'Prix exact !' : trop ? 'Le moins loin…' : 'Gagné !', noms, sous: `+${c.gains[W[0].id].total} points` }); auxCandidats('montrer', { vers: V(W[0].x, W[0].y + 1.3, W[0].z) }); animateur.regarder(V(W[0].x, W[0].y + 1.6, W[0].z)); dire(trop ? `Tout le monde a dépassé ! ${esc(noms)} limite la casse.` : exact ? `Incroyable, ${esc(noms)} : au centime près !` : `Bravo <b>${esc(noms)}</b>, le plus proche sans dépasser !`, 3.2); son('victoire', exact); }],
+        [T + 2.1, () => { M.viser(W[0].x, W[0].y + 1.2, W[0].z); M.regie('gagnant', 4); cam.aller('gagnant'); mur.montrer('gagnant', { titre: exact ? 'Prix exact !' : trop ? 'Le moins loin…' : 'Gagné !', noms, sous: `+${c.gains[W[0].id].total} points` }); auxCandidats('montrer', { vers: V(W[0].x, W[0].y + 1.3, W[0].z) }); animateur.regarder(V(W[0].x, W[0].y + 1.6, W[0].z)); dit(trop ? 'trop' : exact ? 'exact' : 'gagne'); dire(trop ? `Tout le monde a dépassé ! ${esc(noms)} limite la casse.` : exact ? `Incroyable, ${esc(noms)} : au centime près !` : `Bravo <b>${esc(noms)}</b>, le plus proche sans dépasser !`, 3.2); son('victoire', exact); }],
         [T + 2.2, (d) => { if (d < 1.5 && !trop) fx.confettis(W[0].x * 0.6, 0.6, Math.max(3.4, S.w * 0.55), M.Q.confettis); tous((x) => { if (!W.includes(x)) x.p.regarder(V(W[0].x, W[0].y + 1.5, W[0].z)); }); }]] : [
-        [T + 2, () => { cam.aller('presentateur'); face(); animateur.prendre('rire', { puis: 'parler', apres: 2.6 }); dire('Personne n\'a proposé de prix ? Réveillez-vous !', 3); son('rire'); }]]),
+        [T + 2, () => { cam.aller('presentateur'); face(); animateur.prendre('rire', { puis: 'parler', apres: 2.6 }); dit('personne'); dire('Personne n\'a proposé de prix ? Réveillez-vous !', 3); son('rire'); }]]),
       [T + (W.length ? 6 : 5), () => { M.regie('plateau', 2); cam.panneau = 1; cam.aller('classement', 1.4); ui.panneau(panneau(g)); agiteC = 0.1; face(); animateur.prendre(W.length ? 'accueillir' : 'parler', { puis: 'ecouter', apres: 3 }); tous((x) => { x.p.prendre(W.includes(x) ? 'poing' : 'applaudir', { puis: 'attente', apres: 2.4 + x.retard * 2 }); x.p.regarder(W.includes(x) ? OEIL : P_PRES); }); }],
       [T + 14, () => { mur.montrer('prix', { prix: c.price, unit: c.unit, note: c.note, label: c.label, emoji: c.emoji, duree: 0 }, 1); regards(null); }],
     ]);

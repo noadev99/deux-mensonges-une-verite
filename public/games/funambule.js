@@ -66,6 +66,7 @@
     annonce: () => { if (!joue('klaxon', 0.35)) for (let i = 0; i < 4; i++) tone(i % 2 ? 520 : 700, 0.2, 'square', 0.08, 0, i * 0.24); tone(440, 0.5, 'sawtooth', 0.05, 440); }, tonnerre: () => joue('tonnerre', 0.45, hz()) || noise(0.9, 0.4, 260, -180),
     vent: (v) => { vente = v; if (v) MANETTE.fond('vent', 0.4, () => vente && enPartie()); }, artifice: () => { noise(0.5, 0.16, 900, -750); tone(150, 0.3, 'sine', 0.16, -90); }, victoire: () => { joue('hourra', 0.45, 1, 0.4); if (!joue('fanfare', 0.5)) [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, 0, i * 0.13)); },
   };
+  VOIX.brancher('funambule', SONS, { go: 'go', annonce: 'annonce', chute: 'chute' });
 
   // ═══ Personnages : la bouille du joueur, avec quatre expressions (comme dans « Gare aux rondins ») ═══
   const INK = '#1a0f2e', svg = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="3 6 34 30" preserveAspectRatio="none" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c}</svg>`;

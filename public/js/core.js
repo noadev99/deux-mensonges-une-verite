@@ -378,6 +378,7 @@ const UI = (() => {
   function renderHome() {
     lastKey = 'home';
     window.SALLE?.sync(null);
+    window.VOIX?.etat(null);
     window.TUEUR_UI?.sync();
     $app.className = '';
     document.body.style.removeProperty('--game');
@@ -488,6 +489,7 @@ const UI = (() => {
       ${marathonCard(n, nFor)}
       <div data-live="tueur"></div>
       ${soireeCard()}
+      ${!S.tv || isHost() ? '<button class="ghost full vx-lien" data-voix>🗣️ Voix et sous-titres</button>' : ''}
       <p class="center"><a class="link" data-leave>Quitter le salon</a></p>
 
       <div class="dock">${isHost()
@@ -640,7 +642,7 @@ const UI = (() => {
       else {
         const g = gameInfo();
         const quit = isHost() && S.game.phase !== 'end' ? '<a class="link" data-quit>Arrêter</a>' : '';
-        const room = S.spectator ? `${qrImg(S.code, 'mini')}<span>Rejoindre : <b>${S.code}</b></span>` : `${quit}<span>Salon <b>${S.code}</b></span>`;
+        const room = S.spectator ? `${qrImg(S.code, 'mini')}<span>Rejoindre : <b>${S.code}</b></span>` : `${quit}<span>Salon <b>${S.code}</b></span>${window.VOIX?.bouton() || ''}`;
         // sur l'écran partagé, un jeu peut fournir une vue dédiée (sans secrets ni formulaires)
         const body = (S.spectator && mod.tv && mod.tv(S, S.game)) || mod.screen(S, S.game);
         const mth = S.marathon && !S.marathon.done ? `<span class="mth-chip">🎬 ${S.marathon.idx + 1}/${S.marathon.list.length}</span>` : '';
@@ -659,6 +661,7 @@ const UI = (() => {
       const fn = LIVE[el.dataset.live] || mod?.live?.[el.dataset.live];
       if (fn) el.innerHTML = fn(S, S.game);
     });
+    window.VOIX?.etat(S);        // 🗣️ voix des personnages (public/js/voix.js)
     window.SALLE?.sync(S);       // 🎭 décor 3D des jeux de cartes (public/js/salle.js)
     window.TV_FIT?.(redraw); // 📺 tout tient sur la télé, sans défiler (public/js/tv.js)
     window.TUEUR_UI?.sync(); // bouton 🗡️ flottant, visible aussi pendant les autres jeux

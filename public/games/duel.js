@@ -33,6 +33,7 @@
     feinte: (f) => LEURRES[f.type]?.(f),
     fin: () => { try { vent?.s.stop(); vent?.o.stop(); } catch (e) { /* déjà arrêté */ } vent = null; },
   };
+  VOIX.brancher('duel', SONS, { faute: 'faute', victoire: 'victoire' });
   // Bruits des feintes. Ni la cloche ni le bip du vrai signal n'y servent jamais : l'oreille peut toujours faire la différence.
   const cri = (v, h = 1) => { entendre(`effort${1 + (v % 3)}`, 1, 0.85 * h) || (tone(240 * h, 0.3, 'sawtooth', 0.16, 90), noise(0.2, 0.15, 1400, -600)); tone(210 * h, 0.26, 'sawtooth', 0.07, 80); };
   const LEURRES = {

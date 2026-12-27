@@ -1788,3 +1788,17 @@ body.salle-lobby.tv .sl-voile { background: linear-gradient(90deg, rgba(26,15,46
 .mth-form[open] > summary::after, .gt-verrous[open] > summary::after { content: '▴'; }
 .mth-form > summary h2 { margin: 0; display: block; } .mth-form[open] > summary { margin-bottom: 12px; }
 .gt-verrous { margin-top: 16px; } .gt-verrous > summary { padding: 12px 34px 12px 14px; border: 2px dashed var(--ink); border-radius: 14px; font-weight: 600; } .gt-verrous[open] > summary { margin-bottom: 12px; }
+
+/* ═══ 🗣️ Voix des personnages : sous-titres et réglages ═══ */
+.vx-st { position: fixed; z-index: 60; left: 50%; top: calc(70px + env(safe-area-inset-top)); transform: translate(-50%, -10px); width: max-content; max-width: min(92vw, 46rem); padding: 8px 14px; border-radius: 14px; background: rgba(18, 9, 34, .9); color: #fff; text-align: center; font-size: 1.02rem; line-height: 1.3; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+.vx-st.vu { opacity: 1; transform: translate(-50%, 0); }
+.vx-st b { display: block; font-size: .8rem; color: var(--c); } .vx-st span { text-wrap: balance; }
+body.tv .vx-st { top: auto; bottom: 2.4vh; font-size: clamp(17px, 1.75vw, 34px); padding: .4em 1em; max-width: 78vw; } body.tv .vx-st b { font-size: .62em; }
+.topbar .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .topbar .room { flex: none; white-space: nowrap; }
+.vx-lien { margin-top: 4px; }
+.vx-btn { padding: 0; width: 36px; height: 36px; flex: none; font-size: 1.15rem; line-height: 1; border-radius: 50%; box-shadow: none; background: rgba(255, 255, 255, .92); }
+.iconbtn i[data-voix] { font-style: normal; }
+.vx-panneau { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(18, 9, 34, .6); }
+.vx-corps { width: min(100%, 360px); margin: 0; }
+.vx-ligne { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 50px; font-weight: 600; } .vx-ligne.off { opacity: .45; } .vx-ligne input[type=range] { flex: 1; min-width: 0; max-width: 200px; padding: 0; }
+.vx-rappel { position: fixed; z-index: 61; top: 1.6vh; left: 50%; transform: translateX(-50%); padding: .4em 1em; border-radius: 999px; background: #ffc23d; color: #1d0f33; font-weight: 700; font-size: clamp(16px, 1.5vw, 30px); pointer-events: none; }

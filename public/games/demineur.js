@@ -153,6 +153,7 @@
     juste: () => joue('juste', 0.55) || [660, 990].forEach((f, i) => tone(f, 0.14, 'triangle', 0.14, 0, i * 0.1)), erreur: () => { joue('court-circuit', 0.65) || noise(0.4, 0.4, 2400, -1500); for (let i = 0; i < 4; i++) tone(i % 2 ? 480 : 640, 0.2, 'square', 0.07, 0, 0.15 + i * 0.22); }, etincelle: () => { if (seul()) joue('court-circuit', 0.08, 1.5 * hz()) || noise(0.08, 0.05, 5000, -2000); },
     arret: () => tone(880, 0.5, 'sine', 0.12, -620), explosion: () => { joue('explosion', 1, 0.85) || noise(1.6, 0.9, 420, -330); joue('tole', 0.4, 0.7, 0.5); joue('troncs', 0.35, 0.8, 0.35); tone(70, 1.1, 'sine', 0.5, -35); }, victoire: () => { joue('hourra', 0.45, 1, 0.3); if (!joue('fanfare', 0.5)) [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, 0, i * 0.13)); }, silence: () => { gresille = false; },
   };
+  VOIX.brancher('demineur', SONS, { juste: 'juste', erreur: 'erreur', victoire: 'desamorcee', explosion: 'explosion' });
 
   // un module à la fois sur le téléphone : on choisit lequel dans la barre
   const ICO = { wires: '🔌', dial: '🎛️', symbols: '🔣', thermo: '🌡️', switches: '🎚️', button: '🔴', arrows: '⬆️', code: '🔢' };
@@ -227,7 +228,7 @@
     if (!cur || cur.phase !== 'bomb') return;
     const left = timeLeft();
     const sec = Math.ceil(left / 1000);
-    if (sec !== bruit.sec) { bruit.sec = sec; if (erreur3d && left > 0 && MANETTE.maitre(UI.state)) { joue('tic', 0.55); if (left < 30000) joue('bip', 0.2, 1.2); if (left < 10000) joue('tic', 0.55, 1.1, 0.5); } }
+    if (sec !== bruit.sec) { const e = { 60: 'soixante', 30: 'trente', 10: 'dix' }[sec]; if (e && bruit.sec === sec + 1) VOIX.dire(e); bruit.sec = sec; if (erreur3d && left > 0 && MANETTE.maitre(UI.state)) { joue('tic', 0.55); if (left < 30000) joue('bip', 0.2, 1.2); if (left < 10000) joue('tic', 0.55, 1.1, 0.5); } }
     const hide = cur.bomb.twist?.id === 'masque' && left > 30000;
     document.querySelectorAll('[data-timer]').forEach((el) => {
       el.textContent = hide ? '??:??' : fmt(left);

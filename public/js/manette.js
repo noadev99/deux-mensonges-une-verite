@@ -7,10 +7,10 @@
   const { esc } = UI;
 
   // ═══ Sons (aucun fichier) ═══
-  let actx = null, bus = null, voulu = false;
+  let actx = null, bus = null, voulu = false, retrait = null;   // retrait : baisse un peu tous les bruitages pendant qu'une voix parle (voix.js)
   // course affichée dans un cadre sur le téléphone : on emprunte le son de la page, seule à recevoir les appuis du joueur
   const parente = (() => { try { return window.parent !== window ? window.parent.MANETTE || null : null; } catch (e) { return null; } })();
-  const sortie = () => { if (!bus) { bus = actx.createGain(); bus.connect(actx.destination); if (parente) parente.sousBus = bus; } return bus; };
+  const sortie = () => { if (!bus) { bus = actx.createGain(); retrait = actx.createGain(); bus.connect(retrait).connect(actx.destination); if (parente) parente.sousBus = bus; } return bus; };
   const audio = () => {
     if (parente) { const a = parente.audio(); if (a && a !== actx) { actx = a; bus = null; decoder(); } return actx; }
     // iPhone : sans écran partagé, le jeu s'entend même en mode silencieux (comme une vidéo) ; avec une télé, on ne coupe pas la musique du téléphone
@@ -287,7 +287,7 @@
 
   window.MANETTE = {
     readyBtn, readyChips, practiceBanner, isReady,
-    audio, tone, noise, charger, joue, boucle, fond, salle, maitre, podium, sortie: () => audio() && sortie(), sousBus: null, inputs, faceImg, colorOf,
+    audio, tone, noise, charger, joue, boucle, fond, salle, maitre, podium, sortie: () => audio() && sortie(), retrait: () => audio() && sortie() && retrait, ouvert: () => actx?.state === 'running', sousBus: null, inputs, faceImg, colorOf,
     startPad, stopPad, etatPad: () => pad, envoyerPad: () => pad && padFlush?.(), keyboard, kbResume,
     kbName: () => kb?.name || null,
   };

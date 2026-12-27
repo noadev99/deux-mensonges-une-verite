@@ -104,6 +104,9 @@ L'écran calcule la course, le serveur garde salons, joueurs, points et classeme
 
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).
 
+## 🗣️ Les voix des personnages
+Dix personnages présentent, arbitrent et commentent les 31 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
+
 ## 🔊 Les bruitages
 
 Les sons enregistrés sont dans `public/sons/` (environ 900 Ko en tout). Ils viennent de [Soundza](https://soundza.com) et ne suivent pas la licence du projet : voir `public/sons/SOUNDZA-LICENSE.txt`, à garder avec eux.

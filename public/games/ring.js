@@ -15,6 +15,7 @@
     alerte: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 520 : 700, 0.2, 'square', 0.08, 0, i * 0.24); }, ecroule: () => { noise(1.1, 0.5, 520, -400); tone(60, 0.8, 'sine', 0.35, -20); },
     victoire: () => { joue('hourra', 0.45, 1, 0.4); if (!joue('fanfare', 0.5)) [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.6 : 0.16, 'square', 0.08, 0, i * 0.13)); },
   };
+  VOIX.brancher('ring', SONS, { go: 'go', alerte: 'alerte', chute: 'chute' });
 
   // ═══ Personnages : la bouille du joueur, avec quatre expressions ═══
   const INK = '#1a0f2e', svg = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="3 6 34 30" preserveAspectRatio="none" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c}</svg>`;

@@ -40,6 +40,7 @@
       const h = 52 + u * 74 + (u < 1 ? rap * 22 : 22) + (gaz ? 6 : 0) + (turbo ? 18 : 0); m.o.frequency.setTargetAtTime(h, t, 0.05); m.o2.frequency.setTargetAtTime(h * 0.502, t, 0.05); m.f.frequency.setTargetAtTime(260 + u * 620 + (gaz ? 220 : 0), t, 0.06); m.g.gain.setTargetAtTime((0.018 + u * 0.016 + (gaz ? 0.01 : 0)) / vol, t, 0.08);
     },
   };
+  VOIX.brancher('bolides', SONS, { go: 'go', dernier: 'dernier', plouf: 'plouf', toupie: 'toupie', victoire: (place = 1) => (place === 1 ? 'victoire' : null) });
 
   const ITEM = {
     piment: { emoji: '🌶️', label: 'Piment' }, triple: { emoji: '🌶️', label: '3 piments' }, savon: { emoji: '🧼', label: 'Savon' },

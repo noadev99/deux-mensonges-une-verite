@@ -49,7 +49,7 @@
     enCharge = true; const tel = !UI.state.spectator, boite = document.createElement('div'); boite.className = `px-ecran ${tel ? 'ici' : ''}`; boite.innerHTML = '<canvas></canvas><div class="px-hud"></div><div class="px-charge"><b>L\'Étiquette</b><span>Le plateau s\'allume…</span></div>'; document.body.append(boite);
     try {
       const { creerPlateauTV } = await import('/prix/ecran.js'), q = new URLSearchParams(location.search).get('qualite');
-      jeu = await creerPlateauTV({ scene: boite, sons: SONS, actif: enPartie, fige: q != null, quality: q == null ? (tel ? 1 : undefined) : Number(q), panneau: tel ? () => '' : classement, esc, volume,
+      jeu = await creerPlateauTV({ scene: boite, sons: SONS, voix: (e) => VOIX.dire(e, { texte: false }), actif: enPartie, fige: q != null, quality: q == null ? (tel ? 1 : undefined) : Number(q), panneau: tel ? () => '' : classement, esc, volume,
         joueur: (id) => { const p = P(id); return p ? { nom: p.name, couleur: couleurs()[id] || colorOf(id), tete: MANETTE.faceImg(id), la: !!p.connected } : null; } });
       window.__prix = jeu;                                 // aide au débogage
       if (enPartie()) { regler(); MANETTE.fond('foule', 0.03, () => !!jeu && !jeu.mort); jeu.maj(UI.state.game); } else jeu.detruire();

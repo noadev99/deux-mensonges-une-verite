@@ -1,0 +1,3 @@
+Voix de synthèse, créées pour Soirée Jeux avec Qwen3-TTS-12Hz-1.7B-VoiceDesign et
+Qwen3-TTS-12Hz-1.7B-Base (Qwen / Alibaba Cloud), modèles distribués sous licence Apache 2.0 : https://www.apache.org/licenses/LICENSE-2.0
+Les personnages sont inventés et n'imitent aucune personne réelle.
