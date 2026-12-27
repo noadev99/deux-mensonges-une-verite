@@ -40,7 +40,7 @@ export function creerPerso(j, graine = 0) {
   let phase = graine, sq = 1, vsq = 0, etat = 0, tEtat = 0, expr = 'normal', fete = 0, incX = 0, incZ = 0, avantVy = 0, cligne = 2 + graine % 3, tour = 0, axe = 1, peurT = 0;
   const mettre = (e) => { if (e !== expr && vis[e]) { expr = e; visage.map = vis[e]; } };
   return {
-    racine, ombre: omb, get etat() { return etat; }, peur(s = 0.5) { peurT = s; }, feter(v = true) { fete = v ? 0.001 : 0; },
+    racine, ombre: omb, corps, pivot, bG, bD, peaux: [peau, foncé, pale], expression: mettre, get etat() { return etat; }, peur(s = 0.5) { peurT = s; }, feter(v = true) { fete = v ? 0.001 : 0; },
     // s : { x, y, z, vx, vy, vz, cap, etat } dans le repère de la plateforme ; sprint (0 → 1) : foulées amples et rapides, grimpe : accroché à un mât (Course au drapeau)
     maj(s, dt, t, ar) {
       racine.position.set(s.x, s.y, s.z); racine.rotation.y = s.cap; tEtat += dt; peurT -= dt;

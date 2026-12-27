@@ -32,6 +32,7 @@ app.use('/rondins', express.static(path.join(__dirname, 'public', 'rondins'), { 
 app.use('/prix', express.static(path.join(__dirname, 'public', 'prix'), { maxAge: 0 }));
 app.use('/plage', express.static(path.join(__dirname, 'public', 'plage'), { maxAge: 0 }));
 app.use('/funambule', express.static(path.join(__dirname, 'public', 'funambule'), { maxAge: 0 }));
+app.use('/demineur', express.static(path.join(__dirname, 'public', 'demineur'), { maxAge: 0 }));
 app.use('/duel', express.static(path.join(__dirname, 'public', 'duel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '7d' }));
 
@@ -383,7 +384,7 @@ io.on('connection', (socket) => {
   // Manette → télé : uniquement les commandes (joystick + boutons), 30 fois par seconde au maximum.
   let lastCtl = 0;
   socket.on('ctl', (c) => {
-    if (!room || !player || room.phase !== 'playing' || !GAMES[room.gameId]?.realtime) return;
+    if (!room || !player || room.phase !== 'playing' || !(GAMES[room.gameId]?.realtime || GAMES[room.gameId]?.onCtl)) return;
     if (GAMES[room.gameId].onCtl) return GAMES[room.gameId].onCtl(room.game, player.id, c);   // ce jeu tourne sur le serveur : rien à relayer
     if (!room.screens.size) return;
     const now = Date.now();

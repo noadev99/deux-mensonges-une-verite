@@ -35,6 +35,9 @@ export function creerEffets(plateau, { fumee = 260, etoiles = 120 } = {}) {
       for (let i = 0; i < 12; i++) morceau(x, y, z, vx * 0.4 + h(4), 2 + Math.random() * 5, vz * 0.4 + h(4), i % 2 ? '#c98a52' : '#8f5a32', 0.8 + Math.random() * 0.9);
       for (let i = 0; i < 9; i++) fum.mettre(x, y, z, vx * 0.2 + h(2.5), 1 + h(1), vz * 0.2 + h(2.5), 0.55, 0.5, 1.4, '#ffffff', 0.7, 0, 3);
     },
+    // étincelles électriques, et voile de poussière qui flotte (cave du Démineur)
+    etincelles(x, y, z, n = 14, f = 1, c = '#ffe27a') { for (let i = 0; i < n; i++) fum.mettre(x, y, z, h(2.4) * f, 0.8 + Math.random() * 2.4 * f, h(2.4) * f, 0.22 + Math.random() * 0.4, 0.1, 0.03, i % 3 ? c : '#ffffff', 1, 9, 0.6); },
+    brume(x, y, z, c = '#cfc6e8', al = 0.07) { fum.mettre(x, y, z, h(0.12), 0.05, h(0.12), 6, 1.6, 3.4, c, al, 0, 0.1); },
     // explosion d'un boulet : éclair, flammes, fumée, éclats (g : taille)
     boum(x, y, z, c, g = 1) {
       const n = Math.round((7 + g * 5) * (0.5 + q / 2)); for (let i = 0; i < n; i++) { fum.mettre(x + h(0.15), y + 0.1, z + h(0.15), h(3.4) * g, 1.2 + Math.random() * 2.6 * g, h(3.4) * g, 0.3 + Math.random() * 0.2, 0.7 * g, 0.2, i % 2 ? '#ff8a2f' : '#ffe04d', 0.95, -1, 3); if (i % 2) fum.mettre(x + h(0.2), y + 0.2, z + h(0.2), h(1.8) * g, 1.4 + Math.random(), h(1.8) * g, 0.7 + Math.random() * 0.4, 0.5 * g, 1.7 * g, i % 4 > 1 ? '#6a5f7e' : '#efe6f5', 0.6, -0.6, 2.4); eto.mettre(x, y + 0.1, z, h(5) * g, 2 + Math.random() * 3.5, h(5) * g, 0.5 + Math.random() * 0.3, 0.34, 0.08, i % 3 ? c : '#ffffff', 1, 9, 1); }

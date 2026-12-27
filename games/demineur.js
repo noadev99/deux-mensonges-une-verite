@@ -533,7 +533,9 @@ function startRound(ctx, g) {
   g.strikes = 0;
   g.maxStrikes = L.strikes + (g.level === 'normal' && nP >= 6 ? 1 : 0);
   const secs = g.modules.reduce((sum, m) => sum + L.perMod[i] + (m.hard ? L.hardBonus : 0), 0);
-  g.rem = secs * 1000; g.remAt = now; g.rate = 1;
+  g.rem = secs * 1000; g.duree = g.rem; g.remAt = now; g.rate = 1;
+  g.gestes = []; g.nGeste = 0; g.visees = {}; g.cle = `${now}-${g.round}`;
+  g.viser = (pid, m, i) => { if (!interdit(ctx, g, pid, m)) ctx.flux('demineur', { k: g.cle, v: [pid, m.label, i] }, true); };
   g.log = [];
   g.phase = 'bomb';
   g.result = null;
@@ -608,11 +610,41 @@ function finish(ctx, g, defused, why) {
   for (const e of g.log) if (!e.ok && g.players.includes(e.pid)) gain(gains, e.pid, -8, `Erreur : ${e.what}`);
   applyGains(g.scores, gains);
   g.result = { defused, why, left, gains, solved: nSolved };
-  g.phase = 'boom';
+  g.phase = 'boom'; g.finA = Date.now();
   g.stamp++;
 }
 
-function onAction(ctx, g, pid, type, p, { isHost }) {
+// règles à 3 : ce joueur a-t-il le droit de toucher ce module ? (renvoie le message d'erreur, sinon rien)
+// (si le joueur concerné est parti, la règle saute pour ne pas bloquer la bombe)
+function interdit(ctx, g, pid, m) {
+  const here = (id) => ctx.connected().some((x) => x.id === id);
+  if (g.trio === 'capitaine' && pid !== g.captain && here(g.captain)) return `🧑‍✈️ Seul le capitaine (${ctx.player(g.captain)?.name || '?'}) touche la bombe : guide-le !`;
+  if (g.trio === 'proprio' && m.owner && pid !== m.owner && here(m.owner)) return `🔒 Le module ${m.label} est à ${ctx.player(m.owner)?.name || '?'} : guide-le !`;
+  if (g.trio === 'relais') {
+    const first = g.modules.find((x) => !x.solved);
+    if (first && first.label !== m.label) return `🏃 Relais : d'abord le module ${first.label} !`;
+    if (g.lastSolver && pid === g.lastSolver && here(g.lastSolver) && g.players.filter(here).length > 1) return '🏃 Relais : tu viens de désamorcer, passe la main !';
+  }
+  return null;
+}
+
+// ═══ Journal des gestes : chaque action acceptée par les règles devient une manipulation en 3D, la même pour tous ═══
+// { n: numéro, t, pid, m: module, type, i, d, ok: true (désamorcé) / false (erreur) / null, mods: { module: nouvel état }, strikes }
+const visible = (m) => { const { seq, ...pub } = m.pub; return JSON.stringify([pub, m.solved]); };
+function onAction(ctx, g, pid, type, p, opts) {
+  if (g.phase !== 'bomb' || type === 'next') return agir(ctx, g, pid, type, p, opts);
+  const avant = g.modules.map(visible), erreurs = g.strikes, faits = g.modules.filter((m) => m.solved).length, r = agir(ctx, g, pid, type, p, opts); if (r?.error) return r;
+  const mods = {}; g.modules.forEach((m, k) => { const v = visible(m); if (v !== avant[k]) mods[m.label] = JSON.parse(v)[0]; }); if (!Object.keys(mods).length && g.strikes === erreurs) return r;      // rien n'a bougé : pas de geste
+  g.gestes.push({ n: ++g.nGeste, t: Date.now(), pid, m: String(p?.m), type, i: p.i != null && Number.isFinite(Number(p.i)) ? Number(p.i) : null, d: p.d ?? null, ok: g.strikes > erreurs ? false : g.modules.filter((m) => m.solved).length > faits ? true : null, mods, strikes: g.strikes }); if (g.gestes.length > 14) g.gestes.shift();
+  return r;
+}
+// le joueur a choisi un câble sans l'avoir coupé : sa pince s'en approche déjà sur l'écran (purement visuel)
+function onCtl(g, pid, c) {
+  if (g.phase !== 'bomb' || !g.players.includes(pid) || typeof c?.m !== 'string') return; const m = g.modules.find((x) => x.label === c.m), i = Math.floor(Number(c.i)); if (!m || m.solved || m.type !== 'wires' || !m.pub.list[i] || m.pub.list[i].cut) return;
+  const t = Date.now(); if (t - (g.visees[pid] || 0) < 150) return; g.visees[pid] = t; g.viser(pid, m, i);
+}
+
+function agir(ctx, g, pid, type, p, { isHost }) {
   if (!(pid in g.scores)) return { error: 'Tu ne participes pas à cette partie' };
   if (type === 'next' && isHost) {
     if (g.phase === 'intro') return startRound(ctx, g);
@@ -632,15 +664,7 @@ function onAction(ctx, g, pid, type, p, { isHost }) {
   if (g.phase !== 'bomb' || !g.players.includes(pid)) return;
   const m = g.modules.find((x) => x.label === p?.m);
   if (!m || m.solved) return;
-  // règles à 3 (si le joueur concerné est parti, la règle saute pour ne pas bloquer la bombe)
-  const here = (id) => ctx.connected().some((x) => x.id === id);
-  if (g.trio === 'capitaine' && pid !== g.captain && here(g.captain)) return { error: `🧑‍✈️ Seul le capitaine (${ctx.player(g.captain)?.name || '?'}) touche la bombe : guide-le !` };
-  if (g.trio === 'proprio' && m.owner && pid !== m.owner && here(m.owner)) return { error: `🔒 Le module ${m.label} est à ${ctx.player(m.owner)?.name || '?'} : guide-le !` };
-  if (g.trio === 'relais') {
-    const first = g.modules.find((x) => !x.solved);
-    if (first && first.label !== m.label) return { error: `🏃 Relais : d'abord le module ${first.label} !` };
-    if (g.lastSolver && pid === g.lastSolver && here(g.lastSolver) && g.players.filter(here).length > 1) return { error: '🏃 Relais : tu viens de désamorcer, passe la main !' };
-  }
+  const non = interdit(ctx, g, pid, m); if (non) return { error: non };
   const i = Math.floor(Number(p.i));
   if (m.type === 'wires' && type === 'cut') {
     const w = m.pub.list[i];
@@ -727,11 +751,12 @@ function stateFor(ctx, g, pid) {
     };
     s.hand = pid && g.hands ? g.hands[pid] || [] : [];
     s.handCount = g.hands ? Object.fromEntries(Object.entries(g.hands).map(([k, v]) => [k, v.length])) : {};
+    s.cle = g.cle; s.duree = g.duree; s.gestes = g.gestes;
     s.log = (g.log || []).slice(0, 6);
     s.me = pid ? (g.players.includes(pid) ? 'in' : 'wait') : null;
   }
   if (g.phase === 'boom' && g.modules) {
-    s.result = g.result;
+    s.result = g.result; s.depuis = Date.now() - g.finA;
     // solutions révélées après l'explosion (ou le désamorçage)
     s.solutions = g.modules.map((m) => ({
       label: m.label, name: m.name,
@@ -768,6 +793,7 @@ module.exports = {
   ],
   create,
   onAction,
+  onCtl,
   stateFor,
-  _test: { TRIO, MAKERS, VARIANTS, makeProps, serialInfo, GLYPHS, LEVELS, ARROWS },
+  _test: { startRound, TRIO, MAKERS, VARIANTS, makeProps, serialInfo, GLYPHS, LEVELS, ARROWS },
 };

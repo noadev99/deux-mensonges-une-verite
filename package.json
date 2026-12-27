@@ -18,6 +18,8 @@
     "test:drapeau:partie": "node tests/drapeau-partie.mjs",
     "test:funambule": "node --test tests/funambule-regles.test.mjs",
     "test:funambule:partie": "node tests/funambule-partie.mjs",
+    "test:demineur": "node --test tests/demineur-regles.test.mjs",
+    "test:demineur:partie": "node tests/demineur-partie.mjs",
     "test:kart": "node --test tests/kart-course.test.mjs",
     "test:kart:partie": "node tests/kart-partie.mjs"
   },
