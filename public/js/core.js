@@ -573,10 +573,17 @@ const UI = (() => {
     return ['game', S.gameId, S.hostId, S.tv, mod.key ? mod.key(S, S.game) : S.game.phase].join('|');
   }
 
+  // le fichier d'un jeu n'est pas arrivé (réseau du téléphone) : on le redemande tout seul, jusqu'à ce qu'il arrive
+  let recherche = false;
+  function rechercher(id) {
+    if (recherche) return; recherche = true; const s = document.createElement('script'); s.src = `/games/${id}.js?essai=${Date.now()}`;
+    s.onload = () => { recherche = false; if (GAMES[id]) render(); }; s.onerror = () => { s.remove(); setTimeout(() => { recherche = false; if (S?.phase === 'playing' && !GAMES[S.gameId]) rechercher(S.gameId); }, 1500); }; document.head.append(s);
+  }
+
   function render() {
     if (!S) return renderHome();
     const mod = GAMES[S.gameId];
-    if (S.phase === 'playing' && !mod) { $app.innerHTML = '<div class="card">Ce jeu n\'est pas encore chargé. Recharge la page.</div>'; return; }
+    if (S.phase === 'playing' && !mod) { rechercher(S.gameId); $app.innerHTML = '<div class="card center">On charge le jeu…</div>'; return; }
     if (S.phase === 'playing') mod.onState?.(S, S.game);
     document.body.style.setProperty('--game', gameInfo().color);
 

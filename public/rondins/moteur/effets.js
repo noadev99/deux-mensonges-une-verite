@@ -35,6 +35,12 @@ export function creerEffets(plateau, { fumee = 260, etoiles = 120 } = {}) {
       for (let i = 0; i < 12; i++) morceau(x, y, z, vx * 0.4 + h(4), 2 + Math.random() * 5, vz * 0.4 + h(4), i % 2 ? '#c98a52' : '#8f5a32', 0.8 + Math.random() * 0.9);
       for (let i = 0; i < 9; i++) fum.mettre(x, y, z, vx * 0.2 + h(2.5), 1 + h(1), vz * 0.2 + h(2.5), 0.55, 0.5, 1.4, '#ffffff', 0.7, 0, 3);
     },
+    // explosion d'un boulet : éclair, flammes, fumée, éclats (g : taille)
+    boum(x, y, z, c, g = 1) {
+      const n = Math.round((7 + g * 5) * (0.5 + q / 2)); for (let i = 0; i < n; i++) { fum.mettre(x + h(0.15), y + 0.1, z + h(0.15), h(3.4) * g, 1.2 + Math.random() * 2.6 * g, h(3.4) * g, 0.3 + Math.random() * 0.2, 0.7 * g, 0.2, i % 2 ? '#ff8a2f' : '#ffe04d', 0.95, -1, 3); if (i % 2) fum.mettre(x + h(0.2), y + 0.2, z + h(0.2), h(1.8) * g, 1.4 + Math.random(), h(1.8) * g, 0.7 + Math.random() * 0.4, 0.5 * g, 1.7 * g, i % 4 > 1 ? '#6a5f7e' : '#efe6f5', 0.6, -0.6, 2.4); eto.mettre(x, y + 0.1, z, h(5) * g, 2 + Math.random() * 3.5, h(5) * g, 0.5 + Math.random() * 0.3, 0.34, 0.08, i % 3 ? c : '#ffffff', 1, 9, 1); }
+      fum.mettre(x, y + 0.2, z, 0, 0, 0, 0.12, 1.4 * g, 2.6 * g, '#fff8e0', 0.9, 0, 1); if (g > 1.3) { const p = libre(pofs); p.t = 0; p.s.position.set(x, y + 0.5, z); p.s.material.rotation = h(0.5); p.s.visible = true; }
+    },
+    ruban(x, y, z, vx, vz, c = '#ffffff', t = 0.5) { fum.mettre(x, y, z, vx + h(0.5), h(0.3), vz + h(0.5), 0.55, t * 0.6, t * 1.5, c, 0.5, 0, 1); },
     bousculade(x, z) { for (let i = 0; i < 4; i++) eto.mettre(x, 0.9, z, h(2.6), 1.6 + Math.random() * 1.5, h(2.6), 0.45, 0.28, 0.08, '#ffffff', 1, 6, 1); },
     trainee(x, y, z, c) { fum.mettre(x + h(0.15), y + h(0.15), z + h(0.15), h(0.3), h(0.3), h(0.3), 0.6, 0.5, 0.15, c, 0.55, 0, 1); },
     disparait(x, y, z, c) { for (let i = 0; i < 16; i++) fum.mettre(x + h(1), y, z + h(1), h(5), 3 + Math.random() * 6, h(5), 0.9, 1.2, 3.2, i % 3 ? '#ffffff' : c, 0.85, 3, 2); },

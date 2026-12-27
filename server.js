@@ -31,6 +31,7 @@ app.use('/golf', express.static(path.join(__dirname, 'public', 'golf'), { maxAge
 app.use('/rondins', express.static(path.join(__dirname, 'public', 'rondins'), { maxAge: 0 }));
 app.use('/prix', express.static(path.join(__dirname, 'public', 'prix'), { maxAge: 0 }));
 app.use('/plage', express.static(path.join(__dirname, 'public', 'plage'), { maxAge: 0 }));
+app.use('/funambule', express.static(path.join(__dirname, 'public', 'funambule'), { maxAge: 0 }));
 app.use('/duel', express.static(path.join(__dirname, 'public', 'duel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '7d' }));
 

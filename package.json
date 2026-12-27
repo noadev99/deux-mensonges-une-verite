@@ -16,6 +16,8 @@
     "test:prix:partie": "node tests/prix-partie.mjs",
     "test:drapeau": "node --test tests/drapeau-regles.test.mjs",
     "test:drapeau:partie": "node tests/drapeau-partie.mjs",
+    "test:funambule": "node --test tests/funambule-regles.test.mjs",
+    "test:funambule:partie": "node tests/funambule-partie.mjs",
     "test:kart": "node --test tests/kart-course.test.mjs",
     "test:kart:partie": "node tests/kart-partie.mjs"
   },

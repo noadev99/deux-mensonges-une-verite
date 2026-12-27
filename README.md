@@ -13,7 +13,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 - Un salon (code à 4 lettres) pour toute la soirée : l'hôte choisit un jeu, on joue, on revient au salon, on enchaîne.
 - **Classement de la soirée** : à chaque partie, le 1er gagne autant de points qu'il y a de joueurs, le dernier 1 point.
 - Reconnexion automatique si on recharge la page ou perd le réseau.
-- **Entraînement avant les jeux manette** (rondins, bolides, drapeau) : on essaie les commandes sans enjeu, chacun appuie sur « Je suis prêt », et la 1re manche démarre quand tout le monde l'est (l'hôte peut passer).
+- **Entraînement avant les jeux manette** (rondins, bolides, drapeau, funambule) : on essaie les commandes sans enjeu, chacun appuie sur « Je suis prêt », et la 1re manche démarre quand tout le monde l'est (l'hôte peut passer).
 - Dans le salon, les jeux sont rangés par familles (bluff, pour rigoler, quiz, équipe, action).
 
 ## Jeux
@@ -46,7 +46,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🧳 La Valise — « Dans ma valise, je mets… » : réciter la liste à voix haute et ajouter un objet ; le joueur suivant arbitre (lui seul voit la liste), 2 cœurs | 2–12 |
 | 🎶 La Fredonnette — fredonner une chanson sans les paroles (tubes, comptines, musiques de films), le fredonneur désigne qui a trouvé | 2–16 |
 | 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; feintes imprévisibles de plus en plus nombreuses (tonnerre, cris, shérif, faux « FEU ! ») ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
-| 🎪 Le Funambule (manette) — garder une bille au centre en penchant le téléphone malgré le vent qui forcit et le plateau qui rétrécit ; dernier debout gagne (3 manches) ; avec la télé : tout le monde sur le même plateau affiché à l'écran, les billes se poussent (+20 par adversaire éjecté) | 1–16 |
+| 🎪 Le Funambule — bataille en 3D au-dessus du vide : chacun a sa plateforme, sa bille et son canon tournant. On penche le téléphone pour garder sa bille, on appuie sur TIRER pour faire tomber celles des autres. Cinq armes, six dangers annoncés, robots, 3 arènes. Sur la télé ou directement sur les téléphones | 1–16 |
 | ⛳ Le Golf (manette, 3D) — le téléphone est le club : vrai swing détecté par les capteurs, parcours en 3D sur l'ordinateur (par 3, 4 et 5), practice avant de jouer | 1–4 |
 | 🖼️ L'Image cachée — 10 images à l'écran, tous ont la même sauf un qui n'a rien : démasquez-le | 3–12 |
 | ⛩️ Trombi manga — un joueur choisit un perso parmi 158 (ou au hasard), les autres posent des questions oui/non et tapent son nom | 2–10 |

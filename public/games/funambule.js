@@ -1,371 +1,175 @@
-// 🎪 Le Funambule — une bille sur un plateau, on penche le téléphone pour la garder au centre.
-// Sans télé : chaque téléphone a son propre plateau. Avec la télé (mode salon) : un plateau
-// commun affiché sur la télé, avec toutes les billes, qui se poussent ; le téléphone est la manette.
-// Capteur d'inclinaison (deviceorientation). Pas de capteur ? On glisse le doigt sur le plateau.
-// Le vent dépend d'une graine envoyée par le serveur : il souffle pareil chez tout le monde.
+// 🎪 Le Funambule — ce fichier relie le salon à l'arène en 3D (public/funambule/), chargée seulement quand on joue.
+// Le serveur calcule tout. L'écran partagé affiche l'arène et les téléphones sont des manettes : on penche pour garder sa bille, un gros bouton pour tirer.
+// Sans écran partagé, chaque téléphone affiche l'arène lui-même, vue de derrière sa plateforme (vue « ici »).
+// Pas de capteur d'inclinaison ? On glisse le doigt.
 (() => {
-  const { esc, P, av, name } = UI;
+  const { esc, P, av } = UI;
+  const { tone, noise, colorOf, joue, salle, kbName, kbResume } = MANETTE;
+  const borne = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180;
 
-  // ═══ Inclinaison ═══
-  const tilt = { events: 0, beta: 0, gamma: 0, b0: 0, g0: 0, on: false, denied: false };
+  // ═══ Inclinaison du téléphone ═══
+  const tilt = { events: 0, on: false, denied: false, x: 0, y: 0, x0: 0, y0: 0, fx: 0, fy: 0, t: 0 };   // x, y : angles lissés ; x0, y0 : position neutre ; fx, fy : commande lissée
   function onOrient(e) {
-    if (e.beta == null) return;
-    tilt.events++;
-    tilt.beta = e.beta; tilt.gamma = e.gamma;
+    if (e.beta == null || e.gamma == null) return; tilt.events++;
+    // direction de la pesanteur vue par l'écran : marche téléphone à plat, incliné vers soi, debout ou couché
+    const b = e.beta * RAD, g = e.gamma * RAD; let x = Math.asin(borne(Math.cos(b) * Math.sin(g))), y = Math.atan2(Math.sin(b), Math.cos(b) * Math.cos(g)); const o = ((window.orientation ?? screen.orientation?.angle ?? 0) + 360) % 360;
+    if (o === 90) [x, y] = [Math.asin(borne(Math.sin(b))), -Math.atan2(Math.cos(b) * Math.sin(g), Math.cos(b) * Math.cos(g))]; else if (o === 270) [x, y] = [-Math.asin(borne(Math.sin(b))), Math.atan2(Math.cos(b) * Math.sin(g), Math.cos(b) * Math.cos(g))];
+    const n = performance.now(), k = 1 - Math.exp(-(n - tilt.t) / 45); tilt.t = n; if (tilt.events < 3 || Math.abs(y - tilt.y) > 2) { tilt.x = x; tilt.y = y; } tilt.x += (x - tilt.x) * k; tilt.y += (y - tilt.y) * k; if (tilt.events === 6) { calibrate(); if (cur) UI.refresh(); }      // premières mesures : position neutre provisoire. Filtre : les tremblements de la main disparaissent
   }
   if (window.DeviceOrientationEvent) window.addEventListener('deviceorientation', onOrient);
   const askable = () => !!window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function';
   const hasSensor = () => tilt.events > 5;
   const needsPermission = () => askable() && !tilt.on && !tilt.denied && !hasSensor();
-  const enable = () => (!askable() || tilt.on ? Promise.resolve(true)
-    : DeviceOrientationEvent.requestPermission().then((r) => { tilt.on = r === 'granted'; tilt.denied = !tilt.on; return tilt.on; }).catch(() => false));
-  const calibrate = () => { tilt.b0 = tilt.beta; tilt.g0 = tilt.gamma; };
-
-  // doigt sur le plateau (sans capteur) : position du doigt = inclinaison
-  const finger = { on: false, x: 0, y: 0 };
-
-  // ═══ Vent : rafales identiques pour tous (graine + temps) ═══
-  // Réglages mesurés avec un joueur simulé (temps de réaction ~0,25 s) :
-  // survie médiane ≈ 40 s (brise), 22 s (vent fort), 14 s (tempête) ; personne ne tient les 90 s.
-  const TUNE = { a0: 0.45, al: 0.3, grow: 18, gustFreq: 0.55, gust: 2.4, damp: 0.5, rMin: 0.5, shrink0: 0.005, shrinkL: 0.003 };
-  function wind(seed, t, level) {
-    const s = (k) => Math.sin(seed * 0.0001 * (k + 1) + k * 1.7);
-    const amp = (TUNE.a0 + level * TUNE.al) * (1 + t / TUNE.grow);     // de plus en plus fort
-    const wx = Math.sin(t * (0.7 + 0.2 * s(1)) + 6 * s(2)) * 0.6 + Math.sin(t * (1.9 + 0.3 * s(3)) + 6 * s(4)) * 0.4;
-    const wy = Math.sin(t * (0.9 + 0.2 * s(5)) + 6 * s(6)) * 0.6 + Math.sin(t * (2.3 + 0.3 * s(7)) + 6 * s(8)) * 0.4;
-    const gust = Math.max(0, Math.sin(t * TUNE.gustFreq + 6 * s(9))) ** 4 * TUNE.gust;   // grosses rafales régulières
-    return [(wx + gust * Math.sign(s(10) || 1)) * amp, (wy + gust * 0.5 * Math.sign(s(11) || 1)) * amp];
-  }
-  // le plateau rétrécit avec le temps (jusqu'à la moitié de sa taille)
-  const radius = (t, level) => Math.max(TUNE.rMin, 1 - Math.max(0, t) * (TUNE.shrink0 + level * TUNE.shrinkL));
-
-
-  // ═══════════ Mode télé : plateau commun, les billes se poussent ═══════════
-  const TILT_MAX = 25;                 // inclinaison (degrés) qui donne la poussée maximale
-  const PUSH = 3.8;                    // accélération à fond (≈ la même qu'avec le téléphone seul)
-  const BALL = 0.085;                  // rayon d'une bille (le plateau fait 1 au départ)
-  const BOUNCE = 1.5;                  // rebond > 1 : les chocs « claquent » (réglé : une bonne charge éjecte en 2–3 s)
-  const clamp1 = (v) => Math.max(-1, Math.min(1, v));
-
-  // --- téléphone : envoie son inclinaison à la télé (comme un joystick) ---
-  const ctl = { x: 0, y: 0, sent: '', last: 0, timer: 0, padOn: false };
-  function tiltInput() {
-    if (ctl.padOn) return [ctl.x, ctl.y];
-    if (!hasSensor()) return [0, 0];
-    const k = Math.sin((TILT_MAX * Math.PI) / 180);
-    return [clamp1(Math.sin(((tilt.gamma - tilt.g0) * Math.PI) / 180) / k), clamp1(Math.sin(((tilt.beta - tilt.b0) * Math.PI) / 180) / k)];
-  }
-  function startCtl() {
-    if (ctl.timer) return;
-    ctl.timer = setInterval(() => {
-      if (!cur || cur.phase !== 'play' || !cur.shared || UI.state?.spectator || cur.me === 'wait') { stopCtl(); return; }
-      const [x, y] = tiltInput();
-      const msg = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a: false, b: false, c: false };
-      const k = JSON.stringify(msg), now = Date.now();
-      if (k !== ctl.sent || now - ctl.last > 300) { ctl.sent = k; ctl.last = now; UI.emit('ctl', msg); }
-      const dot = document.querySelector('.fu-dot');
-      if (dot) dot.style.transform = `translate(${x * 70}px, ${y * 70}px)`;
-    }, 45);
-  }
-  let phaseAvant = '';
-  function stopCtl() { clearInterval(ctl.timer); ctl.timer = 0; }
-
-  // --- télé : physique de toutes les billes ---
-  const arena = { key: '', balls: [], raf: 0, goAt: 0, seed: 1, level: 0, practice: false, hits: {}, lastTs: 0 };
-  const sendTv = (type, payload) => UI.emit('screenEvent', { type, payload });
-  function spawn(id, i, n, seed) {
-    const a = (seed % 360) * (Math.PI / 180) + (i / Math.max(1, n)) * Math.PI * 2;
-    const r = n > 1 ? 0.5 : 0;
-    return { id, x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0, out: false, outAt: 0, by: null, byAt: 0 };
-  }
-  function arenaSetup(g) {
-    arena.key = `${g.round}|${g.practice}|${g.seed}`;
-    arena.seed = g.seed; arena.level = g.level; arena.practice = g.practice;
-    arena.goAt = Date.now() + g.goIn - (g.goIn ? 0 : g.elapsed);
-    const ids = g.players.filter((id) => !g.fallen.includes(id));
-    arena.balls = ids.map((id, i) => spawn(id, i, ids.length, g.seed));
-    arena.hits = {};
-  }
-  function arenaStep(dt, t) {
-    const R = radius(t, arena.level);
-    const [wx, wy] = wind(arena.seed, t, arena.level);
-    const damp = Math.pow(TUNE.damp, dt);
-    const live = arena.balls.filter((b) => !b.out);
-    for (const b of live) {
-      const inp = MANETTE.inputs[b.id] || {};
-      const ax = clamp1(inp.x || 0) * PUSH, ay = clamp1(inp.y || 0) * PUSH;
-      b.vx = (b.vx + (ax + wx) * dt) * damp;
-      b.vy = (b.vy + (ay + wy) * dt) * damp;
-      b.x += b.vx * dt * 0.55; b.y += b.vy * dt * 0.55;
-    }
-    // chocs entre billes : on se repousse, et on retient qui a poussé qui (pour l'éjection)
-    const now = performance.now();
-    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
-      const a = live[i], b = live[j];
-      let dx = b.x - a.x, dy = b.y - a.y;
-      const d = Math.hypot(dx, dy);
-      if (d >= BALL * 2 || d === 0) continue;
-      dx /= d; dy /= d;
-      const over = (BALL * 2 - d) / 2;
-      a.x -= dx * over; a.y -= dy * over; b.x += dx * over; b.y += dy * over;
-      const vn = (a.vx - b.vx) * dx + (a.vy - b.vy) * dy;      // vitesse de rapprochement
-      if (vn <= 0) continue;
-      // le plus rapide avant le choc est « celui qui pousse »
-      const sa = Math.hypot(a.vx, a.vy), sb = Math.hypot(b.vx, b.vy);
-      const imp = (vn * (1 + BOUNCE)) / 2;                     // choc entre deux masses égales
-      a.vx -= imp * dx; a.vy -= imp * dy; b.vx += imp * dx; b.vy += imp * dy;
-      if (sa >= sb) { b.by = a.id; b.byAt = now; } else { a.by = b.id; a.byAt = now; }
-      const k = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
-      if (vn > 0.25 && (!arena.hits[k] || now - arena.hits[k] > 400)) {
-        arena.hits[k] = now; sendTv('hit', { a: a.id, b: b.id });
-        MANETTE.joue('bonk', Math.min(0.7, 0.2 + vn * 0.3), 1.1 + Math.random() * 0.4) || MANETTE.tone(180 + Math.random() * 60, 0.08, 'triangle', 0.12);
-      }
-    }
-    for (const b of live) {
-      if (Math.hypot(b.x, b.y) <= R) continue;
-      b.out = true; b.outAt = now;
-      const by = b.by && now - b.byAt < 2500 ? b.by : null;
-      sendTv('fall', { pid: b.id, by });
-      MANETTE.joue('tombe', 0.4, 1.2) || MANETTE.tone(320, 0.45, 'sawtooth', 0.12, -240);
-      if (arena.practice) {                          // entraînement : on réapparaît près du centre
-        setTimeout(() => { Object.assign(b, spawn(b.id, 0, 1, 0), { x: (Math.random() - 0.5) * 0.3, y: (Math.random() - 0.5) * 0.3 }); }, 900);
-      }
-    }
-  }
-  function arenaLoop(ts) {
-    arena.raf = 0;
-    if (!cur || cur.phase !== 'play' || !cur.shared || !UI.state?.spectator) return;
-    const dt = Math.min(0.05, arena.lastTs ? (ts - arena.lastTs) / 1000 : 0.016);
-    arena.lastTs = ts;
-    const t = (Date.now() - arena.goAt) / 1000;
-    if (t > 0) arenaStep(dt, t);
-    arenaPaint(t);
-    arena.raf = requestAnimationFrame(arenaLoop);
-  }
-  function arenaPaint(t) {
-    const cv = document.querySelector('#fu-tv');
-    if (cv) {
-      const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
-      const c = cv.getContext('2d'), R0 = Math.min(W, H) * 0.44, cx = W / 2, cy = H / 2, px = devicePixelRatio;
-      const R = R0 * radius(Math.max(0, t), arena.level);
-      c.clearRect(0, 0, W, H);
-      c.fillStyle = '#2a1a4a'; c.beginPath(); c.arc(cx, cy, R0 * 1.06, 0, 7); c.fill();
-      c.fillStyle = 'rgba(224,54,90,.3)'; c.beginPath(); c.arc(cx, cy, R0, 0, 7); c.fill();
-      c.fillStyle = '#f6efe2'; c.strokeStyle = '#1a0f2e'; c.lineWidth = 4 * px; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.stroke();
-      c.strokeStyle = '#ffc23d'; c.lineWidth = 3 * px; c.setLineDash([10 * px, 10 * px]); c.beginPath(); c.arc(cx, cy, R0 * 0.25, 0, 7); c.stroke(); c.setLineDash([]);
-      if (t > 0) {
-        const [wx, wy] = wind(arena.seed, t, arena.level), wl = Math.min(1, Math.hypot(wx, wy) / 3);
-        c.globalAlpha = 0.3 + wl * 0.6; c.strokeStyle = '#4fc3f7'; c.lineWidth = 10 * px; c.lineCap = 'round';
-        const ex = cx + (wx / 3) * R0 * 0.7, ey = cy + (wy / 3) * R0 * 0.7;
-        c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke(); c.globalAlpha = 1;
-      }
-      const now = performance.now(), br = R0 * BALL;
-      for (const b of arena.balls) {
-        let scale = 1;
-        if (b.out) { const k = (now - b.outAt) / 700; if (k > 1) continue; scale = 1 - k; c.globalAlpha = 1 - k; }
-        const x = cx + b.x * R0, y = cy + b.y * R0, r = br * scale;
-        c.fillStyle = MANETTE.colorOf(b.id); c.strokeStyle = '#1a0f2e'; c.lineWidth = 3 * px;
-        c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
-        const img = MANETTE.faceImg(b.id);
-        if (img.complete && img.naturalWidth) c.drawImage(img, x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
-        if (!b.out) {
-          c.font = `700 ${Math.round(15 * px)}px system-ui, sans-serif`; c.textAlign = 'center';
-          c.lineWidth = 4 * px; c.strokeStyle = '#1a0f2e'; c.fillStyle = '#fff';
-          const nm = UI.P(b.id)?.name || '';
-          c.strokeText(nm, x, y + r + 18 * px); c.fillText(nm, x, y + r + 18 * px);
-        }
-        c.globalAlpha = 1;
-      }
-    }
-    const count = document.querySelector('[data-count]');
-    if (count) { const txt = t < 0 ? String(Math.ceil(-t)) : t < 0.9 ? 'GO !' : ''; if (count.textContent !== txt) { count.textContent = txt; count.classList.toggle('go', t >= 0); } }
-    const clock = document.querySelector('[data-clock]');
-    if (clock) clock.textContent = t > 0 ? `${t.toFixed(1)} s` : '';
+  const enable = () => (!askable() || tilt.on ? Promise.resolve(true) : DeviceOrientationEvent.requestPermission().then((r) => { tilt.on = r === 'granted'; tilt.denied = !tilt.on; return tilt.on; }).catch(() => false));
+  const calibrate = () => { tilt.x0 = tilt.x; tilt.y0 = tilt.y; };
+  // sensibilité : angle qui donne l'inclinaison maximale
+  const SENS = [['Douce', 34], ['Normale', 25], ['Vive', 17]]; let sens = 1; try { sens = Number(localStorage.getItem('fa-sens') ?? 1); if (!SENS[sens]) sens = 1; } catch (e) { /* stockage bloqué */ }
+  const doigt = { on: false, x: 0, y: 0, ox: 0, oy: 0, id: null };
+  function commande() {
+    if (doigt.on) return [doigt.x, doigt.y]; if (!hasSensor()) return [0, 0]; const m = SENS[sens][1] * RAD; let x = (tilt.x - tilt.x0) / m, y = (tilt.y - tilt.y0) / m; const l = Math.hypot(x, y); if (l < 0.05) return [0, 0];
+    const f = Math.min(1, (l - 0.05) / 0.95) ** 1.15 / l; return [x * f, y * f];                    // petite zone morte, puis réponse douce au début
   }
 
-  // ═══ Sans télé : simulation locale (chacun sa bille) ═══
-  const sim = { x: 0, y: 0, vx: 0, vy: 0, out: false, last: 0, round: -1, practice: false, goAt: 0, seed: 1, level: 0, sentFall: false, falls: 0 };
-  let raf = 0, cur = null;
-  function reset() { Object.assign(sim, { x: 0, y: 0, vx: 0, vy: 0, out: false, sentFall: false }); }
-  function frame(ts) {
-    raf = 0;
-    if (!cur || cur.phase !== 'play' || cur.shared) return;
-    const now = Date.now();
-    const dt = Math.min(0.05, sim.last ? (ts - sim.last) / 1000 : 0.016);
-    sim.last = ts;
-    const t = (now - sim.goAt) / 1000;
-    const playing = cur.me === 'play' && t > 0 && !sim.out;
-    if (playing) {
-      // inclinaison → accélération (degrés, recentrés sur la position de départ)
-      let ax = 0, ay = 0;
-      if (finger.on) { ax = finger.x * 3; ay = finger.y * 3; }
-      else if (hasSensor()) {
-        ax = Math.sin(((tilt.gamma - tilt.g0) * Math.PI) / 180) * 9;
-        ay = Math.sin(((tilt.beta - tilt.b0) * Math.PI) / 180) * 9;
-      }
-      const [wx, wy] = wind(sim.seed, t, sim.level);
-      const damp = Math.pow(TUNE.damp, dt);        // frottement réglé par seconde (pareil à 60 ou 120 images/s)
-      sim.vx = (sim.vx + (ax + wx) * dt) * damp;
-      sim.vy = (sim.vy + (ay + wy) * dt) * damp;
-      sim.x += sim.vx * dt * 0.55;
-      sim.y += sim.vy * dt * 0.55;
-      if (Math.hypot(sim.x, sim.y) > radius(t, sim.level)) {
-        sim.out = true;
-        if (!sim.sentFall) { sim.sentFall = true; UI.send('fall'); navigator.vibrate?.(250); MANETTE.joue('glisse', 0.45) || MANETTE.tone(300, 0.4, 'sawtooth', 0.12, -200); }
-        if (sim.practice) { sim.falls++; setTimeout(() => { reset(); }, 700); }
-      }
-    } else if (t <= 0) { calibrate(); }
-    paint(t);
-    raf = requestAnimationFrame(frame);
+  // ═══ Envoi au serveur : inclinaison 30 fois par seconde, tir tout de suite ═══
+  let cur = null, timer = 0, tirs = 0, sent = '', last = 0, pretA = 0, dureeA = 1, base = null, calA = '';
+  const mesures = []; let delai = 0.08, mesureT = 0;
+  const mesurer = () => { const s = performance.now(); UI.emit('echo', () => { mesures.push((performance.now() - s) / 1000); if (mesures.length > 12) mesures.shift(); delai = [...mesures].sort((a, b) => a - b)[Math.floor(mesures.length / 2)]; }); };
+  function envoyer(force) {
+    let [x, y] = commande(); if (ici() && jeu && !jeu.mort) { const c = Math.cos(jeu.cap), s = Math.sin(jeu.cap); [x, y] = [c * x + s * y, -s * x + c * y]; }
+    const m = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, n: tirs, r: Math.round((delai + 0.1) * 100) / 100 }, k = `${m.x}|${m.y}|${m.n}`, n = performance.now(); if (!force && k === sent && n - last < 250) return; sent = k; last = n; UI.emit('ctl', m);
   }
-  function paint(t) {
-    const cv = document.querySelector('#fu-cv');
-    if (cv) {
-      const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
-      const c = cv.getContext('2d'), R = Math.min(W, H) * 0.42, cx = W / 2, cy = H / 2;
-      c.clearRect(0, 0, W, H);
-      c.fillStyle = '#2a1a4a'; c.beginPath(); c.arc(cx, cy, R * 1.08, 0, 7); c.fill();
-      const rr = R * radius(t, sim.level);
-      c.fillStyle = '#e0365a'; c.globalAlpha = 0.25; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.globalAlpha = 1;   // le vide qui avance
-      c.fillStyle = '#f6efe2'; c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.fill();
-      c.strokeStyle = '#ffc23d'; c.lineWidth = 4 * devicePixelRatio; c.setLineDash([8, 8]); c.beginPath(); c.arc(cx, cy, R * 0.25, 0, 7); c.stroke(); c.setLineDash([]);
-      // flèche du vent
-      if (t > 0) {
-        const [wx, wy] = wind(sim.seed, t, sim.level), wl = Math.min(1, Math.hypot(wx, wy) / 3);
-        c.globalAlpha = 0.25 + wl * 0.6; c.strokeStyle = '#4fc3f7'; c.lineWidth = 6 * devicePixelRatio;
-        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + (wx / 3) * R * 0.8, cy + (wy / 3) * R * 0.8); c.stroke(); c.globalAlpha = 1;
-      }
-      const bx = cx + sim.x * R, by = cy + sim.y * R;
-      c.fillStyle = sim.out ? '#e0365a' : MANETTE.colorOf(UI.state?.you); c.strokeStyle = '#1a0f2e'; c.lineWidth = 3 * devicePixelRatio;
-      c.beginPath(); c.arc(bx, by, R * 0.11, 0, 7); c.fill(); c.stroke();
-    }
-    const count = document.querySelector('[data-count]');
-    if (count) count.textContent = t < 0 ? String(Math.ceil(-t)) : t < 0.9 ? 'GO !' : '';
-    const clock = document.querySelector('[data-clock]');
-    if (clock) clock.textContent = t > 0 ? `${t.toFixed(1)} s` : '';
+  const enJeu = () => !!(cur && cur.phase === 'play' && UI.state?.gameId === 'funambule' && !UI.state.spectator && cur.me !== 'wait' && UI.state.phase === 'playing');
+  function suivre() {
+    if (timer) return; tirs = 0; sent = ''; mesurer(); mesureT = setInterval(mesurer, 1500);
+    timer = setInterval(() => { if (!enJeu()) { clearInterval(timer); clearInterval(mesureT); timer = 0; return; } envoyer(); peindre(); }, 33);
+  }
+  const tempsJeu = () => (base ? base.t + (performance.now() - base.l) / 1000 : 0);
+  const armeDe = () => { const t = tempsJeu(); return cur.monde?.evts.some((e) => e.type === 'super' && t >= e.debut && t < e.fin) ? 'super' : cur.armes?.[UI.state.you]?.[0] || 'boulet'; };
+  const ARMES = { boulet: ['💣', 'Canon', 1.9], dispersion: ['🎇', 'Dispersion', 2.4], bombe: ['🧨', 'Bombe', 2.8], vent: ['🌬️', 'Canon à vent', 2.4], missile: ['🚀', 'Missile', 2.8], super: ['⭐', 'Super canon', 1.1] };
+  function tirer() {
+    const n = performance.now(); if (!enJeu() || cur.me !== 'play' || cur.fini || n < pretA || tempsJeu() < 0) return; dureeA = ARMES[armeDe()][2] * 1000; pretA = n + dureeA; tirs++; envoyer(true); navigator.vibrate?.(28);
+    const b = document.querySelector('[data-tir]'); if (b) { b.classList.remove('feu'); void b.offsetWidth; b.classList.add('feu'); }
+  }
+  // le niveau à bulle et la recharge du canon
+  function peindre() {
+    const [x, y] = commande(), b = document.querySelector('.fa-bulle'); if (b) b.style.transform = `translate(${(x * 100).toFixed(1)}%, ${(y * 100).toFixed(1)}%)`; const t = document.querySelector('[data-tir]'); if (!t) return;
+    const k = borne(1 - (pretA - performance.now()) / dureeA, 0, 1); t.style.setProperty('--k', k.toFixed(2)); t.classList.toggle('charge', k < 1); t.classList.toggle('vise', k >= 1 && !!(ici() && jeu?.vise)); const a = armeDe(), n = a === 'super' || a === 'boulet' ? '' : ` ×${cur.armes?.[UI.state.you]?.[1] || ''}`, s = t.querySelector('small'), v = `${ARMES[a][0]} ${ARMES[a][1]}${n}`; if (s.textContent !== v) { s.textContent = v; t.classList.toggle('special', a !== 'boulet'); }
   }
 
-  const standingList = (g) => `<div class="players">${g.players.filter(P).map((id) => `<div class="player ${g.fallen.includes(id) ? 'va-out' : ''}">${av(P(id))}<span>${name(id)} ${g.fallen.includes(id) ? '💥' : '🎪'}</span></div>`).join('')}</div>`;
-  const sensorLine = () => (needsPermission() ? '<button class="big dr-perm" data-perm>📐 Activer le capteur d\'inclinaison</button>'
-    : hasSensor() ? '<p class="center dr-ok">📐 Capteur prêt</p>' : '<p class="muted center">Pas de capteur : <b>glisse le doigt</b> sur le plateau pour pencher.</p>');
-
-  // télé : le plateau commun
-  const sharedTv = (S, g) => `<div class="dr-tv">${g.practice ? MANETTE.practiceBanner('Penchez vos téléphones pour bouger votre bille. Foncez dans les autres pour les pousser ! « Je suis prêt » quand c\'est bon.')
-      : `<div class="dr-head"><span class="dr-mtitle">🎪 Manche ${g.round}/${g.totalRounds} · ${esc(g.levelName)}</span><span class="white">Poussez les autres dans le vide !</span></div>`}
-    <div class="fu-arena"><canvas id="fu-tv"></canvas><div class="dr-count" data-count></div><div class="fu-clock tv" data-clock></div></div>
-    ${MANETTE.kbName() ? `<p class="white center">⌨️ ${esc(MANETTE.kbName())} : flèches pour bouger</p>` : ''}
-    <div class="card" data-live="standing"></div></div>`;
-  // téléphone : la manette (inclinaison, ou doigt dans le cercle sans capteur)
-  const sharedPad = (S, g) => {
-    if (g.me === 'wait') return `<div class="card center keep"><p>⏳ Tu joueras à la prochaine manche ! Regarde la télé 📺</p></div>`;
-    const out = g.me === 'out';
-    return `<div class="phase"><div class="step">${g.practice ? '🎯 Entraînement · rien ne compte' : `Manche ${g.round} / ${g.totalRounds} · ${esc(g.levelName)}`}</div><div class="t">${out ? 'Tombé dans le vide ! 💥' : '📺 Regarde la télé !'}</div></div>
-      ${g.practice ? `<div class="center" style="margin-bottom:8px">${MANETTE.readyBtn(S, g)}</div>` : ''}
-      <div class="card keep center fu-pad ${out ? 'out' : ''}" style="--pc:${MANETTE.colorOf(S.you)}">
-        <div class="fu-ring" data-padzone><span class="fu-dot"></span></div>
-        <p style="margin:10px 0 0">${hasSensor() ? 'Penche le téléphone pour <b>bouger ta bille</b>. Fonce dans les autres pour les <b>pousser</b> !' : '<b>Glisse le doigt</b> dans le cercle pour bouger ta bille. Fonce dans les autres pour les <b>pousser</b> !'}</p>
-        ${needsPermission() ? '<button class="big dr-perm" data-perm>📐 Activer le capteur</button>' : ''}
-        ${hasSensor() ? '<button class="ghost" data-calib>🎯 Recentrer (tiens le téléphone à plat)</button>' : ''}
-      </div>
-      ${UI.isHost() ? `<div class="center"><a class="link" data-host-action="next">${g.practice ? 'Passer l\'entraînement' : 'Arrêter la manche'}</a></div>` : ''}`;
+  // ═══ Bruitages : sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés ═══
+  const ENREGISTRES = ['bip', 'sifflet', 'explosion', 'cogne', 'lance', 'souffle', 'vent', 'tombe', 'tonnerre', 'bonus', 'gagne', 'fanfare', 'hourra', 'klaxon', 'troncs', 'meche'], hz = () => 0.92 + Math.random() * 0.16; let vente = false;
+  const SONS = {
+    bip: () => joue('bip', 0.5) || tone(660, 0.16, 'square', 0.1), go: () => joue('sifflet', 0.5) || tone(1320, 0.35, 'square', 0.1), manche: () => joue('gagne', 0.35) || [392, 494, 587, 784].forEach((f, i) => tone(f, 0.16, 'triangle', 0.11, 0, i * 0.1)),
+    tir: (a, v) => { if (a === 'vent') return joue('souffle', 0.6 * v, 1.2) || noise(0.4, 0.3 * v, 1400, -900); if (a === 'missile') joue('lance', 0.5 * v, 0.8); tone(a === 'super' ? 110 : 150, 0.16, 'sine', 0.3 * v, -80); joue('explosion', (a === 'super' ? 0.4 : 0.24) * v, (a === 'dispersion' ? 1.9 : a === 'bombe' ? 1.15 : 1.55) * hz()) || noise(0.16, 0.4 * v, 1300, -900); },
+    impact: (a, v) => { if (a === 'dispersion') return joue('cogne', 0.3 * v, 1.3 * hz()) || noise(0.08, 0.25 * v, 1500, -700); joue('cogne', 0.45 * v, hz()); joue('explosion', (a === 'bombe' || a === 'super' ? 0.6 : 0.34) * v, (a === 'bombe' ? 0.85 : 1.1) * hz()) || noise(0.35, 0.45 * v, 800, -600); },
+    souffle: (v) => joue('souffle', 0.5 * v, 0.9) || noise(0.5, 0.3 * v, 1000, -500), arme: () => joue('bonus', 0.4) || [660, 880].forEach((f, i) => tone(f, 0.1, 'triangle', 0.12, 0, i * 0.08)), chute: (v) => joue('tombe', 0.45 * v, hz()) || tone(980, 1, 'sine', 0.09 * v, -820), ecroule: () => joue('troncs', 0.45, 0.85) || noise(0.9, 0.4, 500, -380),
+    annonce: () => { if (!joue('klaxon', 0.35)) for (let i = 0; i < 4; i++) tone(i % 2 ? 520 : 700, 0.2, 'square', 0.08, 0, i * 0.24); tone(440, 0.5, 'sawtooth', 0.05, 440); }, tonnerre: () => joue('tonnerre', 0.45, hz()) || noise(0.9, 0.4, 260, -180),
+    vent: (v) => { vente = v; if (v) MANETTE.fond('vent', 0.4, () => vente && enPartie()); }, artifice: () => { noise(0.5, 0.16, 900, -750); tone(150, 0.3, 'sine', 0.16, -90); }, victoire: () => { joue('hourra', 0.45, 1, 0.4); if (!joue('fanfare', 0.5)) [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, 0, i * 0.13)); },
   };
+
+  // ═══ Personnages : la bouille du joueur, avec quatre expressions (comme dans « Gare aux rondins ») ═══
+  const INK = '#1a0f2e', svg = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="3 6 34 30" preserveAspectRatio="none" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c}</svg>`;
+  const YEUX = { peur: '<circle cx="14" cy="16" r="5" fill="#fff"/><circle cx="26" cy="16" r="5" fill="#fff"/><circle cx="14" cy="16" r="1.5" fill="#1a0f2e"/><circle cx="26" cy="16" r="1.5" fill="#1a0f2e"/><path d="M9 9.5l5-1.5M31 9.5l-5-1.5"/>', ko: '<path d="M10.5 13l6 6M16.5 13l-6 6M23.5 13l6 6M29.5 13l-6 6" stroke-width="2.6"/>', joie: '<path d="M10 18q4-5.5 8 0M22 18q4-5.5 8 0" stroke-width="2.6"/>' };
+  const BOUCHES = { peur: '<ellipse cx="20" cy="27.5" rx="3.6" ry="4" fill="#1a0f2e"/>', ko: '<path d="M14 28q2-3 4 0t4 0 4 0"/>', joie: '<path d="M12.5 23.5q7.5 11 15 0z" fill="#1a0f2e"/><path d="M17 29q3-2 6 0" stroke="#ff6fa3" stroke-width="2.6"/>' };
+  function visages(l) { const { EYES, MOUTHS, EXTRAS } = ICONS.parts, x = [1, 4, 6].includes(l.acc) ? EXTRAS[l.acc] : '', r = { normal: svg(x + EYES[l.eyes] + MOUTHS[l.mouth]) }; for (const k of ['peur', 'ko', 'joie']) r[k] = svg(x + YEUX[k] + BOUCHES[k]); return r; }
+  const robotLook = (r) => PERSO.norm({ col: r.graine, eyes: Math.floor(r.graine / 7), mouth: Math.floor(r.graine / 11), acc: 0 });
+  const jeuEtat = () => UI.state?.game;
+  function qui(id) {
+    const p = P(id); if (p) { const l = PERSO.norm(p.look || { col: 5 }); return { nom: p.name, couleur: colorOf(id), accessoire: l.acc, visages: visages(l), tete: av(p, 'sm') }; }
+    const r = jeuEtat()?.robots?.find((x) => x.id === id); if (!r) return null; const l = robotLook(r); return { nom: r.nom, couleur: PERSO.color(l), accessoire: 0, visages: visages(l), robot: true, tete: `<span class="av sm" style="background:${PERSO.color(l)}">${PERSO.head(l)}</span>` };
+  }
+  const nom = (id) => esc(P(id)?.name || jeuEtat()?.robots?.find((r) => r.id === id)?.nom || '?');
+
+  // ═══ La scène 3D : sur l'écran partagé, ou sur le téléphone s'il n'y en a pas ═══
+  let jeu = null, enCharge = false, erreur3d = false, attente = [];
+  const ici = () => { const S = UI.state; return !!(S && !S.spectator && !S.tv && !erreur3d); };
+  const enPartie = () => { const S = UI.state; return !!(S && (S.spectator || ici()) && S.phase === 'playing' && S.gameId === 'funambule' && S.game?.phase === 'play'); };
+  document.addEventListener('pointerdown', () => { if (UI.state?.gameId === 'funambule' && ici()) MANETTE.audio(); });
+  async function ecran() {
+    if (enCharge || erreur3d || (jeu && !jeu.mort)) return; enCharge = true; const tel = ici(), boite = document.createElement('div'); boite.className = `rd-ecran fa-ecran ${tel ? 'ici' : ''}`; boite.innerHTML = '<canvas></canvas><div class="rd-hud"></div><div class="rd-charge"><b>Le Funambule</b><span>On charge les canons…</span></div>'; document.body.append(boite);
+    try {
+      const { creerArene3D } = await import('/funambule/ecran.js'), q = new URLSearchParams(location.search).get('qualite');
+      jeu = await creerArene3D({ scene: boite, sons: SONS, actif: enPartie, moi: tel ? UI.state.you : null, commande: tel ? commande : null, echo: () => delai, quality: q == null ? (tel ? 1 : undefined) : Number(q), joueur: qui, esc }); window.__arene = jeu;
+      if (enPartie()) { jeu.maj(UI.state.game); for (const m of attente) jeu.recevoir(m); } else jeu.detruire(); attente = [];
+      requestAnimationFrame(() => boite.querySelector('.rd-charge')?.classList.add('fini')); setTimeout(() => boite.querySelector('.rd-charge')?.remove(), 800);
+    } catch (e) { console.error(e); boite.remove(); jeu = null; erreur3d = true; UI.toast('La 3D ne démarre pas sur cet appareil : branche un autre écran 📺'); }
+    enCharge = false; vueIci();
+  }
+  UI.on('arene', (m) => { if (jeu && !jeu.mort) jeu.recevoir(m); else if (enCharge) { attente.push(m); if (attente.length > 120) attente.shift(); } });
+  function vueIci() { document.body.classList.toggle('areneici', ici() && enPartie()); if (enPartie()) { if (jeu && !jeu.mort) jeu.maj(UI.state.game); else ecran(); } }
+
+  const KB_HELP = '<b>Flèches</b> ou <b>ZQSD</b> : pencher · <b>Espace</b> : tirer';
+  const RULES = `<div class="rg-rules">
+      <div><span class="rg-ico">📱</span><b>Penche</b><small>ta bille roule du côté où tu penches : garde-la sur ta plateforme</small></div>
+      <div><span class="rg-ico">💣</span><b>TIRER</b><small>ton canon tourne tout seul : appuie quand il est en face de quelqu'un</small></div>
+      <div><span class="rg-ico">🎁</span><b>Armes</b><small>bombe, missile, canon à vent… tout le monde en reçoit en même temps</small></div>
+      <div><span class="rg-ico">🌪️</span><b>Dangers</b><small>tempête, vent, pluie de boulets : ils sont annoncés</small></div>
+    </div>`;
+  const sensorLine = () => (needsPermission() ? '<button class="big dr-perm" data-perm>📐 Activer le capteur d\'inclinaison</button>' : hasSensor() ? '<p class="center dr-ok">📐 Capteur prêt</p>' : '<p class="muted center">Pas de capteur : tu <b>glisseras le doigt</b> pour pencher.</p>');
 
   const screens = {
     intro(S, g) {
-      return `${UI.header(1, 1, 'Le Funambule', 'Garde l\'équilibre ! 🎪')}
-        <div class="card">${GAME.rules()}</div><div class="card keep">${sensorLine()}</div>
-        ${S.tv ? '<p class="center white"><b>📺 Télé branchée : tous sur le même plateau, on peut se pousser !</b></p>' : '<p class="center muted">Branche la télé (📺) pour jouer tous sur le même plateau et vous pousser.</p>'}
-        <p class="center muted">On commence par un <b>entraînement</b>.</p>
-        ${UI.hostButton('Entraînement 🎯')}`;
+      if (S.spectator) return `<div class="rg-title"><span class="rg-art" style="background:#9c6bff">${ICONS.game('funambule')}</span><div><h1>Le Funambule</h1><p class="white">Gardez votre bille, faites tomber celles des autres !</p></div></div>${RULES}
+          <div class="card"><div class="players figs">${g.participants.filter(P).map((id) => `<div class="pfig" style="--c:${colorOf(id)}">${av(P(id), 'xl')}<span class="pn">${nom(id)}</span></div>`).join('')}</div></div>
+          <p class="center white tv-big">${nom(S.hostId)} lance la partie depuis son téléphone 📱</p>`;
+      return `<div class="phase"><div class="step">${g.totalRounds} manche${g.totalRounds > 1 ? 's' : ''}</div><div class="t">Le Funambule 🎪</div></div>
+        <div class="card center keep"><p style="margin-top:0">${S.tv ? '<b>📱 Ton téléphone devient une manette.</b><br>Regarde la télé !' : '<b>📱 Tout se joue sur ton téléphone.</b>'}</p>${RULES}${sensorLine()}</div>
+        <p class="center muted">On commence par un <b>entraînement</b> pour essayer.</p>${UI.hostButton('Entraînement 🎯')}`;
     },
     play(S, g) {
-      if (g.shared) return S.spectator ? sharedTv(S, g) : sharedPad(S, g);
-      if (S.spectator) {
-        return `<div class="dr-tv">${g.practice ? MANETTE.practiceBanner('Penchez le téléphone pour garder la bille au centre. « Je suis prêt » quand c\'est bon !') : UI.header(g.round, g.totalRounds, `Manche ${g.round} / ${g.totalRounds} · ${esc(g.levelName)}`, 'Qui tiendra le plus longtemps ?')}
-          <div class="card center fu-stage" style="min-height:140px"><div class="dr-count" data-count></div><div class="tv-big" data-clock></div></div>
-          <div class="card" data-live="standing"></div></div>`;
-      }
-      if (g.me === 'wait') return `<div class="card center"><p>⏳ Tu joueras à la prochaine manche !</p></div><div class="card" data-live="standing"></div>`;
-      return `<div class="phase"><div class="step">${g.practice ? '🎯 Entraînement · rien ne compte' : `Manche ${g.round} / ${g.totalRounds} · ${esc(g.levelName)}`}</div><div class="t">${g.me === 'out' ? 'Tombé ! 💥' : 'Garde la bille au centre !'}</div></div>
-        ${g.practice ? `<div class="center" style="margin-bottom:8px">${MANETTE.readyBtn(S, g)}</div>` : ''}
-        <div class="card keep fu-stage"><canvas id="fu-cv"></canvas><div class="dr-count" data-count></div><div class="fu-clock" data-clock></div></div>
-        ${needsPermission() ? '<button class="big dr-perm" data-perm>📐 Activer le capteur</button>' : ''}
-        <p class="center muted">${hasSensor() ? 'Tiens le téléphone <b>à plat</b> et penche-le doucement.' : 'Glisse le doigt sur le plateau pour pencher.'} La flèche bleue montre le vent.</p>
-        <div class="card keep" data-live="standing"></div>
-        ${UI.isHost() ? `<div class="center"><a class="link" data-host-action="next">${g.practice ? 'Passer l\'entraînement' : 'Arrêter la manche'}</a></div>` : ''}`;
+      if (S.spectator) return `<div class="rd-tv">${g.practice ? MANETTE.practiceBanner('Penchez pour garder la bille, TIRER quand le canon est en face de quelqu\'un. Appuyez sur « Je suis prêt » quand vous avez compris.') : ''}${kbName() ? `<div class="rg-kbhelp">⌨️ ${esc(kbName())} : ${KB_HELP}</div>` : ''}</div>`;
+      if (g.me === 'wait') return '<div class="card center keep"><p>⏳ Tu joueras à la prochaine manche !</p></div>';
+      const out = g.me === 'out';
+      return `<div class="fa-pad ${out ? 'out' : ''} ${hasSensor() ? '' : 'doigt'}" style="--pc:${colorOf(S.you)}">
+          <div class="fa-haut">${av(P(S.you), 'sm')}<b data-live="status"></b>${MANETTE.readyBtn(S, g)}</div>
+          <div class="fa-zone" data-zone><div class="fa-niveau"><span class="fa-bulle"><i></i></span></div><p>${out ? 'Ta bille est tombée : regarde la fin !' : hasSensor() ? (S.tv ? 'Regarde la télé et penche ton téléphone' : '') : '<b>Glisse le doigt ici</b> pour pencher'}</p></div>
+          <div class="fa-reglages">${needsPermission() ? '<button class="dr-perm" data-perm>📐 Activer le capteur</button>' : hasSensor() ? `<button class="ghost" data-calib>🎯 Recentrer</button><button class="ghost" data-sens>🎚️ ${SENS[sens][0]}</button>` : ''}</div>
+          <button class="fa-tir" data-tir ${out ? 'disabled' : ''}><b>TIRER</b><small></small></button>
+        </div>
+        ${UI.isHost() ? `<div class="fa-hote"><a class="link" data-host-action="next">${g.practice ? 'Passer l\'entraînement' : 'Arrêter la manche'}</a></div>` : ''}`;
     },
     roundEnd(S, g) {
-      const r = g.result;
-      return `${UI.header(g.round + 1, g.totalRounds + 1, `Manche ${g.round} / ${g.totalRounds}`, r.left.length ? `${r.left.map(name).join(' & ')} tient bon ! 🎪` : 'Tout le monde est tombé !')}
-        <div class="card">${r.ranking.filter(P).map((id, i) => `<div class="score"><b>${i + 1}</b>${av(P(id))}<span class="n">${name(id)}</span><span class="p">${r.left.includes(id) ? '🎪 debout' : `${((r.falls[id] || 0) / 1000).toFixed(1)} s`}</span></div>`).join('')}</div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
-        ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Manche suivante 🎪')}`;
+      const r = g.result, w = r.winners, robots = w.length > 0 && w.every((id) => !P(id)), sec = (id) => `${((r.falls[id] || 0) / 1000).toFixed(1).replace('.', ',')} s`;
+      return `${UI.header(g.round + 1, g.totalRounds + 1, `Manche ${g.round} / ${g.totalRounds} · ${esc(g.arene.name)}`, r.left.length === 1 ? `${nom(r.left[0])} gagne ! 🎪` : r.left.length ? (robots ? 'Les robots gagnent ! 🤖' : 'Manche arrêtée') : w.length === 1 ? `${nom(w[0])} tombe en dernier ! 🎪` : 'Tombés en même temps : égalité !')}
+        <div class="card"><h2>Classement de la manche</h2>${r.ranking.map((id) => { const j = qui(id); return j ? `<div class="score"><b>${r.rangs[id]}</b>${P(id) ? av(P(id)) : j.tete}<span class="n">${esc(j.nom)}${j.robot ? ' <small class="muted">🤖 robot</small>' : ''}${r.pushes[id] ? ` <small class="muted">· ${r.pushes[id]} bille${r.pushes[id] > 1 ? 's' : ''} éjectée${r.pushes[id] > 1 ? 's' : ''} 💥</small>` : ''}</span><small class="muted">${r.left.includes(id) ? 'en jeu' : sec(id)}</small>${r.gains[id] ? `<span class="plus">+${r.gains[id].total}</span>` : ''}</div>` : ''; }).join('')}</div>
+        <div class="card"><h2>Total</h2>${UI.scoreboard(g.scores)}</div>${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Manche suivante 🎪')}`;
     },
     end: (S, g) => UI.endScreen(g),
   };
 
-  const GAME = {
+  let phaseAvant = '';
+  UI.registerGame('funambule', {
+    keyboard: MANETTE.keyboard(KB_HELP),
     rules: () => `<ol class="rules">
-        <li>Une <b>bille</b> est posée sur ton écran. Tiens ton téléphone <b>à plat</b>.</li>
-        <li>Penche-le doucement pour la garder au centre : le <b>vent</b> souffle de plus en plus fort, et le <b>plateau rétrécit</b> !</li>
-        <li>Si la bille sort du plateau, tu es éliminé. Le <b>dernier debout</b> gagne la manche.</li>
-        <li>📺 <b>Avec la télé</b> : tout le monde est sur le <b>même plateau</b>. Fonce dans les autres pour les <b>pousser dans le vide</b> (+20 par adversaire éjecté) !</li>
-      </ol>
-      <div class="muted" style="font-size:.92rem">3 manches : brise, vent fort, tempête · dernier debout : <b>+100</b>, puis 60, 40, 20, 10</div>`,
-    tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
-    keyboard: MANETTE.keyboard('Flèches ou ZQSD pour bouger ta bille sur le plateau.'),   // joueur au clavier sur l'ordi de la télé
-    key: (S, g) => [g.phase, g.round, g.practice, S.spectator ? '' : g.me, MANETTE.isReady(g, S.you), needsPermission(), hasSensor()].join('|'),
+        <li>Chacun a sa <b>plateforme volante</b>, sa <b>bille</b> et son <b>canon</b>. Penche ton téléphone : ta bille roule du même côté. Si elle tombe, tu es éliminé.</li>
+        <li>Ton canon <b>tourne tout seul</b>. Appuie sur <b>TIRER</b> quand il est en face de quelqu'un : le choc secoue sa plateforme et chasse sa bille.</li>
+        <li>Des <b>armes spéciales</b> arrivent pour tout le monde en même temps, et des <b>dangers</b> sont annoncés : tempête, vent, pluie de boulets…</li>
+        <li>Les plateformes bougent de plus en plus, puis <b>rétrécissent</b>. La dernière bille en jeu gagne la manche.</li>
+      </ol><div class="muted" style="font-size:.92rem">3 manches · dernier en jeu : <b>+100</b>, puis 60, 40, 20, 10 · chaque bille éjectée : <b>+20</b> · les robots ne marquent pas</div>`,
+    // rien ne se redessine pendant la manche, sauf quand le joueur est éliminé
+    key: (S, g) => [g.phase, g.round, g.practice, g.phase === 'play' ? g.cle : '', S.spectator ? '' : g.me === 'chute' ? 'play' : g.me, S.spectator ? '' : MANETTE.isReady(g, S.you), needsPermission(), tilt.denied, hasSensor(), S.spectator ? '' : sens].join('|'),
     screen: (S, g) => (screens[g.phase] || screens.intro)(S, g),
+    tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     onState: (S, g) => {
-      cur = g; MANETTE.charger(['bonk', 'tombe', 'glisse', 'gagne', 'fanfare', 'hourra']);
-      if (g.phase !== phaseAvant) { if (phaseAvant && MANETTE.salle(S)) { if (g.phase === 'roundEnd') MANETTE.joue('gagne', 0.45); if (g.phase === 'end') MANETTE.podium(); } phaseAvant = g.phase; }
-      if (g.phase === 'play' && g.shared) {
-        const k = `${g.round}|${g.practice}|${g.seed}`;
-        if (S.spectator) {
-          if (arena.key !== k) arenaSetup(g);
-          if (!arena.raf) arena.raf = requestAnimationFrame(arenaLoop);
-        } else {
-          // on prend la position « à plat » juste avant le départ
-          if (sim.round !== k) { sim.round = k; if (g.goIn > 0) setTimeout(calibrate, Math.max(0, g.goIn - 300)); else calibrate(); }
-          if (g.me !== 'wait') startCtl();
-        }
-        return;
-      }
-      stopCtl();
-      if (g.phase === 'play') {
-        const k = `${g.round}|${g.practice}|${g.seed}`;
-        if (sim.round !== k) { sim.round = k; reset(); sim.falls = 0; sim.goAt = Date.now() + g.goIn - (g.goIn ? 0 : g.elapsed); }
-        Object.assign(sim, { practice: g.practice, seed: g.seed, level: g.level });
-        if (g.me === 'out' && !g.practice) sim.out = true;
-        if (!raf) raf = requestAnimationFrame(frame);
-      }
+      cur = g; if (salle(S)) MANETTE.charger(ENREGISTRES);
+      if (g.phase !== phaseAvant) { if (phaseAvant && salle(S)) { if (g.phase === 'roundEnd') joue('gagne', 0.45); if (g.phase === 'end') MANETTE.podium(); } phaseAvant = g.phase; }
+      if (g.phase === 'play') { base = { t: g.image?.[0] ?? 0, l: performance.now() }; if (!S.spectator && g.me !== 'wait') { suivre(); if (calA !== g.cle) { calA = g.cle; pretA = 0; if (g.goIn > 0) setTimeout(calibrate, Math.max(0, g.goIn - 250)); } } }   // position neutre : celle de la main juste avant le départ
+      vueIci(); if (g.phase === 'intro' && (S.spectator || ici())) import('/funambule/ecran.js').catch(() => {});   // la 3D se télécharge pendant la lecture des règles
     },
-    live: { ready: (S, g) => MANETTE.readyChips(g), standing: (S, g) => (g.practice ? `<div class="pr-chips">${MANETTE.readyChips(g)}</div>` : standingList(g) + (g.shared && Object.keys(g.pushes || {}).length ? `<p class="muted" style="margin:8px 0 0">💥 ${Object.entries(g.pushes).filter(([id]) => P(id)).map(([id, n]) => `${name(id)} ×${n}`).join(' · ')}</p>` : '')) },
+    live: { ready: (S, g) => MANETTE.readyChips(g), status: (S, g) => (g.practice ? '🎯 Entraînement' : g.me === 'out' ? '💥 Éliminé' : g.fini ? '🎪 Gagné !' : `Encore ${(g.ordre || []).length - g.fallen.length} en jeu`) },
     bind: (S, g, root) => {
-      root.querySelectorAll('[data-perm]').forEach((b) => b.addEventListener('click', () => enable().then(() => UI.refresh())));
+      root.querySelectorAll('[data-perm]').forEach((b) => b.addEventListener('click', () => enable().then(() => { setTimeout(() => { calibrate(); UI.refresh(); }, 350); UI.refresh(); })));
       root.querySelector('[data-calib]')?.addEventListener('click', () => { calibrate(); navigator.vibrate?.(30); UI.toast('Recentré 🎯'); });
-      const pz = root.querySelector('[data-padzone]');
-      if (pz) {
-        const move = (e) => { const r = pz.getBoundingClientRect(); ctl.x = clamp1(((e.clientX - r.left) / r.width - 0.5) * 2.2); ctl.y = clamp1(((e.clientY - r.top) / r.height - 0.5) * 2.2); };
-        pz.addEventListener('pointerdown', (e) => { e.preventDefault(); ctl.padOn = true; move(e); pz.setPointerCapture?.(e.pointerId); });
-        pz.addEventListener('pointermove', (e) => { if (ctl.padOn) { e.preventDefault(); move(e); } });
-        const up = () => { ctl.padOn = false; ctl.x = 0; ctl.y = 0; };
-        pz.addEventListener('pointerup', up); pz.addEventListener('pointercancel', up);
-        pz.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-      }
-      if (S.spectator) MANETTE.kbResume();
-      const st = root.querySelector('.fu-stage');
-      if (st) {
-        const move = (e) => { const r = st.getBoundingClientRect(); finger.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2)); finger.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2)); };
-        st.addEventListener('pointerdown', (e) => { if (hasSensor()) return; e.preventDefault(); finger.on = true; move(e); st.setPointerCapture?.(e.pointerId); });
-        st.addEventListener('pointermove', (e) => { if (finger.on) { e.preventDefault(); move(e); } });
-        const up = () => { finger.on = false; finger.x = 0; finger.y = 0; };
-        st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-        st.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-      }
-      if (!hasSensor() && tilt.on) setTimeout(() => hasSensor() && UI.refresh(), 1500);
+      root.querySelector('[data-sens]')?.addEventListener('click', () => { sens = (sens + 1) % 3; try { localStorage.setItem('fa-sens', sens); } catch (e) { /* stockage bloqué */ } UI.toast(`Sensibilité : ${SENS[sens][0].toLowerCase()}`); UI.refresh(); });
+      const b = root.querySelector('[data-tir]'); b?.addEventListener('pointerdown', (e) => { e.preventDefault(); tirer(); });
+      root.querySelector('.fa-pad')?.addEventListener('contextmenu', (e) => e.preventDefault()); root.querySelector('.fa-pad')?.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+      const z = root.querySelector('[data-zone]'); if (z) {
+        const fin = (e) => { if (e.pointerId === doigt.id) Object.assign(doigt, { on: false, x: 0, y: 0, id: null }); };
+        z.addEventListener('pointerdown', (e) => { if (hasSensor() || doigt.on) return; e.preventDefault(); z.setPointerCapture?.(e.pointerId); Object.assign(doigt, { on: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }); });
+        z.addEventListener('pointermove', (e) => { if (e.pointerId !== doigt.id) return; e.preventDefault(); const x = (e.clientX - doigt.ox) / 70, y = (e.clientY - doigt.oy) / 70, l = Math.max(1, Math.hypot(x, y)); doigt.x = x / l; doigt.y = y / l; }); z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
+      } else Object.assign(doigt, { on: false, x: 0, y: 0, id: null });
+      if (S.spectator) kbResume(); if (!hasSensor() && tilt.on) setTimeout(() => hasSensor() && UI.refresh(), 1500);
     },
-  };
-  UI.registerGame('funambule', GAME);
+  });
+  UI.on('state', (S) => { if (!S || S.phase !== 'playing' || S.gameId !== 'funambule') { cur = null; vueIci(); } });
 })();
