@@ -71,7 +71,7 @@
       emettre: (d) => UI.emit('club', d), frapper: (c) => UI.send('swing', c), vibrer: vib,
       son: { pret: () => tone(880, 0.07, 'triangle', 0.12), frappe: (p) => { choc(p); if (!joue('golf', 0.4 + p * 0.3)) { noise(0.06, 0.4, 5000, -2500); tone(1300, 0.09, 'triangle', 0.2 + p * 0.1, -600); } const f = document.querySelector('.gf-zone'); if (f) { f.classList.remove('coup'); void f.offsetWidth; f.classList.add('coup'); } } },
       surChange: () => peindre(),
-    })).then((m) => { man = m; suivre(); return m; }).catch((e) => { manCharge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
+    })).then((m) => { man = m; auDoigt = false; suivre(); return m; }).catch((e) => { manCharge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
     return manCharge;
   }
   function suivre() {
@@ -86,7 +86,7 @@
     const z = document.querySelector('.gf-tel'), S = UI.state; if (!z || !man || !S?.game) return;
     const g = S.game, b = g.balles?.[S.you], C = man.capteurs, q = (s) => z.querySelector(s), t = (s, v) => { const e = q(s); if (e && e.textContent !== v) e.textContent = v; };
     t('[data-g=lien]', enLigne ? '🟢 Connecté' : '🔴 Coupé'); t('[data-g=bat]', batterie == null ? '' : `🔋 ${batterie} %`);
-    const tactile = man.R.tactile || C.etat === 'absent' || C.etat === 'refuse'; if (tactile !== man.R.tactile && C.etat !== 'attente') man.R.tactile = tactile;
+    const tactile = auDoigt || C.etat === 'absent' || C.etat === 'refuse'; if (tactile !== man.R.tactile) man.R.tactile = tactile;   // des capteurs qui se réveillent tard reprennent la main
     t('[data-g=capt]', tactile ? '👆 Mode tactile' : C.etat === 'ok' ? (man.detecteur.vitesse > 60 ? '📳 Mouvement !' : '📳 Capteurs OK') : '📳 Capteurs…');
     const demande = C.aDemander() && !tactile, etape = demande ? 'autoriser' : man.calib ? 'calibrer' : 'jouer'; if (z.dataset.etape !== etape) z.dataset.etape = etape;
     z.classList.toggle('reglages', reglages);
@@ -104,17 +104,24 @@
     if (d) { q('[data-g=barre]').style.width = `${Math.min(100, (d.power * 100) / 1.1)}%`; t('[data-g=pow]', `${Math.round(d.power * 100)} %`); t('[data-g=face]', Math.abs(d.face) < 1.5 ? '🎯 bien droit' : `${d.face < 0 ? '↖️ à gauche' : '↗️ à droite'}${Math.abs(d.face) > 7 ? ', beaucoup' : ''}`); }
     t('[data-g=sens]', `${Math.round(man.R.sens * 100)} %`); q('[data-r=gaucher]')?.classList.toggle('on', man.R.gaucher); q('[data-r=tactile]')?.classList.toggle('on', man.R.tactile); { const k = q('.gf-calib'); if (k) { k.classList.toggle('neuf', !man.R.calibre); k.style.display = tactile || reglages || etape === 'autoriser' ? 'none' : ''; if (etape === 'calibrer') k.textContent = 'Annuler le réglage'; else k.textContent = '💪 Régler mon élan maximum (3 swings)'; } }
   }
+  // iPhone exige un appui avant de donner les mouvements : le premier appui dans le jeu, n'importe où, suffit
+  let auDoigt = false, demandeEnCours = false;
+  async function autoriser() {
+    if (!man || demandeEnCours) return; demandeEnCours = true; const r = await man.capteurs.demander(); demandeEnCours = false;
+    if (r !== 'ok') UI.toast(r === 'refuse' ? 'Mouvements refusés : mode tactile activé' : 'Pas de capteur : mode tactile activé'); peindre();
+  }
+  document.addEventListener('click', (e) => { const S = UI.state; if (man && S?.gameId === 'golf' && S.phase === 'playing' && !S.spectator && S.game?.phase !== 'end' && !auDoigt && man.capteurs.etat === 'attente' && man.capteurs.aDemander() && !e.target.closest?.('[data-g-autoriser], [data-r]')) autoriser(); }, true);
   function lier(root) {
     const z = root.querySelector('.gf-tel'); if (!z) return;
     document.body.classList.add('golfmode');
     const clic = (s, f) => z.querySelectorAll(s).forEach((e) => e.addEventListener('click', (ev) => { MANETTE.audio(); if (man) f(ev.currentTarget); }));
-    clic('[data-g-autoriser]', async () => { const r = await man.capteurs.demander(); if (r !== 'ok') { man.reglage('tactile', true); UI.toast(r === 'refuse' ? 'Mouvements refusés : mode tactile activé' : 'Pas de capteur : mode tactile activé'); } peindre(); });
+    clic('[data-g-autoriser]', async () => { await autoriser(); });
     clic('[data-club]', (e) => { vib(12); man.changer(Number(e.dataset.club)); });
     clic('[data-centre]', () => man.centrer());
     clic('[data-reglages]', () => { reglages = !reglages; peindre(); });
     clic('[data-calibrer]', () => { reglages = false; man.calibrer(); });
     clic('[data-sens]', (e) => man.reglage('sens', Math.max(0.5, Math.min(2, Math.round((man.R.sens + Number(e.dataset.sens)) * 10) / 10))));
-    clic('[data-r]', async (e) => { const k = e.dataset.r; if (k === 'tactile' && man.R.tactile) { man.reglage('tactile', false); const r = await man.capteurs.demander(); if (r !== 'ok') { man.reglage('tactile', true); UI.toast('Les capteurs ne répondent pas sur ce téléphone'); } } else man.reglage(k, !man.R[k]); });
+    clic('[data-r]', async (e) => { const k = e.dataset.r; if (k !== 'tactile') return man.reglage(k, !man.R[k]); auDoigt = !man.R.tactile; if (!auDoigt && await man.capteurs.demander() !== 'ok') UI.toast('Les capteurs ne répondent pas sur ce téléphone'); peindre(); });
     clic('[data-reco]', () => location.reload());
     // viser : appui bref = petit pas, appui long = ça tourne
     z.querySelectorAll('[data-aim]').forEach((b) => {

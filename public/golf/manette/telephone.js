@@ -7,9 +7,10 @@ const AIDES = { facile: 0.12, normal: 0.3, pro: 0.6 };
 export async function creerManette({ emettre, frapper, vibrer, son, surChange }) {
   const CLUBS = await fetch(new URL('../clubs.json', import.meta.url)).then((r) => r.json());
   const R = Object.assign({ pleine: 0, sens: 1, gaucher: false, tactile: false, calibre: false }, (() => { try { return JSON.parse(localStorage.getItem(CLE) || '{}'); } catch (e) { return {}; } })());
+  R.tactile = false; R.gaucher = false;      // chaque partie commence avec les capteurs, en droitier : ces deux choix ne sont pas gardés d'une fois sur l'autre
   const PLEINE = 125, PLEINE_PUTT = 56, PLEINE_DOIGT = 120;   // hauteur d'élan (degrés) qui donne 100 %
   if (!R.pleine) { R.pleine = PLEINE; R.sens = 1; R.calibre = false; delete R.reference; delete R.rythme; }   // anciens réglages : ils mesuraient la vitesse
-  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (e) { /* stockage bloqué */ } };
+  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...R, tactile: undefined, gaucher: undefined })); } catch (e) { /* stockage bloqué */ } };
   const M = { R, CLUBS, club: 'fer', aim: 0, peut: false, dernier: null, calib: null, message: '', etat: 'libre' };
   let envoi = 0, place = '';
   // Le club reste celui du joueur d'un coup à l'autre. Seul le green sort le putter ; ensuite on retrouve le club d'avant.
