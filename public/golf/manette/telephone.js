@@ -38,7 +38,8 @@ export async function creerManette({ emettre, frapper, vibrer, son, surChange })
       if (M.calib.length >= 3) { const v = [...M.calib].sort((a, b) => b - a); R.pleine = Math.max(60, Math.min(200, ((v[0] + v[1]) / 2) * 0.97)); R.calibre = true; R.sens = 1; garder(); M.calib = null; M.message = 'C\'est réglé ! À toi de jouer 💪'; }
       regler(); return;
     }
-    M.dernier = d; dernierePw = d.power; vibrer(d.power > 0.7 ? [90, 30, 60] : [60]); son.frappe(d.power);
+    M.dernier = d; dernierePw = d.power; vibrer(Math.round(18 + 27 * Math.min(1, d.power)));      // légère, un peu plus marquée quand on tape fort
+    son.frappe(d.power);
     if (M.peut) { M.peut = false; frapper({ club: M.club, power: d.power, face: d.face, loft: d.loft, aim: M.aim }); }
   }
   const C = creerCapteurs((q, w, dt) => { if (!R.tactile) { D.maj(q, w, dt); diffuser(); } });

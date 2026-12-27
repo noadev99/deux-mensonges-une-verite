@@ -5,6 +5,13 @@
   const { esc, P, av, name } = UI;
   const { tone, noise, colorOf, faceImg } = MANETTE;
   const vib = (p) => navigator.vibrate?.(p);
+  // iPhone : Safari n'a pas de vibreur pour les sites. Jusqu'à iOS 26.4 un interrupteur caché qui bascule donne un petit « toc » ;
+  // après, ce choc grave du haut-parleur se sent un peu dans la main. Sur Android, c'est vib() qui s'en charge (manette/telephone.js).
+  function choc(p) {
+    if (navigator.vibrate || !/iPhone|iPod/.test(navigator.userAgent)) return;
+    try { const l = document.createElement('label'); l.style.display = 'none'; l.innerHTML = '<input type="checkbox" switch>'; document.head.appendChild(l); l.click(); l.remove(); } catch (e) { /* bloqué */ }
+    tone(150, 0.07, 'sine', 0.5 + 0.35 * Math.min(1, p), -70);
+  }
 
   // ═══ Bruitages : sons enregistrés, et leur version générée tant qu'ils ne sont pas chargés ═══
   const { joue } = MANETTE, ENREGISTRES = ['swing', 'golf', 'putt', 'sable', 'herbe', 'eau', 'feuilles', 'trou', 'bravo', 'tour'];
@@ -62,7 +69,7 @@
   function manette() {
     manCharge = manCharge || import('/golf/manette/telephone.js').then((m) => m.creerManette({
       emettre: (d) => UI.emit('club', d), frapper: (c) => UI.send('swing', c), vibrer: vib,
-      son: { pret: () => tone(880, 0.07, 'triangle', 0.12), frappe: (p) => { if (!joue('golf', 0.4 + p * 0.3)) { noise(0.06, 0.4, 5000, -2500); tone(1300, 0.09, 'triangle', 0.2 + p * 0.1, -600); } const f = document.querySelector('.gf-zone'); if (f) { f.classList.remove('coup'); void f.offsetWidth; f.classList.add('coup'); } } },
+      son: { pret: () => tone(880, 0.07, 'triangle', 0.12), frappe: (p) => { choc(p); if (!joue('golf', 0.4 + p * 0.3)) { noise(0.06, 0.4, 5000, -2500); tone(1300, 0.09, 'triangle', 0.2 + p * 0.1, -600); } const f = document.querySelector('.gf-zone'); if (f) { f.classList.remove('coup'); void f.offsetWidth; f.classList.add('coup'); } } },
       surChange: () => peindre(),
     })).then((m) => { man = m; suivre(); return m; }).catch((e) => { manCharge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
     return manCharge;
