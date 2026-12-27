@@ -241,6 +241,7 @@ const UI = (() => {
   socket.on('watchFailed', () => {
     lastKey = 'tvmissing';
     S = null;
+    window.SALLE?.sync(null);
     // on quitte le mode télé : sinon la page ne se clique pas (tout s'y joue sur les téléphones)
     document.body.classList.remove('tv');
     window.TV_FIT?.(true);
@@ -339,6 +340,7 @@ const UI = (() => {
   // ─── Accueil ──────────────────────────────────────────────────────────────
   function renderHome() {
     lastKey = 'home';
+    window.SALLE?.sync(null);
     window.TUEUR_UI?.sync();
     $app.className = '';
     document.body.style.removeProperty('--game');
@@ -617,6 +619,7 @@ const UI = (() => {
       const fn = LIVE[el.dataset.live] || mod?.live?.[el.dataset.live];
       if (fn) el.innerHTML = fn(S, S.game);
     });
+    window.SALLE?.sync(S);       // 🎭 décor 3D des jeux de cartes (public/js/salle.js)
     window.TV_FIT?.(redraw); // 📺 tout tient sur la télé, sans défiler (public/js/tv.js)
     window.TUEUR_UI?.sync(); // bouton 🗡️ flottant, visible aussi pendant les autres jeux
   }

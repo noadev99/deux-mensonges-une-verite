@@ -1749,3 +1749,31 @@ body.demici .dm-pad { position: fixed; inset: 40dvh 0 0; z-index: 40; overflow-y
 @media (orientation: portrait) and (max-height: 700px) { body.demici:not(.demfin) .dm-ecran.ici, body.demici:not(.demfin) .dm-ecran.ici > canvas { height: 32dvh; } body.demici .dm-pad:not(.dm-attente) { inset: 32dvh 0 0; } }
 @media (orientation: portrait) { body.demfiches.demici:not(.demfin) .dm-ecran.ici, body.demfiches.demici:not(.demfin) .dm-ecran.ici > canvas { height: 24dvh; } body.demfiches.demici .dm-pad:not(.dm-attente) { inset: 24dvh 0 0; } }
 @media (orientation: landscape) and (max-height: 560px) { .dm-ecran.ici, .dm-ecran.ici > canvas { height: 100dvh; } body.demici .dm-ecran.ici, body.demfin .dm-ecran.ici, body.demfin .dm-ecran.ici > canvas { height: 100dvh; } body.demici .dm-ecran.ici { right: 50%; } body.demici .dm-pad, body.demici .dm-attente { inset: 0 0 0 50%; border-top: 0; border-left: 3px solid var(--ink); } }
+
+/* ═══ 🎭 La salle : décor 3D des jeux de cartes (public/salle/) ═══ */
+.sl { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .35s; }
+.sl.la { opacity: 1; }
+.sl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sl-voile { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26,15,46,.55), rgba(26,15,46,0) 24%); }
+body.salle-cote .sl-voile, body.salle:not(.tv) .sl-voile { background: linear-gradient(90deg, rgba(26,15,46,.82) 0%, rgba(26,15,46,.7) 48%, rgba(26,15,46,0) 72%); }
+.sl-noms span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 1rem/1 var(--body); color: #fff; background: rgba(26,15,46,.78); border-radius: 99px; padding: 5px 11px; box-shadow: inset 0 0 0 2px var(--c); will-change: transform; }
+.sl-noms span.hors { opacity: .55; text-decoration: line-through; }
+.sl-noms i { position: absolute; left: 50%; bottom: 105%; font: 400 1.7rem/1 var(--display); color: #ffe27a; text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); animation: sl-gain 2.6s ease-out both; }
+.sl-noms i.moins { color: #ff8a9a; }
+@keyframes sl-gain { 0% { transform: translate(-50%, 60%) scale(.3); opacity: 0; } 15% { transform: translate(-50%, 0) scale(1.2); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -90%) scale(1); opacity: 0; } }
+body.salle-cote.tvfit #app.fit { margin-left: 0; }
+@media (min-width: 900px) and (orientation: landscape) { body.salle:not(.tv) #app { margin-left: max(24px, 5vw); } }
+/* téléphone : la scène est une bande en haut, les cartes passent par-dessus quand on défile */
+@media (max-width: 899px), (orientation: portrait) {
+  .sl { bottom: auto; height: 31vh; height: 31svh; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+  body.salle .sl-voile, body.salle:not(.tv) .sl-voile { background: linear-gradient(180deg, rgba(26,15,46,.6), rgba(26,15,46,0) 34%); }
+  body.salle:not(.tv) #app > .topbar { margin-bottom: calc(31svh - 78px); }
+  body.salle.salle-lobby:not(.tv) #app { padding-top: calc(31svh - 30px); }
+  .sl-noms span { font-size: .72rem; padding: 3px 7px; } .sl-noms i { font-size: 1.2rem; }
+  /* clavier ouvert : la place revient au texte */
+  body.salle:not(.tv):has(#app :is(input, textarea):focus) #app > .topbar { margin-bottom: 10px; }
+  body.salle.salle-lobby:not(.tv):has(#app :is(input, textarea):focus) #app { padding-top: 0; }
+}
+body.salle-lobby.tv .sl-voile { background: linear-gradient(90deg, rgba(26,15,46,.72), rgba(26,15,46,.5) 60%, rgba(26,15,46,.4)); }
+.sl-noms span.actif { z-index: 2; background: var(--c); color: var(--ink); }
+@media (max-width: 899px), (orientation: portrait) { body.salle:not(.tv):has(#app :is(input, textarea):focus) .sl { opacity: .22; } }

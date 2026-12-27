@@ -3,6 +3,7 @@ import * as THREE from '../../golf/vendor/three.js';
 import { std, sol, route, rayures, toile } from './matieres.js';
 const FOND = { herbe: [0x9fd070, 0xffffff], sable: [0xffffff, 0xffe0ae], neige: [0xffffff, 0xe6f0ff], bois: [0xffffff, 0xffffff] };
 
+const MATIERES = { asphalte: { matiere: 'asphalte', relief: 0.8, usure: 0.6 }, herbe: { matiere: 'herbe', relief: 0.9, usure: 0.6 }, sable: 'sable', neige: 'neige', terre: 'terre', glace: { matiere: 'neige', relief: 0.35 }, bois: 'bois' };
 export function creerCircuit(P, temps) {
   const g = new THREE.Group(), aJeter = [], T = P.T, tex = (t) => { aJeter.push(t); return t; };
   const maille = (pos, idx, mat, { uv, col, ombre = true, porte = false } = {}) => {
@@ -14,9 +15,9 @@ export function creerCircuit(P, temps) {
   const RUGUEUX = { asphalte: 0.72, terre: 0.95, glace: 0.1, sable: 0.95 };
   for (const m of P.morceaux) {
     if (!m.idx.length) continue; let uv = [], mat;
-    if (m.cle === 'route') { for (let i = 0; i < m.uv.length; i += 4) uv.push(0, m.uv[i + 1] / 17, 1, m.uv[i + 3] / 17); mat = std({ map: tex(route(m.sol)), roughness: RUGUEUX[m.sol], envMapIntensity: m.sol === 'glace' ? 1.6 : 0.6 }); }
+    if (m.cle === 'route') { for (let i = 0; i < m.uv.length; i += 4) uv.push(0, m.uv[i + 1] / 17, 1, m.uv[i + 3] / 17); mat = std({ map: tex(route(m.sol)), roughness: RUGUEUX[m.sol], envMapIntensity: m.sol === 'glace' ? 1.6 : 0.6 }); mat.userData.matiere = MATIERES[m.sol] || MATIERES.herbe; }
     else if (m.cle === 'vibreur') { for (let i = 0; i < m.uv.length; i += 4) uv.push(0, m.uv[i + 1] / 5, 1, m.uv[i + 3] / 5); mat = std({ map: tex(rayures(...T.vibreurs)), roughness: 0.55 }); }
-    else { for (let i = 0; i < m.pos.length; i += 3) uv.push(m.pos[i] / 7, m.pos[i + 2] / 7); mat = std({ map: unSol(m.sol), roughness: 0.95 }); if (m.cle === 'bas' && T.bas === 'herbe') mat.color.set(0xd5f0b8); }
+    else { for (let i = 0; i < m.pos.length; i += 3) uv.push(m.pos[i] / 7, m.pos[i + 2] / 7); mat = std({ map: unSol(m.sol), roughness: 0.95 }); mat.userData.matiere = MATIERES[m.sol] || MATIERES.herbe; if (m.cle === 'bas' && T.bas === 'herbe') mat.color.set(0xd5f0b8); }
     mat.side = THREE.DoubleSide; maille(m.pos, m.idx, mat, { uv });
   }
   // ─── Murs : un muret épais à bandes de couleur ───
@@ -43,7 +44,7 @@ export function creerCircuit(P, temps) {
   for (const [f0, f1] of P.D.tunnels || []) {
     const i0 = P.a(f0), n = P.a(f1) - i0, A = 14, arc = (e, h, ep) => { const pos = [], idx = [], uv = []; for (let i = 0; i <= n; i++) { const p = P.en(i0 + i), r = p.demi + p.bord + ep; for (let a = 0; a <= A; a++) { const t = (a / A) * Math.PI, c = Math.cos(t), s = Math.pow(Math.sin(t), 0.75), b = e ? 1 + 0.06 * Math.sin(i * 0.9 + a * 1.7) : 1; pos.push(p.x + p.nx * c * r * b, p.y - (a === 0 || a === A ? 1.5 : 0) + s * h * b, p.z + p.nz * c * r * b); uv.push(i / 3, a / 3); } } for (let i = 0; i < n; i++) for (let a = 0; a < A; a++) { const q = i * (A + 1) + a; idx.push(q, q + 1, q + A + 1, q + 1, q + A + 2, q + A + 1); } return { pos, idx, uv }; };
     const dedans = arc(false, 7.2, 0.1), dehors = arc(true, 11, 5);
-    maille(dedans.pos, dedans.idx, std({ color: P.theme === 'neige' ? 0x8fb6e0 : 0x8b8796, side: THREE.DoubleSide, flatShading: true, emissive: 0x2b2440, emissiveIntensity: 0.55 }));
+    maille(dedans.pos, dedans.idx, Object.assign(std({ color: P.theme === 'neige' ? 0x8fb6e0 : 0x8b8796, side: THREE.DoubleSide, emissive: 0x2b2440, emissiveIntensity: 0.55 }), { userData: { matiere: 'roche' } }));
     maille(dehors.pos, dehors.idx, std({ map: unSol(T.bas === 'bois' ? 'herbe' : T.bas), side: THREE.DoubleSide, roughness: 0.95 }), { uv: dehors.uv, porte: true });
     // façades
     for (const [i, s] of [[0, -1], [n, 1]]) { const pos = [], idx = []; for (let a = 0; a <= A; a++) { const q = (i * (A + 1) + a) * 3, p = P.en(i0 + i); for (const o of [dedans.pos, dehors.pos]) pos.push(o[q] + p.tx * s * 0.25, o[q + 1], o[q + 2] + p.tz * s * 0.25); if (a < A) idx.push(a * 2, a * 2 + 1, a * 2 + 2, a * 2 + 1, a * 2 + 3, a * 2 + 2); } maille(pos, idx, std({ color: { desert: 0xc8794a, neige: 0xdfeaf8, port: 0xe8e2d4 }[P.theme] || 0xcbb79a, side: THREE.DoubleSide, flatShading: true }), { porte: true }); }
@@ -70,7 +71,7 @@ export function creerCircuit(P, temps) {
     const pas = 5, nx = Math.ceil((x1 - x0) / pas), nz = Math.ceil((z1 - z0) / pas), pos = [], uv = [], col = [], idx = [], [c0, c1] = FOND[T.bas].map((c) => new THREE.Color(c)), c = new THREE.Color();
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * pas, z = z0 + j * pas, h = P.relief(x, z), k = 0.5 + 0.5 * Math.sin(x * 0.05 + Math.sin(z * 0.04) * 2); pos.push(x, h.y, z); uv.push(x / 9, z / 9); c.copy(c0).lerp(c1, k * 0.7); col.push(c.r, c.g, c.b); }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = j * (nx + 1) + i; idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); }
-    maille(pos, idx, std({ map: unSol(T.bas), vertexColors: true, roughness: 0.97 }), { uv, col });
+    maille(pos, idx, Object.assign(std({ map: unSol(T.bas), vertexColors: true, roughness: 0.97 }), { userData: { matiere: MATIERES[T.bas] || MATIERES.herbe } }), { uv, col });
     const plaine = new THREE.Mesh(new THREE.CircleGeometry(1400, 40), new THREE.MeshLambertMaterial({ color: { herbe: 0x6fa548, sable: 0xe0bb7a, neige: 0xe9f1fa }[T.bas] })); plaine.rotation.x = -Math.PI / 2; plaine.position.y = T.fond; g.add(plaine);
   } else {
     const m = new THREE.MeshPhysicalMaterial({ color: 0x1f93b8, roughness: 0.12, envMapIntensity: 1.5 });

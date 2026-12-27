@@ -2,6 +2,8 @@
 import '../physique.js';
 import { THREE, textures, hasard } from './matieres.js';
 import { creerLot, boite, cylindre, pose } from '../../duel/moteur/matieres.js';
+import { matiereNuage, formeNuage, creerMatieresIles, creerIle } from '../../moteur/nature.js';
+const DALLE = { bois: { matiere: 'bois', relief: 0.7, usure: 0.7 }, pierre: { matiere: 'roche', relief: 0.45, usure: 0.5 }, glace: { matiere: 'neige', relief: 0.35, rugo: 0.6 } };
 const { ARENES, borne } = globalThis.RONDINS;
 const STYLES = {
   essai: { tex: 'bois', c: ['#ffd9a0', '#f7c27c'], bords: ['#5cc8ff', '#ff9f6b'], dessous: '#8a5a34', roche: '#9c6b46' },
@@ -18,18 +20,11 @@ const aPlat = (forme) => poseUV(new THREE.ExtrudeGeometry(forme, biseau).rotateX
 export function creerMonde(scene) {
   const T = textures(), monde = new THREE.Group(), plateau = new THREE.Group(); scene.add(monde, plateau); let P = null, t0 = 0, A = null, image = 0;
   // ─── Nuages : des paquets de boules, tout autour et en dessous ───
-  const R = hasard(77), nuMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.12 }), paquets = [], boules = [];
+  const R = hasard(77), nuMat = matiereNuage(), paquets = [], boules = [];
   for (let i = 0; i < 46; i++) { const loin = i > 13, a = R() * 6.283, d = loin ? 34 + R() * 95 : 12 + R() * 16, y = loin ? -30 + R() * 17 : -17 - R() * 8, q = { x: Math.cos(a) * d, y, z: Math.sin(a) * d - 6, v: 0.25 + R() * 0.5, d }; paquets.push(q); const n = 5 + Math.floor(R() * 4), g = loin ? 5.5 + R() * 5 : 3 + R() * 2; for (let j = 0; j < n; j++) boules.push({ q, x: (j - n / 2) * g * 0.62, y: -Math.abs(j - n / 2) * g * 0.16 + R() * g * 0.2, z: (R() - 0.5) * g, r: g * (0.85 - Math.abs(j - n / 2) * 0.13) * (0.8 + R() * 0.4) }); }
-  const nuages = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), nuMat, boules.length); nuages.frustumCulled = false; monde.add(nuages);
+  const nuages = new THREE.InstancedMesh(formeNuage(2), nuMat, boules.length); nuages.frustumCulled = false; monde.add(nuages);
   // ─── Îles volantes ───
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }), iles = [];
-  function ile(x, y, z, r, k) {
-    const g = new THREE.Group(), l = creerLot(), H = hasard(k); const roc = new THREE.ConeGeometry(r, r * 1.7, 11, 4).rotateX(Math.PI).translate(0, -r * 0.87, 0), p = roc.attributes.position; for (let i = 0; i < p.count; i++) { const q = 1 + Math.sin(p.getX(i) * 3 + p.getY(i) * 5 + k) * 0.1; p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q); }
-    l.mettre(mat, roc.toNonIndexed(), (c, a, b) => c.set(b > -r * 0.35 ? '#b98a62' : b > -r * 0.9 ? '#a27350' : '#8a5f45')); l.mettre(mat, cylindre(r * 1.06, r * 0.96, r * 0.22, 0, r * 0.05, 0, 0, 0, 0, 13), '#7ed36a'); l.mettre(mat, cylindre(r * 0.97, r * 1.04, r * 0.08, 0, r * 0.18, 0, 0, 0, 0, 13), '#9be57c');
-    for (let i = 0; i < 6; i++) { const a = H() * 6.28, d = r * (0.3 + H() * 0.5), X = Math.cos(a) * d, Z = Math.sin(a) * d, h = r * (0.3 + H() * 0.25); l.mettre(mat, cylindre(h * 0.1, h * 0.14, h, X, r * 0.2 + h / 2, Z, 0, 0, 0, 6), '#8a5a3a'); if (i % 2) for (const [q, w] of [[0.55, 1], [0.95, 0.75], [1.3, 0.48]]) l.mettre(mat, pose(new THREE.ConeGeometry(h * 0.5 * w, h * 0.55, 8), X, r * 0.2 + h * (0.5 + q * 0.6), Z), ['#3fae6a', '#4fc07a', '#68d08c'][Math.round(q) % 3]); else l.mettre(mat, pose(new THREE.IcosahedronGeometry(h * 0.55, 1), X, r * 0.2 + h * 1.2, Z), ['#ff9fc0', '#ffc861', '#6fd07a'][k % 3]); }
-    if (k % 2) { const h = r * 0.5; l.mettre(mat, boite(h, h * 0.8, h, 0, r * 0.2 + h * 0.4, 0), '#fff1dc'); l.mettre(mat, pose(new THREE.ConeGeometry(h * 0.9, h * 0.7, 4), 0, r * 0.2 + h * 1.15, 0, 0, Math.PI / 4), '#ff6f61'); l.mettre(mat, boite(h * 0.25, h * 0.45, 0.05, 0, r * 0.2 + h * 0.22, h * 0.52), '#7a4a2e'); }
-    l.fondre(g, { ombre: false }); g.position.set(x, y, z); monde.add(g); iles.push({ g, y, k }); return g;
-  }
+  const mats = creerMatieresIles(), iles = [], ile = (x, y, z, r, k) => { const g = creerIle(mats, r, k, { herbe: z > -40 ? 1 : 0 }); g.position.set(x, y, z); monde.add(g); iles.push({ g, y, k }); };
   ile(-17, -10, -12, 4.6, 1); ile(18, -11, -14, 5, 2); ile(-27, -13, -27, 6.5, 3); ile(4, -15, -33, 6, 4); ile(30, -12, -30, 7, 5); ile(-19, -16, 5, 4, 6); ile(20, -17, 4, 4.4, 7); ile(-44, 1, -70, 9, 8); ile(38, 4, -80, 9, 9);
   // ─── Montgolfières ───
   const ballons = []; const fuseau = (c1, c2) => { const g = new THREE.SphereGeometry(1, 24, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const k = 1 + p.getY(i) * 0.55; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); p.setY(i, p.getY(i) * 1.25); } g.computeVertexNormals(); const l = creerLot(); l.mettre(lisse, g, (c, x, y, z) => c.set(Math.floor(((Math.atan2(z, x) / 6.2832 + 1) * 8 + 0.001) % 2) ? c1 : c2)); l.mettre(lisse, cylindre(0.28, 0.22, 0.3, 0, -1.95, 0), '#a8673a'); for (const [x, z] of [[0.2, 0.2], [-0.2, 0.2], [0.2, -0.2], [-0.2, -0.2]]) l.mettre(lisse, cylindre(0.012, 0.012, 0.7, x, -1.5, z, 0, 0, 0, 4), '#5a3a28'); return l; };
@@ -37,9 +32,9 @@ export function creerMonde(scene) {
   for (const [x, y, z, s, a, b] of [[-13, -4, -19, 2, '#ff6fa3', '#fff3e0'], [13, -3, -23, 2.3, '#4fc3ff', '#ffe27a'], [25, -5, -20, 2.6, '#ff8a4d', '#fff3e0'], [-25, -6, -16, 2.8, '#8f7bff', '#ffd0ec'], [2, 13, -70, 4.6, '#3fcf9f', '#fff6c9']]) { const g = new THREE.Group(); fuseau(a, b).fondre(g, { ombre: false }); g.scale.setScalar(s); g.position.set(x, y, z); monde.add(g); ballons.push({ g, x, y, z, k: x }); }
 
   // ─── Plateforme ───
-  const socle = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), liseré = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.15 });
+  const socle = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }); socle.userData.matiere = { matiere: 'roche', relief: 0.9 }; const liseré = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.15 });
   function plateforme(id) {
-    const a = ARENES[id], st = STYLES[id], g = new THREE.Group(), w = a.R / 5, lots = [], dalles = new THREE.MeshStandardMaterial({ map: T[st.tex], roughness: id === 'finale' ? 0.12 : 0.62, metalness: id === 'finale' ? 0.05 : 0 });
+    const a = ARENES[id], st = STYLES[id], g = new THREE.Group(), w = a.R / 5, lots = [], dalles = new THREE.MeshStandardMaterial({ map: T[st.tex], roughness: id === 'finale' ? 0.12 : 0.62, metalness: id === 'finale' ? 0.05 : 0 }); dalles.userData.matiere = DALLE[st.tex];
     const lot = (geo, liste) => { const m = new THREE.InstancedMesh(geo, dalles, liste.length); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; liste.forEach((d, i) => { d.m = m; d.i = i; d.h = Math.random(); m.setColorAt(i, C.set(d.b === 4 ? st.bords[1] : d.b === 3 ? st.bords[0] : st.c[d.p % 2])); if (d.b > 2 && d.p % 2) { C.offsetHSL(0, 0, 0.06); m.setColorAt(i, C); } }); g.add(m); lots.push(...liste); };
     const e = 0.055;
     if (a.forme === 'carre') { const s = new THREE.Shape(), q = w / 2 - e; s.moveTo(-q, -q); s.lineTo(q, -q); s.lineTo(q, q); s.lineTo(-q, q); const l = []; for (let i = 0; i < 10; i++) for (let k = 0; k < 10; k++) l.push({ x: (i - 4.5) * w, z: (k - 4.5) * w, a: 0, p: i + k, b: Math.max(Math.abs(i - 4.5), Math.abs(k - 4.5)) - 0.5 }); lot(aPlat(s), l); }
@@ -68,7 +63,7 @@ export function creerMonde(scene) {
   return {
     plateau, get tremble() { return P ? P.a.chutes.some((x) => P.t > x - 3 && P.t < x) : false; },
     arene(id) { if (P?.id === id) { for (const d of P.lots) d.e = -1; P.fait = false; return; } if (P) { plateau.remove(P.g); P.g.traverse((o) => o.geometry?.dispose()); P.dalles.dispose(); } P = plateforme(id); },
-    ambiance(a) { A = a; nuMat.color.set(a.nuage); nuMat.emissive.set(a.ombreN); nuMat.emissiveIntensity = 0.42; },
+    ambiance(a) { A = a; nuMat.regler(a); },
     maj(dt, t, temps) {
       t0 = temps; P.t = t; if (P.a.chutes.length || P.fait !== true) { majDalles(t); P.fait = true; }
       for (const q of paquets) { q.x += q.v * dt; if (q.x > 130) q.x = -130; }

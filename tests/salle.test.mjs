@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+const js = fs.readFileSync(new URL('../public/js/salle.js', import.meta.url), 'utf8'), lieux = fs.readFileSync(new URL('../public/salle/lieux.js', import.meta.url), 'utf8'), jeux = fs.readdirSync(new URL('../public/games/', import.meta.url)).map((f) => f.replace('.js', ''));
+const en3d = [...js.match(/EN_3D = new Set\(\[(.+?)\]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]), cles = [...lieux.matchAll(/^ {2}'?([a-z-]+)'?: \{ ambiance: '(\w+)'/gm)];
+test('chaque jeu a son monde 3D ou son décor', () => { for (const j of jeux) assert.ok(en3d.includes(j) || cles.some((c) => c[1] === j), `${j} n'a pas de décor`); assert.ok(cles.some((c) => c[1] === 'salon')); });
+test('le décor ne lit aucune information secrète', () => { const f = js.slice(js.indexOf('function resume'), js.indexOf('const voulue')); for (const m of ['intruder', 'isIntruder', 'roles', 'role', 'secret', 'word', 'isBlank', 'blank', 'traitors', 'my']) assert.ok(!new RegExp(`\\b[gc]\\.${m}`).test(f), m); });

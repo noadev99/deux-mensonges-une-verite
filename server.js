@@ -28,6 +28,8 @@ const sendIndex = (req, res) => { res.set('Cache-Control', 'no-store'); res.type
 app.get(['/', '/index.html'], sendIndex);
 // Golf 3D : modules chargés à la demande, donc sans numéro de version → le navigateur vérifie à chaque fois s'ils ont changé
 app.use('/golf', express.static(path.join(__dirname, 'public', 'golf'), { maxAge: 0 }));
+app.use('/moteur', express.static(path.join(__dirname, 'public', 'moteur'), { maxAge: 0 }));
+app.use('/salle', express.static(path.join(__dirname, 'public', 'salle'), { maxAge: 0 }));
 app.use('/rondins', express.static(path.join(__dirname, 'public', 'rondins'), { maxAge: 0 }));
 app.use('/prix', express.static(path.join(__dirname, 'public', 'prix'), { maxAge: 0 }));
 app.use('/plage', express.static(path.join(__dirname, 'public', 'plage'), { maxAge: 0 }));

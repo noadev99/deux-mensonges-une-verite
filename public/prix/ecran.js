@@ -17,7 +17,7 @@ export const TOMBE = 1.6;                                  // secondes entre l'a
 export async function creerPlateauTV({ scene: boite, joueur, sons, actif, quality, fige, panneau, esc, volume, nom = 'L\'Étiquette' }) {
   await Promise.race([Promise.all([document.fonts?.load('60px "Bagel Fat One"').catch(() => {}), document.fonts?.load('600 40px Fredoka').catch(() => {})]), new Promise((r) => setTimeout(r, 2500))]);
   const M = creerScene(boite.querySelector('canvas')), mur = creerMur(), deco = creerPlateau(M, mur), produit = creerProduit(), fx = creerEffets(M.scene), ui = creerInterface(boite, { esc, volume }), S = { cx: 0, large: 12, w: 6, px: -4, py: 0, pz: 1.5, ox: -5.4, oz: 1.5, gx: 0, gy: 0, gz: 0, rangs: 1 }, cam = creerCamera(M.camera, S);
-  M.scene.add(deco.groupe, produit.groupe); M.surNiveau = (Q) => deco.monde(Q.public); M.regler(quality ?? 3); if (fige) M.fixe();
+  M.scene.add(deco.groupe, produit.groupe); M.surNiveau = (Q) => deco.monde(Q.public); M.demarrer(quality); if (fige) M.fixe();
   const animateur = creerPersonne({ animateur: true, couleur: '#4b2bb0', graine: 1 }); M.scene.add(animateur.groupe);
   let g = null, C = [], pup = null, cle = '', phase = '', manche = -1, debut = 0, suite = [], raf = 0, avant = performance.now(), mort = false, faits = new Set(), agite = 0, agiteC = 0, dernier = 99, battue = -1, decal = 0, montres = false, sec = 0;
   const OEIL = V(), v1 = V(), P_ECRAN = V(0, ECRAN.y - 0.4, ECRAN.z), P_PRODUIT = V(), P_PRES = V(), P_CAND = V(0, 1.6, 0), tous = (f) => C.forEach(f), par = (id) => C.find((c) => c.id === id);

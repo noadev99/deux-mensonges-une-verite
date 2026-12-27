@@ -48,7 +48,7 @@ export function creerDecor(terrain, vent, graine) {
     rond: { tronc: place(new THREE.CylinderGeometry(0.028, 0.045, 0.5, 7), 0, 0.25, 0), feuilles: teinter(THREE.mergeGeometries([simple(place(boule(3, 3), 0, 0.68, 0, 0.3)), simple(place(boule(2, 5), 0.17, 0.52, 0.08, 0.2)), simple(place(boule(2, 8), -0.17, 0.55, -0.06, 0.21)), simple(place(boule(2, 9), 0.02, 0.5, -0.19, 0.19)), simple(place(boule(2, 4), -0.04, 0.53, 0.2, 0.18))]), 0x1f4d17, 0x8cc046) },
     pin: { tronc: place(new THREE.CylinderGeometry(0.018, 0.034, 0.4, 7), 0, 0.2, 0), feuilles: teinter(THREE.mergeGeometries([[0.36, 0.21, 0.36], [0.54, 0.165, 0.32], [0.7, 0.12, 0.28], [0.86, 0.07, 0.26]].map(([y, r, h], i) => simple(place(bosseler(new THREE.ConeGeometry(r, h, 11, 3), 0.25, i + 2), 0, y, 0)))), 0x143a20, 0x4d8f4a) },
   };
-  const matTronc = std({ color: 0x6b4a30 }), matFeuilles = feuillage(vent), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+  const matTronc = Object.assign(std({ color: 0x6b4a30 }), { userData: { matiere: 'ecorce' } }), matFeuilles = Object.assign(feuillage(vent), { userData: { matiere: { matiere: 'feuille', echelle: 1.8 } } }), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   for (const type of ['rond', 'pin']) {
     const liste = terrain.arbres.filter((a) => a.type === type); if (!liste.length) continue;
     const tr = new THREE.InstancedMesh(formes[type].tronc, matTronc, liste.length), fe = new THREE.InstancedMesh(formes[type].feuilles, matFeuilles, liste.length);
@@ -61,9 +61,9 @@ export function creerDecor(terrain, vent, graine) {
     for (const m of [tr, fe]) { m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); ajoute(m); }
   }
   // ─── Rochers et barrières ───
-  const matRoc = std({ color: 0x9a978f, flatShading: true });
-  terrain.rochers.forEach((r, i) => { const m = ajoute(new THREE.Mesh(bosseler(new THREE.IcosahedronGeometry(1, 1), 0.16, i + 11), matRoc)); m.position.set(r.x, r.y, r.z); m.scale.setScalar(r.r * 1.03); m.rotation.y = i * 2; m.castShadow = m.receiveShadow = true; });
-  const matBois = std({ color: 0xa9774a });
+  const matRoc = std({ color: 0xa8a49a }); matRoc.userData.matiere = { matiere: 'roche', relief: 1.1 };
+  terrain.rochers.forEach((r, i) => { const m = ajoute(new THREE.Mesh(bosseler(new THREE.IcosahedronGeometry(1, 6), 0.16, i + 11), matRoc)); m.position.set(r.x, r.y, r.z); m.scale.setScalar(r.r * 1.03); m.rotation.y = i * 2; m.castShadow = m.receiveShadow = true; });
+  const matBois = std({ color: 0xa9774a }); matBois.userData.matiere = 'bois';
   for (const b of terrain.barrieres) {
     const f = ajoute(new THREE.Group()); f.position.set(b.x, b.y, b.z); f.rotation.y = b.angle;
     for (const y of [0.4, 0.85]) { const m = new THREE.Mesh(new THREE.BoxGeometry(b.long, 0.14, 0.07), matBois); m.position.y = y; m.castShadow = true; f.add(m); }

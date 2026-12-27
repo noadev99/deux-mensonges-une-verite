@@ -28,7 +28,7 @@ export function creerSol(terrain, temps) {
   carte.magFilter = carte.minFilter = THREE.LinearFilter; carte.needsUpdate = true;
 
   const uni = { zones: { value: carte }, cadre: { value: new THREE.Vector4(x0, z0, nx, nz) }, grille: { value: 0 }, trou: { value: new THREE.Vector3(terrain.trou.x, terrain.trou.y, terrain.trou.z) }, temps };
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.25 });
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.25 }); mat.userData.matiere = { matiere: 'herbe', echelle: 0.6, relief: 0.75, usure: 0.55 };
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ombrage; varying vec3 vMonde; varying float vOmb;')

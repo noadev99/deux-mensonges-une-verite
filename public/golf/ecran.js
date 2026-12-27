@@ -19,7 +19,7 @@ const charger = () => (pret = pret || Promise.all([lire('clubs.json'), lire('par
 export async function creerGolf({ scene: boite, joueur, envoyer, sons, actif, quality }) {
   const [CLUBS, TROUS] = await charger();
   const canvas = boite.querySelector('canvas');
-  const M = creerScene(canvas); M.regler(quality ?? 3);
+  const M = creerScene(canvas); M.demarrer(quality);
   const effets = creerEffets(M.scene), ui = creerInterface(boite, CLUBS);
   const vent = { temps: { value: 0 }, souffle: { value: new THREE.Vector2() } };
   let g = null, trou = null, raf = 0, avant = performance.now(), acc = 0, cache = false, mort = false;

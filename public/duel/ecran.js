@@ -13,7 +13,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // joueur(id) → { nom, couleur, avatar, graine } · panneau(g) → affiche du résultat · sons : bruitages · actif() → la partie est toujours affichée
 export async function creerDuel({ scene: boite, joueur, sons, actif, quality, panneau, esc, moi = null }) {
   await Promise.race([document.fonts?.load('40px Rye').catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);   // les enseignes sont peintes avec cette police
-  const M = creerScene(boite.querySelector('canvas')); M.regler(quality ?? 3);
+  const M = creerScene(boite.querySelector('canvas')); M.demarrer(quality);
   const vent = { temps: { value: 0 }, force: { value: 0.3 } }, rue = creerRue(vent), fx = creerEffets(M.scene, vent), cam = creerCamera(M.camera), ui = creerInterface(boite, { esc }), leurres = creerLeurres(M.scene);
   M.scene.add(rue.groupe);
   let g = null, raf = 0, avant = performance.now(), mort = false, cle = '', phase = '', rythme = 1, rythmeC = 1, feu = 0, armeA = 0, plan = 0, suite = [], fini = false, fume = 0, coeur = 0, sifflet = false, tire = false, detour = 0;

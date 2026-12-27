@@ -3,7 +3,7 @@ import * as THREE from '../../golf/vendor/three.js';
 import { hasard } from '../parcours/piste.js';
 import { std, toile, pose, teinte, colle, bosseler, degrade, nu } from './matieres.js';
 const V3 = THREE.Vector3, CY = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), BX = (x, y, z) => new THREE.BoxGeometry(x, y, z), CO = (r, h, n = 9) => new THREE.ConeGeometry(r, h, n), SP = (r, a = 10, b = 8) => new THREE.SphereGeometry(r, a, b);
-const boule = (d, s, r) => { const g = bosseler(new THREE.IcosahedronGeometry(1, d), 0.12, s); g.scale(r, r, r); return g; };
+const boule = (d, s, r) => { const g = bosseler(new THREE.IcosahedronGeometry(1, d * 2), 0.12, s), p = g.attributes.position, n = g.attributes.normal, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); n.setXYZ(i, v.x, v.y, v.z); } g.scale(r, r, r); return g; };
 
 // hauteur 1 : agrandis ensuite
 const PLANTES = {
@@ -26,7 +26,7 @@ const PUBS = [['TURBO SODA', '#ff3d7f', '#fff'], ['PIMENT EXPRESS', '#ffcf2e', '
 
 export function creerDecor(P, temps, dose = 1) {
   const g = new THREE.Group(), aJeter = [], anim = [], R = hasard(P.N + P.theme.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0), col = new THREE.Color();
-  const mat = std({ vertexColors: true, roughness: 0.85 }), pris = [];
+  const mat = std({ vertexColors: true, roughness: 0.85 }), pris = []; mat.userData.matiere = { matiere: P.theme === 'port' ? 'plastique' : P.theme === 'neige' ? 'neige' : 'feuille', echelle: 1.6, relief: P.theme === 'port' ? 1 : 0.7, usure: 0.7 };
   const libre = (x, z, r) => { const h = P.relief(x, z); return h.d > r && !pris.some((p) => Math.hypot(p[0] - x, p[1] - z) < p[2] + r) ? h : null; };
   const objet = (geo, x, y, z, ry = 0, s = 1, m = mat) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const eau = P.T.eau != null, d0 = P.pts[0];

@@ -18,7 +18,7 @@ const cleRecord = (id) => `kart-record-${id}`;
 
 // joueur(id) → { nom, couleur, visage, present } · envoyer(type, données) → serveur · commande(id) → dernière commande du téléphone
 export async function creerKarting({ scene: boite, joueur, envoyer, commande, sons, objets, actif, quality }) {
-  const [MODELES] = await charger(), canvas = boite.querySelector('canvas'), M = creerScene(canvas), temps = { value: 0 }; M.regler(quality ?? 3);
+  const [MODELES] = await charger(), canvas = boite.querySelector('canvas'), M = creerScene(canvas), temps = { value: 0 }; M.demarrer(quality);
   const effets = creerEffets(M.scene, M.taillePt); let g = null, J = null, raf = 0, avant = performance.now(), acc = 0, mort = false, cle = '';
   const infos = {}, qui = (id) => { const r = g?.robots?.find((x) => x.id === id); if (r) return r; const j = joueur(id); if (j) infos[id] = j; return infos[id] || { nom: '?', couleur: '#ffffff' }; };
   const ui = creerInterface(boite, { objets, qui });

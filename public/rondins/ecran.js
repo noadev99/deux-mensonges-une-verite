@@ -13,7 +13,7 @@ const PHY = globalThis.RONDINS, { ARENES, DT, borne } = PHY, V = (x = 0, y = 0, 
 
 // joueur(id) → { nom, couleur, accessoire, visages, tete, robot } · moi : id du joueur si l'écran est son téléphone · manette() → joystick et boutons · echo() → aller-retour réseau (s)
 export async function creerRondins3D({ scene: boite, joueur, sons, actif, quality, moi = null, manette = () => null, echo = () => 0.06, esc }) {
-  const M = creerScene(boite.querySelector('canvas')); M.regler(quality ?? 3); const monde = creerMonde(M.scene), fx = creerEffets(monde.plateau), rondins = creerRondins(monde.plateau, fx);
+  const M = creerScene(boite.querySelector('canvas'), { nom: 'rondins' }); M.demarrer(quality); const monde = creerMonde(M.scene), fx = creerEffets(monde.plateau), rondins = creerRondins(monde.plateau, fx);
   const hud = boite.querySelector('.rd-hud'); hud.innerHTML = '<div class="rd-manche"></div><div class="rd-chrono"></div><div class="rd-reste"></div><div class="rd-noms"></div><div class="rd-fil"></div><div class="rd-mot"></div>';
   const q = (s) => hud.querySelector(s), E = { manche: q('.rd-manche'), chrono: q('.rd-chrono'), reste: q('.rd-reste'), noms: q('.rd-noms'), fil: q('.rd-fil'), mot: q('.rd-mot') }, html = (e, v) => { if (e._v !== v) { e._v = v; e.innerHTML = v; } };
   let g = null, cle = 0, ar = null, raf = 0, avant = performance.now(), mort = false, temps = 0, images = [], ecarts = [], t = -4, tPrec = -4, compte = 9, fini = null, tFin = 0, motT = 0, avance = 0, local = null, histo = [], dec = V(), suivi = null, suiviT = 0, premiere = true, tremblait = false;

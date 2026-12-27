@@ -15,7 +15,7 @@ const beton = (sol) => toile(512, 512, (k, l) => {
 const affiche = (f, l = 256, h = 320) => toile(l, h, f, { boucle: false });
 export function creerCave(scene) {
   const G = new THREE.Group(); scene.add(G); const R = hasard(9), tex = [beton(false), beton(true)], mats = [], M = (o) => { const m = new THREE.MeshStandardMaterial(o); mats.push(m); return m; };
-  const mur = M({ map: tex[0], vertexColors: true, roughness: 0.92 }), sol = M({ map: tex[1], vertexColors: true, roughness: 0.6 }), peint = M({ vertexColors: true, roughness: 0.62 }), metal = M({ vertexColors: true, roughness: 0.32, metalness: 0.5 });
+  const mur = M({ map: tex[0], vertexColors: true, roughness: 0.92 }), sol = M({ map: tex[1], vertexColors: true, roughness: 0.6 }), peint = M({ vertexColors: true, roughness: 0.62 }), metal = M({ vertexColors: true, roughness: 0.32, metalness: 0.5 }); mur.userData.matiere = { matiere: 'beton', relief: 0.9, usure: 0.8 }; sol.userData.matiere = { matiere: 'beton', echelle: 1.3, relief: 0.6, rugo: 1.3, usure: 0.6 }; peint.userData.matiere = { matiere: 'plastique', relief: 0.8, usure: 1.6 };
   const l = creerLot(), tuyau = (pts, r, c, m = metal) => l.mettre(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.08), pts.length * 8, r, 9), c);
   // pièce
   const pan = (g) => uvMonde(g, 3); l.mettre(sol, pan(boite(L * 2, 0.2, 17, 0, -0.1, 2.5)), '#a99fc0'); l.mettre(mur, pan(boite(L * 2, HAUT, 0.3, 0, HAUT / 2, FOND - 0.15)), '#b3a8cc'); for (const s of [-1, 1]) l.mettre(mur, pan(boite(0.3, HAUT, 17, s * (L + 0.15), HAUT / 2, 2.5)), '#a094bd'); l.mettre(mur, pan(boite(L * 2, 0.3, 17, 0, HAUT + 0.15, 2.5)), '#7d739a');

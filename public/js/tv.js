@@ -17,7 +17,7 @@ window.TV_FIT = (() => {
   function clear() {
     app.style.cssText = '';
     app.classList.remove('fit', 'fit-2', 'fit-3', 'slim', 'duo');
-    document.body.classList.remove('tvfit');
+    document.body.classList.remove('tvfit', 'salle-cote');
   }
   // hauteur prise par le contenu, à l'échelle s et en n colonnes
   function height(n, s, maxW, W) {
@@ -38,7 +38,7 @@ window.TV_FIT = (() => {
     clear();
     document.body.classList.add('tvfit');
     app.classList.add('fit');
-    const W = innerWidth - PAD_X * 2, H = innerHeight - PAD_Y * 2;
+    const W0 = innerWidth - PAD_X * 2; let W = W0; const H = innerHeight - PAD_Y * 2;
     // salon et album de dessins : déjà rangés en grille, sur toute la largeur
     const lobby = !!app.querySelector('.tv-lobby, .dc-album'), canvas = !!app.querySelector('canvas');
     // grande télé (2K, 4K) : on agrandit, pour rester lisible depuis le canapé
@@ -60,7 +60,11 @@ window.TV_FIT = (() => {
       }
       return best;
     };
-    let best = search();
+    // 🎭 décor 3D : les cartes se rangent à gauche et la scène vit à droite, tant que le texte garde presque sa taille
+    const salle = document.body.classList.contains('salle') && !lobby && !canvas; document.body.classList.toggle('salle-cote', salle);
+    let best = null;
+    if (salle) { W = Math.floor(W0 * 0.6); best = search(); if (best.s < cap * 0.72) { document.body.classList.remove('salle-cote'); W = W0; best = null; } }
+    best = best || search();
     if (best.s < cap * 0.75 && app.querySelector('.gains-card')) { app.classList.add('slim'); best = search(); }
     height(best.n, best.s, best.maxW, W);
     if (canZoom) app.style.zoom = best.s;
@@ -68,6 +72,7 @@ window.TV_FIT = (() => {
     scrollTo(0, 0);
     app.dataset.fit = `${best.n} col · ${best.s.toFixed(2)}`;
     last = sig();
+    window.SALLE?.replacer();
   }
   let t = 0;
   const later = () => { clearTimeout(t); t = setTimeout(() => fit(true), 120); };

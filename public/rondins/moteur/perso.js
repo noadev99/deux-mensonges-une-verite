@@ -22,6 +22,7 @@ const mel = (a, b, k) => a + (b - a) * k, vers = (k, dt) => 1 - Math.exp(-k * dt
 export function creerPerso(j, graine = 0) {
   const g = geometries(), T = textures(), C = new THREE.Color(j.couleur), sombre = C.clone().lerp(new THREE.Color('#3a1a4a'), 0.38), clair = C.clone().lerp(new THREE.Color('#ffffff'), 0.55);
   const peau = new THREE.MeshStandardMaterial({ color: C, roughness: 0.42 }), foncé = new THREE.MeshStandardMaterial({ color: sombre, roughness: 0.5 }), pale = new THREE.MeshStandardMaterial({ color: clair, roughness: 0.6 }), vis = {}, visage = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+  const bord = [...C.clone().lerp(new THREE.Color('#ffffff'), 0.6).toArray(), 0.55]; for (const m of [peau, foncé, pale]) m.userData.matiere = { matiere: 'tissu', relief: 0.28, rugo: 0.5, usure: 0.35, lisere: bord };
   for (const [k, s] of Object.entries(j.visages)) vis[k] = toileVisage(s); visage.map = vis.normal;
   const racine = new THREE.Group(), pivot = new THREE.Group(), corps = new THREE.Group(); racine.add(pivot); pivot.position.y = 0.7; pivot.add(corps); corps.position.y = -0.7;
   const mk = (geo, m, p = corps) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; p.add(o); return o; };
