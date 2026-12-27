@@ -71,6 +71,7 @@ button {
   transition: transform .08s, box-shadow .08s;
 }
 button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+button.parti { filter: brightness(.93) saturate(.85); }   /* touché, réponse en route */
 button.alt { background: var(--game); }
 button.ghost { background: var(--paper-2); }
 button:disabled { background: #cfc4e3; color: #5d4f78; cursor: default; transform: none; box-shadow: var(--pop-sm); }
@@ -1777,3 +1778,13 @@ body.salle-cote.tvfit #app.fit { margin-left: 0; }
 body.salle-lobby.tv .sl-voile { background: linear-gradient(90deg, rgba(26,15,46,.72), rgba(26,15,46,.5) 60%, rgba(26,15,46,.4)); }
 .sl-noms span.actif { z-index: 2; background: var(--c); color: var(--ink); }
 @media (max-width: 899px), (orientation: portrait) { body.salle:not(.tv):has(#app :is(input, textarea):focus) .sl { opacity: .22; } }
+
+/* ═══ Salon : aller droit au but ═══ */
+.gp-changer { margin: 12px 0 2px; padding: 10px; font-size: 1rem; }
+#jeux { scroll-margin-top: 12px; }
+.mth-form > summary, .gt-verrous > summary { cursor: pointer; list-style: none; position: relative; padding-right: 30px; }
+.mth-form > summary::-webkit-details-marker, .gt-verrous > summary::-webkit-details-marker { display: none; }
+.mth-form > summary::after, .gt-verrous > summary::after { content: '▾'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 1.4rem; }
+.mth-form[open] > summary::after, .gt-verrous[open] > summary::after { content: '▴'; }
+.mth-form > summary h2 { margin: 0; display: block; } .mth-form[open] > summary { margin-bottom: 12px; }
+.gt-verrous { margin-top: 16px; } .gt-verrous > summary { padding: 12px 34px 12px 14px; border: 2px dashed var(--ink); border-radius: 14px; font-weight: 600; } .gt-verrous[open] > summary { margin-bottom: 12px; }

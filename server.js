@@ -17,27 +17,6 @@ const app = express();
 const server = http.createServer(app);
 // Un téléphone en veille ou sur une autre appli n'est déclaré absent qu'après ~1 min
 const io = new Server(server, { pingInterval: 20000, pingTimeout: 40000 });
-// Numéro de version : change à chaque démarrage du serveur (donc à chaque mise à jour).
-// Les pages ouvertes avec une ancienne version se rechargent toutes seules.
-const fs = require('fs');
-const BUILD = Date.now().toString(36);
-const INDEX = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8')
-  .replace(/(src|href)="\/(js|games|css)\/([^"]+)"/g, `$1="/$2/$3?v=${BUILD}"`)
-  .replace('<div id="app"></div>', `<div id="app"></div>\n<script>window.BUILD = '${BUILD}';</script>`);
-const sendIndex = (req, res) => { res.set('Cache-Control', 'no-store'); res.type('html').send(INDEX); };
-app.get(['/', '/index.html'], sendIndex);
-// Golf 3D : modules chargés à la demande, donc sans numéro de version → le navigateur vérifie à chaque fois s'ils ont changé
-app.use('/golf', express.static(path.join(__dirname, 'public', 'golf'), { maxAge: 0 }));
-app.use('/moteur', express.static(path.join(__dirname, 'public', 'moteur'), { maxAge: 0 }));
-app.use('/salle', express.static(path.join(__dirname, 'public', 'salle'), { maxAge: 0 }));
-app.use('/rondins', express.static(path.join(__dirname, 'public', 'rondins'), { maxAge: 0 }));
-app.use('/prix', express.static(path.join(__dirname, 'public', 'prix'), { maxAge: 0 }));
-app.use('/plage', express.static(path.join(__dirname, 'public', 'plage'), { maxAge: 0 }));
-app.use('/funambule', express.static(path.join(__dirname, 'public', 'funambule'), { maxAge: 0 }));
-app.use('/demineur', express.static(path.join(__dirname, 'public', 'demineur'), { maxAge: 0 }));
-app.use('/duel', express.static(path.join(__dirname, 'public', 'duel'), { maxAge: 0 }));
-app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '7d' }));
-
 const MAX_PLAYERS = 16;
 // Numéro de la bouille dessinée côté client (public/js/icons.js → ICONS.avatar)
 const AVATARS = Array.from({ length: 16 }, (_, i) => i);
@@ -113,6 +92,16 @@ function gameOptions(room, gameId = room.gameId) {
   return Object.fromEntries(defs.map((o) => [o.key, chosen[o.key] ?? o.default]));
 }
 app.get('/api/games', (req, res) => res.json(catalog));
+// Numéro de version : l'empreinte des fichiers du site, donc il change à chaque mise à jour.
+// Les pages ouvertes avec une ancienne version se rechargent toutes seules.
+const { BUILD, page: INDEX, app: APP } = require('./livraison').preparer({ catalog });
+const UN_AN = 'public, max-age=31536000, immutable';
+app.get(['/', '/index.html'], (req, res) => { res.set('Cache-Control', 'no-store'); res.type('html').send(INDEX); });
+// /v/<empreinte>/… : adresse qui change à chaque mise à jour, donc gardée un an par le navigateur sans rien redemander
+app.get('/v/:build/app.js', (req, res) => res.set('Cache-Control', req.params.build === BUILD ? UN_AN : 'no-store').type('js').send(APP));
+app.use('/v/:build', (req, res, next) => { req.aJour = req.params.build === BUILD; next(); }, express.static(path.join(__dirname, 'public'), { index: false, cacheControl: false, setHeaders: (res) => res.set('Cache-Control', res.req.aJour ? UN_AN : 'no-store') }));
+// sans numéro de version (vieux navigateurs) : le navigateur vérifie à chaque fois si le fichier a changé
+app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: 0 }));
 // QR code (SVG) pour rejoindre un salon : /api/qr?u=<lien>
 const QRCode = require('qrcode');
 app.get('/api/qr', async (req, res) => {
@@ -246,7 +235,7 @@ function stateFor(room, pid) {
     build: BUILD,
     v: room.v || 0, // numéro de l'état (anti double-clic de l'hôte)
     gameId: room.gameId,
-    games: catalog,
+    // la liste des jeux (22 Ko) arrive une fois pour toutes avec la page : inutile de la renvoyer à chacun à chaque action
     oral: !!room.oral,
     options: gameOptions(room),     // options du jeu choisi (ex. { pack: 'anime' })
     tv: room.screens.size > 0,      // un écran partagé (mode salon) est connecté

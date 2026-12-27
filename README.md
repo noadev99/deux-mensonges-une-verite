@@ -66,6 +66,7 @@ server.js                 cœur : salons, joueurs, hôte, classement de soirée
 games/index.js            registre des jeux
 games/<jeu>.js            règles et points d'un jeu (serveur)
 public/js/core.js         cœur client : accueil, salon, choix du jeu
+livraison.js              assemble les scripts en un seul fichier et versionne tous les fichiers (relancer le serveur après une modification)
 public/games/<jeu>.js     écrans d'un jeu
 public/css/style.css      style commun
 ```

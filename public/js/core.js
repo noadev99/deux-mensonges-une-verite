@@ -38,10 +38,32 @@ const UI = (() => {
   const qrImg = (code, cls = '') => `<img class="qr ${cls}" src="/api/qr?u=${encodeURIComponent(joinUrl(code))}" alt="QR code pour rejoindre le salon ${code}">`;
   let showQr = false; // QR code affiché dans le salon (téléphone)
   let homeMode = 'phone'; // accueil : « sur mon téléphone » ou « mode télé »
+  let soireeOuverte = false, verrousOuverts = false; // parties du salon dépliées par l'hôte
   let edOpen = false;     // éditeur de bouille déplié
   let mForm = { mode: 'duree', minutes: 50, rounds: 3, games: new Set() }; // formulaire de la soirée enchaînée
-  let catalog = []; // liste des jeux (pour l'accueil, avant d'avoir rejoint un salon)
-  fetch('/api/games').then((r) => r.json()).then((c) => { catalog = c; if (lastKey === 'home') renderHome(); }).catch(() => {});
+  let catalog = window.CATALOGUE || []; // liste des jeux (arrive avec la page)
+
+  // ─── Modules 3D chargés d'avance ───
+  // Sans cela, chaque fichier n'annonce les suivants qu'une fois arrivé : autant d'allers-retours perdus à l'ouverture d'un jeu.
+  const demandes = new Set();
+  function precharger(...entrees) {
+    for (const e of entrees) for (const f of window.MODULES?.[e] || []) {
+      if (demandes.has(f)) continue; demandes.add(f);
+      const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `/v/${window.BUILD}${f}`;
+      if (l.relList.supports?.('modulepreload')) document.head.appendChild(l); else fetch(l.href).catch(() => demandes.delete(f));
+    }
+  }
+  // écran qui affiche le jeu (télé, ou téléphone quand il n'y a pas de télé) → la 3D ; téléphone manette → sa manette
+  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', funambule: 'funambule', golf: 'golf' };
+  const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], golf: ['/golf/manette/telephone.js'] };
+  let preparation = null;
+  function preparerJeu(s) {
+    clearTimeout(preparation);
+    const id = s.gameId, l = [...(s.spectator ? [] : MANETTES[id] || [])];
+    if (s.spectator || !s.tv) l.push(ECRANS[id] ? `/${ECRANS[id]}/ecran.js` : '/salle/ecran.js');
+    // dans le salon, on attend que le choix du jeu soit posé (l'hôte fait défiler la liste) ; une fois lancé, tout de suite
+    if (s.phase === 'playing') precharger(...l); else if (id && !navigator.connection?.saveData) preparation = setTimeout(() => precharger(...l), 700);
+  }
 
   const ICON = ICONS.ui;
   const crown = `<span class="crown">${ICON.crown}</span>`;
@@ -119,7 +141,11 @@ const UI = (() => {
     }
   }
 
-  const send = (type, payload) => socket.emit('action', { type, payload });
+  // le serveur répond en 200 ms environ : le bouton touché change d'aspect tout de suite, on sait que c'est parti
+  let touche = null;
+  document.addEventListener('click', (e) => { touche = e.target.closest?.('button'); setTimeout(() => { touche = null; }, 0); }, true);
+  const parti = () => { const b = touche; if (!b) return; b.classList.add('parti'); setTimeout(() => b.classList.remove('parti'), 1200); };
+  const send = (type, payload) => { parti(); socket.emit('action', { type, payload }); };
   // action de l'hôte : on joint le numéro de l'état affiché, le serveur ignore les clics en retard
   const sendHost = (type) => socket.emit('action', { type, v: S && S.v });
 
@@ -223,6 +249,7 @@ const UI = (() => {
   // ─── Connexion ────────────────────────────────────────────────────────────
   socket.on('connect', () => {
     setOffline(false);
+    if (demande) { if (Date.now() - demande.t < 25000) return socket.emit(demande.ev, demande.data); demande = null; }
     if (SCREEN) return socket.emit('watch', { code: SCREEN }); // écran partagé : on regarde, on ne joue pas
     let saved = JSON.parse(localStorage.getItem('session') || 'null');
     // Lien d'invitation (QR code de la télé, lien partagé) vers un AUTRE salon :
@@ -232,6 +259,14 @@ const UI = (() => {
     if (saved) socket.emit('rejoin', saved);
     else if (lastKey !== 'home') renderHome(); // ne pas effacer un pseudo en cours de saisie
   });
+  // « Créer » ou « Rejoindre » touché alors que la connexion n'est pas prête (ou tombe juste là) : la demande n'est jamais perdue
+  let demande = null;
+  function demander(ev, data) {
+    demande = { ev, data, t: Date.now() };
+    parti();
+    if (socket.connected) socket.emit(ev, data); else { socket.connect(); toast('Connexion en cours…'); }
+  }
+  for (const ev of ['joined', 'errorMsg', 'screenCreated']) socket.on(ev, () => { demande = null; });
   socket.on('disconnect', () => setOffline(true));
   socket.on('screenCreated', ({ code }) => {
     SCREEN = code;
@@ -330,9 +365,11 @@ const UI = (() => {
   };
   socket.on('state', (s) => {
     if (outdated(s.build) || forgetTyping(s)) return;
+    s.games = catalog;
     const first = !S;
     if (first) edOpen = false; // on entre dans le salon : éditeur de bouille replié
     S = s;
+    preparerJeu(s);
     render();
     if (first) keepAwake();
   });
@@ -363,7 +400,7 @@ const UI = (() => {
         <details class="card tvjoin"><summary>Afficher un salon déjà créé</summary>
           <div class="row"><input id="tvcode" class="codeinput" maxlength="4" placeholder="ABCD" autocomplete="off" /><button class="alt" id="tvgo" style="flex:0 0 auto">Afficher</button></div>
         </details>`;
-      document.getElementById('createScreen').onclick = () => socket.emit('createScreen');
+      document.getElementById('createScreen').onclick = () => demander('createScreen');
       document.getElementById('tvgo').onclick = () => { const c = document.getElementById('tvcode').value.trim().toUpperCase(); if (c.length === 4) location.href = `/?ecran=${c}`; };
       $app.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { homeMode = b.dataset.mode; renderHome(); }));
       return;
@@ -390,8 +427,8 @@ const UI = (() => {
     $app.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { homeMode = b.dataset.mode; renderHome(); }));
     const getName = () => { const n = document.getElementById('name').value.trim(); localStorage.setItem('name', n); return n; };
     const c = document.getElementById('create');
-    if (c) c.onclick = () => socket.emit('create', { name: getName(), look: edLook });
-    const join = () => socket.emit('join', { name: getName(), code: document.getElementById('code').value, look: edLook });
+    if (c) c.onclick = () => demander('create', { name: getName(), look: edLook });
+    const join = () => demander('join', { name: getName(), code: document.getElementById('code').value, look: edLook });
     document.getElementById('join').onclick = join;
     document.getElementById('code').addEventListener('keydown', (e) => e.key === 'Enter' && join());
   }
@@ -403,7 +440,10 @@ const UI = (() => {
     // le joueur au clavier (télé) ne compte que pour les jeux qui l'acceptent
     const nFor = (x) => S.players.filter((p) => p.connected && (!p.kb || x.keyboard)).length;
     const missing = Math.max(0, g.minPlayers - nFor(g));
-    const shown = isHost() ? S.games : S.games.filter((x) => x.id === S.gameId);
+    const ferme = (x) => nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers;
+    const jouables = S.games.filter((x) => !ferme(x) || x.id === S.gameId), verrous = S.games.filter((x) => ferme(x) && x.id !== S.gameId);
+    const tuile = (x) => `<button class="gtile ${x.id === S.gameId ? 'sel' : ''} ${ferme(x) ? 'few' : ''}" data-game="${x.id}" style="--c:${x.color}" ${ferme(x) && x.id !== S.gameId ? 'aria-disabled="true"' : ''}>
+          <span class="gt-art">${ICONS.game(x.id)}</span><span class="gt-name">${esc(x.name)}</span>${nFor(x) < x.minPlayers ? `<small>🔒 ${x.minPlayers} joueurs min.</small>` : nFor(x) > x.maxPlayers ? `<small>🔒 ${x.maxPlayers} max.</small>` : `<small>${x.minPlayers}–${x.maxPlayers} joueurs</small>`}</button>`;
     const fits = S.games.filter((x) => nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && x.id !== S.gameId);
     return `
       <div class="lob-head">
@@ -431,6 +471,7 @@ const UI = (() => {
             <div class="gp-name">${esc(g.name)}</div><div class="gp-tag">${esc(g.tagline)}</div>
             <div class="m"><span>${ICON.players}${g.minPlayers} à ${g.maxPlayers}</span><span>${ICON.clock}${esc(g.duration)}</span>${g.requiresTv ? '<span>📺 sur la télé</span>' : ''}</div></div>
         </div>
+        ${isHost() ? '<button class="ghost full gp-changer" data-voir-jeux>🎲 Changer de jeu</button>' : ''}
         ${optionsCard(g)}
         ${g.oral ? `<div class="opt-row"><span class="opt-label">🎤 À l'oral</span>${isHost()
           ? `<button class="switch ${S.oral ? 'on' : ''}" data-oral aria-pressed="${S.oral}"><span></span></button>`
@@ -439,14 +480,13 @@ const UI = (() => {
         ${GAMES[S.gameId]?.rules ? `<details class="gp-rules"><summary>Comment on joue ?</summary>${GAMES[S.gameId].rules()}</details>` : ''}
       </div>
 
+      ${isHost() ? `<div class="card" id="jeux">
+        <div class="cardhead"><h2>Changer de jeu</h2>${fits.length ? '<button class="chipbtn" data-random-game>🎲 Au hasard</button>' : ''}</div>
+        ${GAME_CATS(jouables).map(([title, list]) => `<div class="gt-cat">${title}</div><div class="gtiles">${list.map(tuile).join('')}</div>`).join('')}
+        ${verrous.length ? `<details class="gt-verrous" ${verrousOuverts ? 'open' : ''}><summary>🔒 ${verrous.length} autres jeux, ${verrous.every((x) => nFor(x) < x.minPlayers) ? 'à débloquer en invitant du monde' : 'pour un autre nombre de joueurs'}</summary><div class="gtiles">${verrous.map(tuile).join('')}</div></details>` : ''}
+      </div>` : ''}
       ${marathonCard(n, nFor)}
       <div data-live="tueur"></div>
-      ${isHost() ? `<div class="card">
-        <div class="cardhead"><h2>Changer de jeu</h2>${fits.length ? '<button class="chipbtn" data-random-game>🎲 Au hasard</button>' : ''}</div>
-        ${n === 1 ? `<p class="gt-solo">Tu es seul dans le salon. Tu peux jouer à <b>${S.games.filter((x) => x.minPlayers <= 1).map((x) => esc(x.name)).join('</b>, <b>')}</b>. Les autres jeux 🔒 se débloquent quand quelqu'un te rejoint.</p>` : ''}
-        ${GAME_CATS(S.games).map(([title, list]) => `<div class="gt-cat">${title}</div><div class="gtiles">${list.map((x) => `<button class="gtile ${x.id === S.gameId ? 'sel' : ''} ${nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers ? 'few' : ''}" data-game="${x.id}" style="--c:${x.color}" ${(nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers) && x.id !== S.gameId ? 'aria-disabled="true"' : ''}>
-          <span class="gt-art">${ICONS.game(x.id)}</span><span class="gt-name">${esc(x.name)}</span>${nFor(x) < x.minPlayers ? `<small>🔒 ${x.minPlayers} joueurs min.</small>` : nFor(x) > x.maxPlayers ? `<small>🔒 ${x.maxPlayers} max.</small>` : `<small>${x.minPlayers}–${x.maxPlayers} joueurs</small>`}</button>`).join('')}</div>`).join('')}
-      </div>` : ''}
       ${soireeCard()}
       <p class="center"><a class="link" data-leave>Quitter le salon</a></p>
 
@@ -471,7 +511,7 @@ const UI = (() => {
     for (const id of [...mForm.games]) if (!ok.some((x) => x.id === id)) mForm.games.delete(id);
     const chosen = ok.filter((x) => mForm.games.has(x.id));
     const total = chosen.reduce((t, x) => t + est(x), 0);
-    return `<div class="card mth-form"><div class="cardhead"><h2>🎬 Soirée enchaînée</h2></div>
+    return `<details class="card mth-form" ${soireeOuverte ? 'open' : ''}><summary><h2>🎬 Soirée enchaînée</h2><small class="muted">plusieurs jeux à la suite, automatiquement</small></summary>
       <p class="muted" style="margin:0 0 10px">Les jeux s'enchaînent tout seuls. Chaque jeu rapporte de 10 pts (1er) à 1 pt (dernier) : personne ne gagne tout sur un seul jeu.</p>
       <div class="opts mth-tabs"><button class="opt ${mForm.mode === 'duree' ? 'sel' : ''}" data-m="mode" data-v="duree"><b>⏱️ Par durée</b></button><button class="opt ${mForm.mode === 'jeux' ? 'sel' : ''}" data-m="mode" data-v="jeux"><b>✅ Je choisis les jeux</b></button></div>
       ${mForm.mode === 'duree'
@@ -480,7 +520,7 @@ const UI = (() => {
         : `<div class="opt-block"><span class="opt-label">Jeux à jouer, dans l'ordre où tu les coches</span><div class="mth-games">${ok.map((x) => `<button class="mth-g ${mForm.games.has(x.id) ? 'on' : ''}" data-mg="${x.id}" style="--c:${x.color}">${mForm.games.has(x.id) ? `<b class="mth-n">${[...mForm.games].indexOf(x.id) + 1}</b>` : ''}<span class="mini">${ICONS.game(x.id)}</span>${esc(x.name)}<small>~${est(x)} min</small></button>`).join('')}</div>
            <small class="muted">${chosen.length} jeu${chosen.length > 1 ? 'x' : ''} · environ ${total} min</small></div>`}
       <div class="opt-block"><span class="opt-label">Manches par jeu</span><div class="chips">${[3, 4, 5].map((v) => `<button class="chipbtn ${mForm.rounds === v ? 'on' : ''}" data-m="rounds" data-v="${v}">${v} manches</button>`).join('')}</div></div>
-      <button class="full alt" data-mstart style="margin-top:12px" ${mForm.mode === 'jeux' && !chosen.length ? 'disabled' : ''}>🎬 Lancer la soirée</button></div>`;
+      <button class="full alt" data-mstart style="margin-top:12px" ${mForm.mode === 'jeux' && !chosen.length ? 'disabled' : ''}>🎬 Lancer la soirée</button></details>`;
   }
 
   // Options du jeu (ex. thème) : l'hôte choisit, les autres voient le choix
@@ -666,6 +706,9 @@ const UI = (() => {
       sendHost(el.dataset.hostAction);
       setTimeout(() => { delete el.dataset.busy; el.classList.remove('busy'); }, 1500); // si rien ne change (erreur), on réactive
     });
+    on('[data-voir-jeux]', () => document.getElementById('jeux').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    $app.querySelector('.mth-form')?.addEventListener('toggle', (e) => { soireeOuverte = e.target.open; });
+    $app.querySelector('.gt-verrous')?.addEventListener('toggle', (e) => { verrousOuverts = e.target.open; });
     on('[data-game]', (e) => {
       if (!isHost()) return;
       // jeu verrouillé : on dit pourquoi au lieu de ne rien faire
@@ -701,7 +744,8 @@ const UI = (() => {
   }
 
   return {
-    boot: () => {},
+    // l'accueil s'affiche tout de suite, sans attendre la connexion : un bouton touché trop tôt part dès qu'elle est prête
+    boot: () => { if (!SCREEN && !localStorage.getItem('session') && lastKey !== 'home') renderHome(); },
     refresh: () => render(),
     registerGame: (id, mod) => { GAMES[id] = mod; },
     // jeux en temps réel : messages directs (manette → télé, télé → serveur, vibrations)

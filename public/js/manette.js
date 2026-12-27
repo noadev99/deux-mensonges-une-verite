@@ -209,7 +209,7 @@
       if (st.hostId === st.you && other) sock.emit('setHost', other.id);
       // il ne joue qu'aux jeux « clavier » : il s'en va si l'hôte choisit un autre jeu, jouable sans lui
       const real = st.players.filter((p) => p.connected && !p.kb).length;
-      const chosen = st.games.find((x) => x.id === st.gameId);
+      const chosen = window.CATALOGUE.find((x) => x.id === st.gameId);
       if (st.phase === 'lobby' && chosen && !chosen.keyboard && real >= chosen.minPlayers) kbStop();
     });
   }
