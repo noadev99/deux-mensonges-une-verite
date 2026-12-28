@@ -54,7 +54,7 @@ const UI = (() => {
     }
   }
   // écran qui affiche le jeu (télé, ou téléphone quand il n'y a pas de télé) → la 3D ; téléphone manette → sa manette
-  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', funambule: 'funambule', golf: 'golf' };
+  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres' };
   const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], golf: ['/golf/manette/telephone.js'] };
   let preparation = null;
   function preparerJeu(s) {
@@ -751,6 +751,7 @@ const UI = (() => {
     boot: () => { if (!SCREEN && !localStorage.getItem('session') && lastKey !== 'home') renderHome(); },
     refresh: () => render(),
     registerGame: (id, mod) => { GAMES[id] = mod; },
+    scene: (id, s) => GAMES[id]?.scene?.(s, s.game),
     // jeux en temps réel : messages directs (manette → télé, télé → serveur, vibrations)
     emit: (ev, data) => socket.emit(ev, data),
     on: (ev, fn) => socket.on(ev, fn),

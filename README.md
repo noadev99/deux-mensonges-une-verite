@@ -21,7 +21,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 |---|---|
 | 🎭 2 Mensonges, 1 Vérité — devine qui a écrit, puis la vraie anecdote | 3–16 |
 | 🗳️ Qui de nous ? — « qui est le plus susceptible de… », vote secret | 3–16 |
-| 🥸 Les Infiltrés — tout le monde a le même mot, sauf 1 joueur sans mot et 1 à 3 infiltrés (4–5 joueurs : 1, 6–7 : 2, 8 : 3) qui ont un mot proche sans le savoir ; un indice chacun, vote, élimination, et on recommence | 4–8 |
+| 🥸 Les Infiltrés — tout le monde a le même mot, sauf 1 joueur sans mot et 1 à 3 infiltrés (4–5 joueurs : 1, 6–7 : 2, 8 : 3) qui ont un mot proche sans le savoir ; un indice chacun, vote, élimination, et on recommence. Planque et table en 3D, vraies cartes qui se lèvent et se retournent | 4–8 |
 | 🕵️ L'Intrus — tout le monde connaît le mot sauf un (ou mode Notes : même note sur 10 sauf un) | 3–12 |
 | 📖 Le Dico des menteurs — fausses définitions de vrais mots rares | 3–12 |
 | ✍️ La Chute — phrases à trou, vote pour la réponse la plus drôle | 3–16 |

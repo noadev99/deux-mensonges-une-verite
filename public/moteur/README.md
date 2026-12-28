@@ -19,3 +19,5 @@ on réduit d'abord la finesse de l'image, ensuite le niveau. `?qualite=0` à `?q
 ## Jeux de cartes : `public/salle/`
 `lieux.js` contient un décor par jeu (clé = identifiant du jeu), `ecran.js` place les personnages et la caméra, `public/js/salle.js` branche le tout.
 La salle ne reçoit que des informations déjà affichées à tous. Nouveau jeu : ajouter son lieu dans `LIEUX`, sinon il aura le décor du salon.
+Les Infiltrés ont leur propre scène dans `public/infiltres/` (table ronde et vraies cartes), branchée par `PROPRES` dans `public/js/salle.js` ; leur décor reste dans `lieux.js`.
+Les révélations sont datées par le serveur (`show` dans l'état du jeu) : pendant ce temps, aucun écran n'écrit le résultat.

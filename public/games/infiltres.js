@@ -43,6 +43,23 @@
       <p class="muted" style="margin-bottom:0">Second vote, seulement entre ${g.among.map(name).join(' et ')}.</p></div>`;
   };
 
+  // ─── Révélations : personne ne lit le résultat avant que la carte se soit retournée ───
+  // L'écran partagé (ou le téléphone, sans télé) joue la scène en 3D ; ailleurs, une carte d'attente. Le serveur donne l'âge de la scène.
+  let vu = null, minuteur = 0;
+  function suivre(S, g) {
+    const s = g.show, cle = s && `${S.code}|${s.n}|${s.fin}`;
+    if (!s) { vu = null; return; }
+    if (vu?.cle !== cle || vu.partie !== g.participants.join()) {
+      vu = { cle, partie: g.participants.join(), t0: performance.now() - s.age, fin: performance.now() - s.age + s.out + s.fin };
+      clearTimeout(minuteur); const r = vu.fin - performance.now(); if (r > 0) minuteur = setTimeout(() => UI.refresh(), r + 30);
+    }
+  }
+  const enScene = (g) => !!vu && ['guess', 'out', 'reveal'].includes(g.phase) && performance.now() < vu.fin;
+  const attente = (S, g) => {
+    const qui = g.show.out ? `La carte de ${name(g.lastOut.pid)}…` : 'Toutes les cartes se retournent…';
+    return `${UI.header(g.round, g.totalRounds, step(g), qui)}<div class="card center keep if-attente"><div class="if-carte" aria-hidden="true">🥸</div><h2>${S.tv && !S.spectator ? 'Regarde l\'écran !' : 'Suspense…'}</h2></div>`;
+  };
+
   const screens = {
     intro: (S, g) => `${UI.header(1, 1, 'Les Infiltrés', 'À qui se fier ? 🥸')}
       <div class="card">${GAME.rules()}</div>
@@ -118,12 +135,20 @@
       Victoire des fidèles : <b>+100</b> · des imposteurs : <b>+150</b> · mot deviné : <b>+200</b> · imposteur bien flairé : <b>+20</b></div>`,
     // l'écran partagé ne montre jamais de mot avant la fin de la manche
     tv: (S, g) => {
+      if (enScene(g)) return attente(S, g);
       if (g.phase === 'clues') return `${UI.header(g.round, g.totalRounds, step(g), `Au tour de ${name(g.speaker)} ${g.oral ? '🎤' : '✍️'}`)}${leftCard(g)}${cluesCard()}`;
       if (g.phase === 'vote') return `${UI.header(g.round, g.totalRounds, `${step(g)} · Vote`, g.among ? `Égalité entre ${g.among.map(name).join(' et ')} : on revote ! ⚖️` : 'Discutez… puis votez ! 🗳️')}${tieCard(g)}${leftCard(g)}<p class="center white tv-big" data-live="count"></p>${cluesCard()}`;
       return null;
     },
-    key: (S, g) => [g.phase, g.round, g.tour, g.speaker, g.myVote, (g.among || []).join(',')].join('|'),
-    screen: (S, g) => screens[g.phase](S, g),
+    key: (S, g) => [g.phase, g.round, g.tour, g.speaker, g.myVote, (g.among || []).join(','), enScene(g)].join('|'),
+    screen: (S, g) => (enScene(g) ? attente(S, g) : screens[g.phase](S, g)),
+    onState: (S, g) => { suivre(S, g); if (MANETTE.salle(S)) MANETTE.charger(['glisse', 'pose', 'coeur', 'souffle', 'juste', 'dommage', 'tombe', 'fanfare', 'hourra']); },
+    // pour la table 3D (public/infiltres/) : uniquement ce que tout le monde voit. Jamais « mon mot » ni « je n'ai pas de mot ».
+    scene: (S, g) => ({
+      phase: g.phase, manche: g.round, tour: g.tour, participants: g.participants, parle: g.speaker || null, egalite: g.phase === 'vote' ? g.among || [] : [], sorties: (g.outs || []).map((o) => ({ pid: o.pid, role: o.role })),
+      indice: (g.clues || []).at(-1) || null, dernier: g.lastOut || null, show: g.show && vu ? { n: g.show.n, out: g.show.out / 1000, fin: g.show.fin / 1000, t0: vu.t0 } : null,
+      final: g.phase === 'reveal' ? { roles: g.roles, mot: g.word, proche: g.near, gagnant: g.result.winner, vivants: g.alive } : null, maitre: MANETTE.maitre(S), son: (n, v, k, d) => { if (MANETTE.salle(S)) MANETTE.joue(n, v, k, d); },
+    }),
     live: { clues: (S, g) => cluesHtml(g), count: (S, g) => `<span class="pill">🗳️ ${g.voted} / ${g.needed} votes</span>` },
     bind: (S, g, root) => {
       const field = (id, btn, type) => {

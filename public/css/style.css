@@ -1327,7 +1327,7 @@ button.pb-row { width: 100%; text-align: left; background: transparent; color: v
 .if-left { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 12px; }
 .if-tour { font-weight: 700; margin-top: 8px; }
 .if-words { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.if-words b { font-family: var(--display); font-weight: 400; font-size: 1.6rem; overflow-wrap: anywhere; }
+.if-words b { font-family: var(--display); font-weight: 400; font-size: clamp(1.15rem, 5vw, 1.6rem); overflow-wrap: anywhere; }
 /* compteur de votes lisible sur la télé (pastille claire dans un texte blanc) */
 .white .pill { color: var(--ink); }
 
@@ -1802,3 +1802,12 @@ body.tv .vx-st { top: auto; bottom: 2.4vh; font-size: clamp(17px, 1.75vw, 34px);
 .vx-corps { width: min(100%, 360px); margin: 0; }
 .vx-ligne { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 50px; font-weight: 600; } .vx-ligne.off { opacity: .45; } .vx-ligne input[type=range] { flex: 1; min-width: 0; max-width: 200px; padding: 0; }
 .vx-rappel { position: fixed; z-index: 61; top: 1.6vh; left: 50%; transform: translateX(-50%); padding: .4em 1em; border-radius: 999px; background: #ffc23d; color: #1d0f33; font-weight: 700; font-size: clamp(16px, 1.5vw, 30px); pointer-events: none; }
+
+/* ═══ 🥸 Les Infiltrés : la planque et ses cartes (public/infiltres/) ═══ */
+.if-attente { padding: 26px 16px; } .if-carte { width: 92px; height: 130px; margin: 0 auto 16px; border: var(--line); border-radius: 14px; background: repeating-linear-gradient(45deg, #4b35a0 0 9px, #5b43bd 9px 18px); display: grid; place-items: center; font-size: 2.8rem; box-shadow: var(--pop-sm); animation: if-tourne 1.6s ease-in-out infinite; }
+@keyframes if-tourne { 0%, 100% { transform: perspective(500px) rotateY(-38deg) translateY(0); } 50% { transform: perspective(500px) rotateY(38deg) translateY(-8px); } }
+.if-volet { position: absolute; inset: 0; background: #120a22; opacity: 0; pointer-events: none; } .if-volet.on { animation: if-volet .55s ease-out both; } @keyframes if-volet { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+.if-titre { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; color: #fff; pointer-events: none; opacity: 0; transform: translateY(24px) scale(.9); transition: opacity .25s, transform .35s cubic-bezier(.2,1.6,.4,1); padding: 0 16px; }
+.if-titre.on { opacity: 1; transform: none; } .if-titre b { display: block; font: 400 clamp(1.75rem, 6.2vmin, 5.4rem)/1.05 var(--display); text-shadow: 0 3px 0 var(--ink), 0 0 14px var(--ink); } .if-titre span { display: inline-block; margin-top: 10px; font: 600 clamp(1.05rem, 2.9vmin, 2.4rem)/1.2 var(--body); background: rgba(26,15,46,.86); border-radius: 99px; padding: 7px 20px; }
+.sl-noms em { display: block; font: 400 1.25em/1.1 var(--display); color: #ffe27a; margin-bottom: 3px; text-align: center; } .sl-noms span.actif em { color: var(--ink); } body.tvfit:not(.salle-cote):not(.if-cine) .sl.if .sl-noms { opacity: 0; } .sl-noms em[hidden] { display: none; } body.if-cine .vx-st { top: auto; bottom: calc(5% + env(safe-area-inset-bottom)); } body.if-dit .vx-st { opacity: 0; }
+body.if-cine #app { opacity: 0; pointer-events: none; } body.if-cine .sl { height: 100%; -webkit-mask-image: none; mask-image: none; } body.if-cine .sl .sl-voile { background: radial-gradient(ellipse at center, rgba(18,10,34,0) 55%, rgba(18,10,34,.6)); }

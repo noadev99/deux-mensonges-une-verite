@@ -3,7 +3,9 @@
 window.SALLE = (() => {
   // ces jeux ont déjà leur propre monde 3D : la salle se retire pour leur laisser toute la mémoire
   const EN_3D = new Set(['ring', 'bolides', 'drapeau', 'demineur', 'etiquette', 'duel', 'funambule', 'golf']);
-  let salle = null, charge = false, erreur = false, boite = null;
+  // jeux de cartes qui ont leur propre scène à la place de la salle commune
+  const PROPRES = { infiltres: () => import('/infiltres/ecran.js') }, scene = (S) => (S.phase === 'playing' && PROPRES[S.gameId] ? S.gameId : 'salle');
+  let salle = null, sorte = '', charge = false, erreur = false, boite = null;
   const corps = document.body, INK = '#1a0f2e', svg = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="3 6 34 30" preserveAspectRatio="none" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c}</svg>`;
   const YEUX = { peur: '<circle cx="14" cy="16" r="5" fill="#fff"/><circle cx="26" cy="16" r="5" fill="#fff"/><circle cx="14" cy="16" r="1.5" fill="#1a0f2e"/><circle cx="26" cy="16" r="1.5" fill="#1a0f2e"/><path d="M9 9.5l5-1.5M31 9.5l-5-1.5"/>', ko: '<path d="M10.5 13l6 6M16.5 13l-6 6M23.5 13l6 6M29.5 13l-6 6" stroke-width="2.6"/>', joie: '<path d="M10 18q4-5.5 8 0M22 18q4-5.5 8 0" stroke-width="2.6"/>' };
   const BOUCHES = { peur: '<ellipse cx="20" cy="27.5" rx="3.6" ry="4" fill="#1a0f2e"/>', ko: '<path d="M14 28q2-3 4 0t4 0 4 0"/>', joie: '<path d="M12.5 23.5q7.5 11 15 0z" fill="#1a0f2e"/><path d="M17 29q3-2 6 0" stroke="#ff6fa3" stroke-width="2.6"/>' };
@@ -19,18 +21,24 @@ window.SALLE = (() => {
       actif: qui(g.speaker) || qui(g.holder) || qui(g.giver) || qui(c.actor) || qui(c.giver) || qui(c.player) || qui(c.singer) || qui(c.hummer) || qui(g.leader) || qui(g.hot) || qui(g.judge), hors: liste(enVie, g.out), faits: liste(g.submitted, g.done, g.voted, g.written, g.played, g.guessed, c.done) };
   }
   const voulue = (S) => !!S && !erreur && !(S.phase === 'playing' && EN_3D.has(S.gameId)) && (S.spectator || !S.tv);
-  function fermer() { salle?.detruire(); salle = null; boite?.remove(); boite = null; corps.classList.remove('salle', 'salle-cote', 'salle-lobby'); }
+  function fermer() { salle?.detruire(); salle = null; boite?.remove(); boite = null; corps.classList.remove('salle', 'salle-cote', 'salle-lobby', 'if-cine'); }
+  function donner(S) {
+    const e = resume(S); if (sorte !== 'salle') e.jeu = UI.scene(sorte, S);
+    salle.maj(e); corps.classList.toggle('if-cine', !!salle.cine);    // révélation en plein écran : les cartes de texte s'effacent un instant
+  }
   async function sync(S) {
     if (!voulue(S)) { if (salle || boite) fermer(); return; }
+    if (salle && sorte !== scene(S)) fermer();
     corps.classList.toggle('salle-lobby', S.phase === 'lobby');
-    if (salle) { salle.maj(resume(S)); return; } if (charge) return; charge = true;
+    if (salle) { donner(S); return; } if (charge) return; charge = true;
     try {
-      const { creerSalle } = await import('/salle/ecran.js'); if (!voulue(UI.state)) { charge = false; return; }
+      const quoi = scene(S), mod = await (PROPRES[quoi] || (() => import('/salle/ecran.js')))(); if (!voulue(UI.state)) { charge = false; return; }
+      if (scene(UI.state) !== quoi) { charge = false; return sync(UI.state); } sorte = quoi;
       boite = document.createElement('div'); boite.className = 'sl'; boite.setAttribute('aria-hidden', 'true'); boite.innerHTML = '<canvas></canvas><div class="sl-voile"></div><div class="sl-noms"></div>'; corps.prepend(boite); corps.classList.add('salle'); window.TV_FIT?.(true);
-      const q = new URLSearchParams(location.search).get('qualite'); salle = creerSalle({ boite, joueur, format, quality: q == null ? undefined : Number(q) }); salle.maj(resume(UI.state));
+      const q = new URLSearchParams(location.search).get('qualite'); salle = mod.creerSalle({ boite, joueur, format, quality: q == null ? undefined : Number(q) }); donner(UI.state);
     } catch (e) { console.error(e); erreur = true; fermer(); window.TV_FIT?.(true); }
     charge = false;
   }
   addEventListener('resize', () => salle?.placer());
-  return { sync, fermer, replacer: () => salle?.placer(), infos: () => salle?.infos(), get active() { return !!boite; } };
+  return { sync, fermer, replacer: () => salle?.placer(), infos: () => salle?.infos(), get _s() { return salle; }, get active() { return !!boite; } };
 })();

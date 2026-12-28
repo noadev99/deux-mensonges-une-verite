@@ -11,6 +11,8 @@
 const { packOption, byPack, shuffle, normalize, gain, applyGains, awards, active, initScores } = require('./_utils');
 
 const PTS = { TEAM: 100, FLAIR: 20, IMPOSTOR: 150, STOLE: 200 };
+// Révélations jouées en 3D par les écrans (ms) : une élimination, puis la fin de manche où toutes les cartes se retournent
+const DUREE = { out: 7200, fin: 3800 };
 const nbInfiltres = (n) => (n >= 8 ? 3 : n >= 6 ? 2 : 1);
 
 // deux mots proches : le sort décide lequel est le vrai
@@ -53,7 +55,7 @@ function create(ctx) {
   const n = ctx.rounds(3);
   const g = {
     scores, stats, oral: ctx.oral(), round: 0, totalRounds: n, phase: 'intro',
-    nInf: nbInfiltres(ids.length), pairs: ctx.fresh(byPack(ctx, LIST, LIST_ANIME), n), lastBlank: null,
+    show: null, nInf: nbInfiltres(ids.length), pairs: ctx.fresh(byPack(ctx, LIST, LIST_ANIME), n), lastBlank: null,
   };
   return g;
 }
@@ -118,6 +120,7 @@ function tally(ctx, g) {
   g.alive = g.alive.filter((id) => id !== pid);
   g.lastOut = { pid, role, tour: g.tour, votes: { ...g.votes }, drawn: g.drawn, second: !!g.among };
   g.outs.push({ pid, role, tour: g.tour });
+  g.show = { n: (g.show?.n || 0) + 1, out: DUREE.out, fin: 0, at: Date.now() };
   if (role === 'blank' && ctx.player(pid)?.connected) g.phase = 'guess';
   else afterOut(ctx, g);
 }
@@ -142,6 +145,9 @@ function finishRound(ctx, g, winner) {
   applyGains(g.scores, gains);
   g.result = { winner, gains };
   g.phase = 'reveal';
+  // dernier vote : la fin de manche s'enchaîne ; mot proposé après coup : elle se joue seule
+  if (g.show && Date.now() - g.show.at < 500) g.show.fin = DUREE.fin;
+  else g.show = { n: (g.show?.n || 0) + 1, out: 0, fin: DUREE.fin, at: Date.now() };
 }
 
 function autoAdvance(ctx, g) {
@@ -195,6 +201,8 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
     return sameWord(g.guess, g.word) ? finishRound(ctx, g, 'blank') : afterOut(ctx, g);
   }
   if (type === 'next' && isHost) {
+    // double appui sur « Compter les votes » : le second ne doit pas sauter la révélation qui vient de commencer
+    if (g.show && ['guess', 'out', 'reveal'].includes(g.phase) && Date.now() - g.show.at < 1500) return;
     if (g.phase === 'intro') newRound(ctx, g);
     else if (g.phase === 'clues') { nextTurn(g); autoAdvance(ctx, g); }   // passer le tour de quelqu'un
     else if (g.phase === 'vote') {
@@ -241,6 +249,7 @@ function stateFor(ctx, g, pid) {
       myVote: g.votes[pid] ?? null, among: g.among, firstVotes: g.among ? g.firstVotes : null,
       voted: Object.keys(g.votes).length, needed: voters(ctx, g).length, lastOut: g.lastOut,
     });
+    if (g.show) s.show = { n: g.show.n, out: g.show.out, fin: g.show.fin, age: Date.now() - g.show.at };
     if (g.phase === 'out' || g.phase === 'reveal') s.guess = g.guess;
     if (g.phase === 'reveal') Object.assign(s, { roles: g.roles, word: g.word, near: g.near, result: g.result });
   }
