@@ -115,13 +115,34 @@
           ${g.guess ? `<p class="muted" style="margin-bottom:0">Proposition du joueur sans mot : « ${esc(g.guess)} » ${w === 'blank' ? '✅' : '❌'}</p>` : ''}</div>
         <div class="card"><h2>Qui était qui ?</h2>${['blank', 'inf', 'ok'].flatMap((r) => g.participants.filter((id) => g.roles[id] === r && P(id))).map((id) => `<div class="score">${av(P(id))}<span class="n">${name(id)}${g.alive.includes(id) ? '' : ' <small class="muted">· éliminé(e)</small>'}</span><span>${ROLE[g.roles[id]].join(' ')}</span></div>`).join('')}</div>
         ${g.lastOut ? `<div class="card"><h2>Le dernier vote</h2>${votesHtml(g.lastOut.votes, g.roles)}</div>` : ''}
-        <div class="card gains-card">${UI.gainsBlock(g.result.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(g.result.gains))}</div>
+        <p class="center white">🤫 Les scores sont dévoilés à la fin de la partie.</p>
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Manche suivante')}`;
     },
 
     end: (S, g) => UI.endScreen(g),
   };
+
+  // ─── Écran partagé : la table 3D occupe toute l'image, avec un simple titre en haut ───
+  // Les indices, les votes puis les rôles s'affichent au-dessus des personnages (public/infiltres/ecran.js). Si la 3D ne démarre pas, on garde les cartes.
+  const plein = (S, g) => !!S.spectator && !['intro', 'end'].includes(g.phase) && !window.SALLE?.echec;
+  const hud = (g, titre, bas = '') => `<div class="if-tv"><small>${step(g)}</small><b>${titre}</b><div class="if-tv-bas">${bas}</div></div>`;
+  function grandEcran(S, g) {
+    const suite = P(S.hostId) ? `<span class="pill">${name(S.hostId)} lance la suite</span>` : '';
+    if (enScene(g)) return hud(g, '');
+    if (g.phase === 'clues') return hud(g, `Au tour de ${name(g.speaker)} ${g.oral ? '🎤' : '✍️'}`, leftCard(g));
+    if (g.phase === 'vote') {
+      const n = {}; for (const t of Object.values(g.firstVotes || {})) n[t] = (n[t] || 0) + 1;
+      return hud(g, g.among ? `Égalité entre ${g.among.map(name).join(' et ')} : on revote ! ⚖️` : 'Discutez… puis votez ! 🗳️', `<span data-live="count"></span>${g.among ? `<span class="pill">Premier vote : ${g.among.map((id) => `${name(id)} ${n[id] || 0}`).join(' · ')}</span>` : leftCard(g)}`);
+    }
+    if (g.phase === 'guess') return hud(g, `Dernière chance pour ${name(g.lastOut.pid)}…`, '<span class="pill">Si le mot est trouvé, la victoire est volée. Ne dites rien ! 🤫</span>');
+    if (g.phase === 'out') {
+      const o = g.lastOut, [e] = ROLE[o.role];
+      return hud(g, `${name(o.pid)} : ${o.role === 'ok' ? `c'était un fidèle… ${e}` : `${o.role === 'inf' ? 'infiltré démasqué' : 'c\'était le joueur sans mot'} ! ${e}`}`, `${o.drawn ? '<span class="pill">Encore une égalité : le sort a tranché</span>' : ''}${o.role === 'blank' && g.guess ? `<span class="pill">Sa proposition : « ${esc(g.guess)} » ❌</span>` : ''}${leftCard(g)}${suite}`);
+    }
+    const w = g.result.winner;
+    return hud(g, w === 'ok' ? 'Les fidèles gagnent ! 🎉' : w === 'imp' ? 'Les imposteurs gagnent ! 🥸' : `${name(g.lastOut.pid)} vole la victoire ! 🧠`,
+      `<span class="pill if-mot">🤝 Le mot : <b>${esc(g.word)}</b></span><span class="pill if-mot">🥸 Mot infiltré : <b>${esc(g.near)}</b></span>${g.guess ? `<span class="pill">Mot proposé : « ${esc(g.guess)} » ${w === 'blank' ? '✅' : '❌'}</span>` : ''}${suite}`);
+  }
 
   const GAME = {
     rules: () => `<ol class="rules">
@@ -135,18 +156,19 @@
       Victoire des fidèles : <b>+100</b> · des imposteurs : <b>+150</b> · mot deviné : <b>+200</b> · imposteur bien flairé : <b>+20</b></div>`,
     // l'écran partagé ne montre jamais de mot avant la fin de la manche
     tv: (S, g) => {
+      if (plein(S, g)) return grandEcran(S, g);
       if (enScene(g)) return attente(S, g);
       if (g.phase === 'clues') return `${UI.header(g.round, g.totalRounds, step(g), `Au tour de ${name(g.speaker)} ${g.oral ? '🎤' : '✍️'}`)}${leftCard(g)}${cluesCard()}`;
       if (g.phase === 'vote') return `${UI.header(g.round, g.totalRounds, `${step(g)} · Vote`, g.among ? `Égalité entre ${g.among.map(name).join(' et ')} : on revote ! ⚖️` : 'Discutez… puis votez ! 🗳️')}${tieCard(g)}${leftCard(g)}<p class="center white tv-big" data-live="count"></p>${cluesCard()}`;
       return null;
     },
-    key: (S, g) => [g.phase, g.round, g.tour, g.speaker, g.myVote, (g.among || []).join(','), enScene(g)].join('|'),
+    key: (S, g) => [g.phase, g.round, g.tour, g.speaker, g.myVote, (g.among || []).join(','), enScene(g), plein(S, g)].join('|'),
     screen: (S, g) => (enScene(g) ? attente(S, g) : screens[g.phase](S, g)),
-    onState: (S, g) => { suivre(S, g); if (MANETTE.salle(S)) MANETTE.charger(['glisse', 'pose', 'coeur', 'souffle', 'juste', 'dommage', 'tombe', 'fanfare', 'hourra']); },
+    onState: (S, g) => { suivre(S, g); document.body.classList.toggle('if-plein', plein(S, g)); if (MANETTE.salle(S)) MANETTE.charger(['glisse', 'pose', 'coeur', 'souffle', 'juste', 'dommage', 'tombe', 'fanfare', 'hourra']); },
     // pour la table 3D (public/infiltres/) : uniquement ce que tout le monde voit. Jamais « mon mot » ni « je n'ai pas de mot ».
     scene: (S, g) => ({
       phase: g.phase, manche: g.round, tour: g.tour, participants: g.participants, parle: g.speaker || null, egalite: g.phase === 'vote' ? g.among || [] : [], sorties: (g.outs || []).map((o) => ({ pid: o.pid, role: o.role })),
-      indice: (g.clues || []).at(-1) || null, dernier: g.lastOut || null, show: g.show && vu ? { n: g.show.n, out: g.show.out / 1000, fin: g.show.fin / 1000, t0: vu.t0 } : null,
+      indices: g.clues || [], indice: (g.clues || []).at(-1) || null, dernier: g.lastOut || null, show: g.show && vu ? { n: g.show.n, out: g.show.out / 1000, fin: g.show.fin / 1000, t0: vu.t0 } : null,
       final: g.phase === 'reveal' ? { roles: g.roles, mot: g.word, proche: g.near, gagnant: g.result.winner, vivants: g.alive } : null, maitre: MANETTE.maitre(S), son: (n, v, k, d) => { if (MANETTE.salle(S)) MANETTE.joue(n, v, k, d); },
     }),
     live: { clues: (S, g) => cluesHtml(g), count: (S, g) => `<span class="pill">🗳️ ${g.voted} / ${g.needed} votes</span>` },

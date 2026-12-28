@@ -31,6 +31,8 @@ window.TV_FIT = (() => {
     return n > 1 && app.scrollWidth > app.clientWidth + 40 ? Infinity : app.scrollHeight;
   }
   function fit(force) {
+    // table 3D en plein écran (Les Infiltrés) : pas de cartes à ranger
+    if (document.body.classList.contains('if-plein')) { if (last !== 'plein') { clear(); last = 'plein'; window.SALLE?.replacer(); } return; }
     if (!wanted()) { if (last) { clear(); last = ''; } return; }
     // rien n'a bougé depuis la dernière fois : on ne recalcule pas (jeux en temps réel)
     const sig = () => [innerWidth, innerHeight, app.scrollHeight, app.scrollWidth, app.childElementCount].join('|');

@@ -30,7 +30,7 @@ export function creerSalle({ boite, joueur, format, quality }) {
   const pioche = [0, 1, 2, 3, 4].map((i) => { const c = jeu.carte(); c.g.position.set((i % 2) * 0.01, TABLE + 0.015 + i * 0.017, 0); c.g.rotation.set(Math.PI / 2, 0, 0.12 - i * 0.05); return c; });
 
   const A = new Map(), cam = { p: V(0, 4.6, 12), cap: 0, pique: 0, fov: 34, pret: false }, v = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), p1 = V(), p2 = V(), dirC = V();
-  let e = null, J = null, raf = 0, mort = false, avant = performance.now(), t = 0, manche = 0, donne = 99, show = null, joue = new Set(), etaitCine = false, largeur = 3.4, indice = '', indiceT = 0, fin = false, gagnants = [], vote = [], cleT = '';
+  let e = null, J = null, raf = 0, mort = false, avant = performance.now(), t = 0, manche = 0, donne = 99, show = null, joue = new Set(), etaitCine = false, etaitPlein = false, clePlaques = '', largeur = 3.4, indice = '', indiceT = 0, fin = false, gagnants = [], vote = [], cleT = '';
   const dureeShow = () => (show ? show.out + show.fin : 0), age = () => (show ? (performance.now() - show.t0) / 1000 : 99), cine = () => !!show && age() < dureeShow();
   const une = (cle, f) => { if (joue.has(cle)) return; joue.add(cle); f(); }, son = (n, g, k, d) => J?.son(n, g, k, d);
   function dire(gros, petit = '') { const k = gros + petit; if (k === cleT) return; cleT = k; titre.classList.toggle('on', !!gros); document.body.classList.toggle('if-dit', !!gros); if (!gros) return; titre.textContent = ''; const b = document.createElement('b'); b.textContent = gros; titre.append(b); if (petit) { const s = document.createElement('span'); s.textContent = petit; titre.append(s); } }
@@ -42,9 +42,9 @@ export function creerSalle({ boite, joueur, format, quality }) {
     ids.forEach((k, i) => {
       const j = joueur(k); if (!j) return; const cle = j.couleur + j.accessoire + j.visages.normal + j.nom; let a = A.get(k); if (a && a.cle !== cle) { retirer(k); a = null; }
       if (!a) {
-        const p = creerPerso(j, i * 1.7), tag = document.createElement('span'), txt = document.createElement('b'), ind = document.createElement('em'); ind.hidden = true; txt.style.font = 'inherit'; txt.textContent = j.nom; tag.append(ind, txt); tag.style.setProperty('--c', j.couleur); noms.append(tag);
+        const p = creerPerso(j, i * 1.7), tag = document.createElement('span'), txt = document.createElement('b'), ind = document.createElement('em'), avantI = document.createElement('small'); ind.hidden = avantI.hidden = true; txt.style.font = 'inherit'; txt.textContent = j.nom; tag.append(avantI, ind, txt); tag.style.setProperty('--c', j.couleur); noms.append(tag);
         const siege = new THREE.Group(); for (const [g, m, y] of [[gSiege, cuir, ASSISE - 0.06], [gPied, or, (ASSISE - 0.1) / 2], [gBase, or, 0.025]]) { const o = new THREE.Mesh(g, m); o.position.y = y; o.castShadow = o.receiveShadow = true; siege.add(o); }
-        const jeton = new THREE.Mesh(gJeton, mt({ color: j.couleur, roughness: 0.35 })); jeton.castShadow = true; jeton.visible = false; monde.add(p.racine, siege, jeton); a = { k, j, cle, p, tag, ind, siege, jeton, carte: jeu.carte(), cap: 0, chute: 0, y: 0, vy: 0, saut: 0, fete: false, h: 0 }; A.set(k, a);
+        const jeton = new THREE.Mesh(gJeton, mt({ color: j.couleur, roughness: 0.35 })); jeton.castShadow = true; jeton.visible = false; monde.add(p.racine, siege, jeton); a = { k, j, cle, p, tag, ind, avantI, siege, jeton, carte: jeu.carte(), cap: 0, chute: 0, y: 0, vy: 0, saut: 0, fete: false, h: 0 }; A.set(k, a);
       }
       a.i = i; a.a = n < 2 ? 0 : mel(-S, S, i / (n - 1)); a.x = Math.sin(a.a) * RJ; a.z = -Math.cos(a.a) * RJ; a.siege.position.set(a.x, 0, a.z); largeur = Math.max(largeur, Math.abs(a.x) + 0.75);
       a.cp = V(Math.sin(a.a) * RC, TABLE + 0.013, -Math.cos(a.a) * RC); a.cq = -a.a * 0.32;
@@ -62,9 +62,20 @@ export function creerSalle({ boite, joueur, format, quality }) {
     fin = e.fin; const max = Math.max(0, ...Object.values(e.points || {})); gagnants = fin && max > 0 ? la.filter((k) => e.points[k] === max) : [];
     boite.classList.toggle('fin', fin); basculer(); if (!cam.pret) { cam.pret = true; M.taille(); cadrer(1); poserTout(0); M.prechauffer(); boite.classList.add('la'); avant = performance.now(); }
   }
+  // plein écran : ce que les cartes de texte disaient est écrit au-dessus de chaque personnage (indices, puis votes, puis rôles une fois la scène finie)
+  const NOMROLE = { ok: '🤝 Fidèle', inf: '🥸 Infiltré', blank: '❓ Sans mot' };
+  function plaques() {
+    const P = format() === 'plein' && !fin, c = cine(), cle = [P, c, J.phase, J.manche, J.tour, J.indices.length, A.size].join('|'); if (cle === clePlaques) return; const avant = clePlaques; clePlaques = cle; if (!P) { if (avant.startsWith('true')) for (const a of A.values()) a.ind.hidden = a.avantI.hidden = true; return; }
+    for (const a of A.values()) {
+      const l = J.indices.filter((i) => i.pid === a.k), der = l.at(-1); let gros = der ? der.text ?? '🎤 dit' : '', petit = l.slice(0, -1).map((i) => i.text).filter(Boolean).join(' · ');
+      if (J.phase === 'out' || (J.phase === 'reveal' && c)) { const v = A.get(J.dernier?.votes?.[a.k]); gros = v ? `→ ${v.j.nom}` : ''; petit = ''; }
+      if (J.phase === 'reveal' && !c && J.final) { gros = NOMROLE[J.final.roles[a.k]] || ''; petit = ''; }
+      a.tag.classList.toggle('vote', J.phase === 'out' || (J.phase === 'reveal' && c)); a.ind.textContent = gros; a.ind.hidden = !gros; a.avantI.textContent = petit; a.avantI.hidden = !petit;
+    }
+  }
   function peindre(k, r) { const a = A.get(k); if (a) a.carte.peindre(r, a.j.nom, a.j.couleur); }
   // entrée et sortie du plein écran : un volet cache le changement de taille
-  function basculer() { const c = cine(); if (c === etaitCine) return; etaitCine = c; volet.classList.remove('on'); void volet.offsetWidth; volet.classList.add('on'); document.body.classList.toggle('if-cine', c); if (!c) dire(''); for (let i = 0; i < 13 && !M.taille(); i++); if (cam.pret) cadrer(1); }
+  function basculer() { const c = cine(); const P = format() === 'plein'; if (c === etaitCine && P === etaitPlein) return; const coupe = !P || !etaitPlein; etaitCine = c; etaitPlein = P; document.body.classList.toggle('if-cine', c); if (!c) dire(''); if (!coupe) return; volet.classList.remove('on'); void volet.offsetWidth; volet.classList.add('on'); for (let i = 0; i < 13 && !M.taille(); i++); if (cam.pret) cadrer(1); }
 
   // ─── Caméra ───
   const CAMV = { p: V(), cap: 0, pique: 0 };
@@ -73,7 +84,7 @@ export function creerSalle({ boite, joueur, format, quality }) {
   }
   const large = (part, haut) => { const tf = Math.tan((M.camera.fov * Math.PI) / 360), asp = M.camera.aspect; return Math.max(largeur / (tf * asp * part), haut / tf); };
   function cadrer(k) {
-    const C = M.camera, F = format(), c = cine(), s = age(); const portrait = C.aspect < 1; C.fov = portrait ? 46 : 32; let nx = 0, part = 0.94, vis = 5;
+    const C = M.camera, F = format(), c = cine(), pl = !c && F === 'plein', s = age(); const portrait = C.aspect < 1; C.fov = portrait ? 46 : 32; let nx = 0, part = 0.94, vis = 5;
     if (c && show.out && s < show.out) {
       const a = A.get(J.dernier?.pid), y = ASSISE + 0.8; if (a) {
         const pr = pas(s, 0.9, T.leve + 0.9), d = large(0.94, 2.1); dirC.set(-a.x * 0.5, 0, -a.z + 2.6).normalize();
@@ -82,8 +93,8 @@ export function creerSalle({ boite, joueur, format, quality }) {
       }
     } else {
       if (!c && F === 'cote') { nx = 0.6; part = 0.335; } else if (!c && F === 'bureau') { nx = 0.5; part = 0.46; }
-      const d = large(part, F === 'bande' && !c ? 1.75 : 2.05), z = Math.min(d, 19), ac = A.get(e?.actif), g = c ? 0.5 : A.size > 6 ? 0.48 : 0.38;
-      viser(CAMV, (ac ? ac.x * 0.12 : 0), 1.1 + z * g, z * 0.93, ac ? ac.x * 0.1 : 0, F === 'bande' && !c ? 1.35 : 1.12, 0, nx, c ? 0.02 : F === 'bande' ? -0.12 : 0); vis = 2.2;
+      const d = large(part, F === 'bande' && !c ? 1.75 : 2.05) * (pl ? (A.size > 6 ? 1.3 : 1.23) * (J.phase === 'reveal' ? 1.1 : 1) : 1), z = Math.min(d, 19), ac = A.get(e?.actif), g = c || pl ? 0.5 : A.size > 6 ? 0.48 : 0.38;
+      viser(CAMV, (ac ? ac.x * 0.12 : 0), 1.1 + z * g, z * 0.93, ac ? ac.x * 0.1 : 0, F === 'bande' && !c ? 1.35 : 1.12, 0, nx, c ? 0.02 : pl ? -0.2 : F === 'bande' ? -0.12 : 0); vis = 2.2;
     }
     const w = k === 1 ? 1 : vers(vis, k); cam.p.lerp(CAMV.p, w); cam.cap = mel(cam.cap, CAMV.cap, w); cam.pique = mel(cam.pique, CAMV.pique, w); const tr = fx.sec * 0.35;
     C.position.set(cam.p.x + Math.sin(t * 0.17) * 0.16 + (Math.random() - 0.5) * tr, cam.p.y + Math.sin(t * 0.23) * 0.07 + (Math.random() - 0.5) * tr, cam.p.z); C.rotation.set(cam.pique, cam.cap, 0, 'YXZ'); C.updateProjectionMatrix(); C.updateMatrixWorld();
@@ -123,6 +134,7 @@ export function creerSalle({ boite, joueur, format, quality }) {
 
   // ─── Les joueurs ───
   function animer(dt) {
+    plaques();
     const s = age(), dern = show?.out ? J.dernier?.pid : null, scene = dern && s < show.out, sorties = new Map(J.sorties.map((o) => [o.pid, o.role])), final = J.final && show && s > show.out + 0.3 + (scene ? 9 : 0), F = J.final, parle = A.get(e.actif), W = canvas.clientWidth, HH = canvas.clientHeight; trou.visible = false;
     const gagne = (k) => (fin ? gagnants.includes(k) : F && final && s > show.out + 1.7 && (F.gagnant === 'ok' ? F.roles[k] === 'ok' : F.gagnant === 'blank' ? F.roles[k] === 'blank' : F.roles[k] === 'inf' || (F.roles[k] === 'blank' && F.vivants.includes(k))));
     if (F && final && s > show.out + 1.7) une('final', () => { son('fanfare', 0.45); son('hourra', 0.3, 1, 0.4); for (const x of [-2, 0, 2]) fx.confettis(x, 1.4, 0); dire(F.gagnant === 'ok' ? 'Les fidèles gagnent\u00a0!' : F.gagnant === 'imp' ? 'Les imposteurs gagnent\u00a0!' : 'Victoire volée\u00a0!', `Le mot : ${F.mot} · Mot des infiltrés : ${F.proche}`); }); else if (show?.fin && s > show.out && s < show.out + 1) dire('');
@@ -140,7 +152,7 @@ export function creerSalle({ boite, joueur, format, quality }) {
       v.set(a.x, vis ? y + 1.62 + (a.fete ? 0.3 : 0) : 1.25, a.z).project(M.camera); a.tag.style.transform = `translate(${((v.x + 1) / 2) * W}px,${((1 - v.y) / 2) * HH}px) translate(-50%,-100%)`; a.tag.style.opacity = scene && s > T.leve && s < show.out ? 0 : ''; a.tag.classList.toggle('hors', dehors && !tombe); a.tag.classList.toggle('actif', k === e.actif && !fin); a.tag.style.visibility = v.z < 1 ? '' : 'hidden';
     }
     const cible = scene && s > 0.9 ? A.get(dern) : fin ? A.get(gagnants[0]) : parle; spot.intensity = mel(spot.intensity, cible ? (scene ? 46 : 34) : 0, vers(4, dt)); if (cible) { spot.target.position.lerp(p1.set(cible.x, 0.9, cible.z), vers(8, dt)); spot.position.x = mel(spot.position.x, cible.x * 0.5, vers(6, dt)); }
-    M.soleil.intensity = mel(M.soleil.intensity, M.A.force * (scene && s > 0.9 && s < T.rend ? 0.35 : 1), vers(4, dt)); if (indiceT > 0 && (indiceT -= dt) <= 0) for (const a of A.values()) a.ind.hidden = true;
+    M.soleil.intensity = mel(M.soleil.intensity, M.A.force * (scene && s > 0.9 && s < T.rend ? 0.35 : 1), vers(4, dt)); if (indiceT > 0 && (indiceT -= dt) <= 0 && format() !== 'plein') for (const a of A.values()) a.ind.hidden = true;
   }
   function image(dt) { t += dt; donne += dt; basculer(); lieu.maj(dt, t); cadrer(dt); poserTout(dt); animer(dt); fx.maj(dt, M.hauteur); M.soleil.target.position.set(0, 0, 0); M.dessiner(dt); }
   function boucle(w) {
