@@ -8,7 +8,7 @@ const { gain, applyGains, awards, active, initScores, practiceReady, allReady } 
 const DONNEES = require('../public/golf/parcours/trous.json');
 const CLUBS = require('../public/golf/clubs.json');
 
-const TROUS = DONNEES.trous;
+const PARCOURS = DONNEES.parcours;             // chaque parcours a 3 trous et son monde (public/golf/parcours/mondes.js)
 const MAX_DESSUS = 5;                          // on relève sa balle à par + 5
 const PAUSE = 1600;                            // le temps de voir où la balle s'est arrêtée
 const borne = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
@@ -16,11 +16,14 @@ const distance = (T, x, z) => Math.hypot(T.trou[0] - x, T.trou[1] - z);
 
 function create(ctx) {
   const { scores, stats } = initScores(ctx, ['birdies', 'onePutt', 'eau', 'long', 'ace']);
-  const n = Math.max(1, Math.min(TROUS.length, ctx.rounds(TROUS.length)));
-  return { scores, stats, round: 0, totalRounds: n, phase: 'intro', cartes: {}, balles: {}, vols: {}, volId: 0, vent: { x: 0, z: 0 }, tour: null, aide: ctx.option('aide'), repere: ctx.option('repere') === 'oui' };
+  // « surprise » : un parcours pas encore joué dans ce salon
+  const P = PARCOURS.find((p) => p.id === ctx.option('parcours')) || ctx.fresh(PARCOURS, 1)[0];
+  const n = Math.max(1, Math.min(P.trous.length, ctx.rounds(P.trous.length)));
+  return { parcours: P.id, scores, stats, round: 0, totalRounds: n, phase: 'intro', cartes: {}, balles: {}, vols: {}, volId: 0, vent: { x: 0, z: 0 }, tour: null, aide: ctx.option('aide'), repere: ctx.option('repere') === 'oui' };
 }
 
-const trou = (g) => (g.practice ? DONNEES.essai : TROUS[g.round - 1]);
+const parcours = (g) => PARCOURS.find((p) => p.id === g.parcours);
+const trou = (g) => (g.practice ? DONNEES.essai : parcours(g).trous[g.round - 1]);
 const maxCoups = (g) => trou(g).par + MAX_DESSUS;
 
 function poserDepart(g, pid, i = 0) {
@@ -150,11 +153,12 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
 }
 
 function stateFor(ctx, g, pid) {
+  const { trous, ...P } = parcours(g);
   const s = {
     phase: g.phase, round: g.round, totalRounds: g.totalRounds, scores: g.scores, participants: Object.keys(g.scores),
     practice: !!g.practice, ready: g.ready || [], players: g.players || [], aide: g.aide, repere: !!g.repere,
     balles: g.balles, vols: g.vols, vent: g.vent, tour: g.tour, debut: g.debut, cartes: g.cartes,
-    pars: TROUS.slice(0, g.totalRounds).map((t) => t.par),
+    parcours: P, pars: trous.slice(0, g.totalRounds).map((t) => t.par),
   };
   if (g.phase === 'play') { const T = trou(g); s.trou = { nom: T.nom, par: T.par, i: g.practice ? -1 : g.round - 1, max: maxCoups(g) }; }
   if (pid) s.moi = g.phase === 'play' && g.players.includes(pid) ? (g.practice || g.tour === pid ? 'joue' : 'attend') : 'attend';
@@ -179,13 +183,16 @@ module.exports = {
   name: 'Le Golf',
   emoji: '⛳',
   tagline: 'Ton téléphone est le club : fais un vrai swing !',
-  description: 'Un parcours en 3D sur l\'ordinateur. Tu tiens ton téléphone comme un club, tu prends ton élan et tu frappes : ton personnage fait le même geste.',
+  description: 'Onze parcours en 3D sur l\'ordinateur, de la campagne à la Lune. Tu tiens ton téléphone comme un club, tu prends ton élan et tu frappes : ton personnage fait le même geste.',
   minPlayers: 1,
   maxPlayers: 4,
   duration: '10–20 min',
   realtime: true,
   requiresTv: true,
   options: [{
+    key: 'parcours', label: 'Parcours', default: 'surprise',
+    choices: [{ value: 'surprise', label: '🎲 Surprise', hint: 'Un parcours tiré au sort, si possible jamais joué' }, ...PARCOURS.map((p) => ({ value: p.id, label: `${p.emoji} ${p.nom}`, hint: p.desc }))],
+  }, {
     key: 'aide', label: 'Précision du swing', default: 'normal',
     choices: [
       { value: 'facile', label: 'Facile', hint: 'La balle part presque toujours droit' },

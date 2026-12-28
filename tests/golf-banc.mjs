@@ -17,7 +17,7 @@ function simulateur() {
   const zone = (type) => document.querySelector('.gf-zone')?.dispatchEvent(new PointerEvent(type, { pointerId: 7, bubbles: true, cancelable: true, clientX: 200, clientY: 600 }));
   window.swing = ({ A = 100, T1 = 0.28, tw = 0, B = 0 } = {}) => new Promise((ok) => { zone('pointerdown'); geste = { t0: performance.now() / 1000, A, T1, tw, B }; setTimeout(() => { zone('pointerup'); geste = null; ok(); }, (0.8 + 0.9 + (B ? 1.3 : 0) + T1 * 3.2) * 1000 + 150); });
 }
-export async function banc({ port = 3199, joueurs = ['Noé'], taille = { width: 1280, height: 720 }, tactile = false, qualite = '' } = {}) {
+export async function banc({ port = 3199, joueurs = ['Noé'], taille = { width: 1280, height: 720 }, tactile = false, qualite = '', parcours = 'campagne' } = {}) {
   const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 900));
   const nav = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   const url = `http://localhost:${port}`, erreurs = [], tel = [];
@@ -32,6 +32,6 @@ export async function banc({ port = 3199, joueurs = ['Noé'], taille = { width: 
   }
   const ec = suivre(await (await nav.newContext({ viewport: taille })).newPage(), 'écran'); await ec.goto(`${url}/?ecran=${code}${qualite === '' ? '' : `&qualite=${qualite}`}`); await tel[0].waitForFunction(() => UI.state.tv);
   const h = tel[0];
-  await h.evaluate(() => { UI.emit('selectGame', 'golf'); }); await h.waitForFunction(() => UI.state.gameId === 'golf'); await h.evaluate(() => UI.emit('startGame')); await h.waitForFunction(() => UI.state.phase === 'playing' && UI.state.game?.phase === 'intro');
+  await h.evaluate(() => { UI.emit('selectGame', 'golf'); }); await h.waitForFunction(() => UI.state.gameId === 'golf'); await h.evaluate((p) => UI.emit('setOption', { key: 'parcours', value: p }), parcours); await h.waitForFunction((p) => UI.state.options?.parcours === p, parcours); await h.evaluate(() => UI.emit('startGame')); await h.waitForFunction(() => UI.state.phase === 'playing' && UI.state.game?.phase === 'intro');
   return { srv, nav, ec, tel, h, code, erreurs, etat: () => h.evaluate(() => UI.state.game), suivant: () => h.evaluate(() => UI.send('next', undefined)), async fin() { await nav.close(); srv.kill(); } };
 }

@@ -1,5 +1,6 @@
 // ⛳ Terrain d'un trou : relief, surfaces (fairway, green, bunker, eau…), arbres et obstacles.
 // Aucune dépendance à l'affichage : la physique, le rendu et les tests utilisent exactement le même terrain.
+import { MONDES } from './mondes.js';
 export const melange = (a, b, t) => a + (b - a) * t;
 export const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 export const doux = (a, b, v) => { const t = borne((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -33,6 +34,7 @@ function bruiteur(graine) {
 }
 
 export function creerTerrain(T) {
+  const W = MONDES[T.monde] || MONDES.campagne, CREUX = W.creux || 0, MER = -2;   // creux : ravins à pic ; T.iles : tout le reste est la mer
   const bruit = bruiteur(T.graine);
   const dRoute = (x, z) => ruban(T.route, x, z);
   const dGreen = (x, z) => forme(T.green, x, z);
@@ -53,16 +55,20 @@ export function creerTerrain(T) {
   const mares = T.eau.map((ronds) => {
     let niveau = 1e4;
     for (const [cx, cz, r] of ronds) for (let a = 0; a < 6.28; a += 0.5) niveau = Math.min(niveau, fond(cx + Math.cos(a) * r, cz + Math.sin(a) * r));
-    return { ronds, niveau: niveau - 0.25 };
+    return { ronds, niveau: niveau - 0.25 - CREUX };
   });
-  const dEau = (x, z) => { let d = 1e4; for (const m of mares) d = Math.min(d, forme(m.ronds, x, z)); return d; };
+  const dTerre = T.iles && ((x, z) => { let d = 1e4; for (const i of T.iles) d = Math.min(d, forme(i, x, z)); return d + bruit(x / 9, z / 9 + 20) * 1.6; }), mer = T.iles ? { niveau: MER, mer: true, ronds: [] } : null;
+  const dEau = (x, z) => { let d = dTerre ? -dTerre(x, z) : 1e4; for (const m of mares) d = Math.min(d, forme(m.ronds, x, z)); return d; };
 
   function relief(x, z) {
     let h = fond(x, z);
+    if (dTerre) { const d = -dTerre(x, z); h = d > 0 ? melange(MER + 0.4, Math.max(h, MER + 1.8), doux(0, 11, d)) : MER + 0.4 - 4.4 * doux(0, -9, d); }
     h = melange(hTee, h, doux(0.5, 9, dTee(x, z)));
     for (const m of mares) {
       const d = forme(m.ronds, x, z);
-      if (d < 14) h = d > 0 ? melange(m.niveau + 0.3, h, doux(0, 14, d)) : m.niveau + 0.3 - 2.2 * doux(0, -4, d);
+      if (W.gel) { if (d < 14) h = melange(m.niveau, h, doux(0, 14, d)); }
+      else if (CREUX) { if (d < 3.5) h = d > -2 ? melange(m.niveau + 1.5, h, doux(-2, 3.5, d)) : m.niveau + 1.5 - 3.2 * doux(-2, -7, d); }
+      else if (d < 14) h = d > 0 ? melange(m.niveau + 0.3, h, doux(0, 14, d)) : m.niveau + 0.3 - 2.2 * doux(0, -4, d);
     }
     const g = dGreen(x, z);
     if (g < 12) {
@@ -98,10 +104,11 @@ export function creerTerrain(T) {
     const nxv = hauteur(x - e, z) - hauteur(x + e, z), nzv = hauteur(x, z - e) - hauteur(x, z + e), l = Math.hypot(nxv, 2 * e, nzv);
     return { x: nxv / l, y: (2 * e) / l, z: nzv / l };
   }
-  function eauEn(x, z) { for (const m of mares) if (forme(m.ronds, x, z) < 1.5 && hauteur(x, z) < m.niveau) return m; return null; }
+  function eauEn(x, z) { if (W.gel) return null; if (mer && hauteur(x, z) < MER) return mer; for (const m of mares) if (forme(m.ronds, x, z) < 1.5 && hauteur(x, z) < m.niveau) return m; return null; }
   function sol(x, z) {
     if (eauEn(x, z)) return 'eau';
     if (dGreen(x, z) < 0) return 'green';
+    if (W.gel && dEau(x, z) < 0) return 'glace';
     if (dBunker(x, z) < 0) return 'bunker';
     if (dTee(x, z) < 0) return 'depart';
     const r = dRoute(x, z);
@@ -110,15 +117,20 @@ export function creerTerrain(T) {
   const dehors = (x, z) => x < x0 + 4 || x > x1 - 4 || z < z0 + 4 || z > z1 - 4;
 
   // ─── Arbres et obstacles ───
-  const rnd = hasard(T.graine * 77), arbres = [];
-  for (let essai = 0; essai < T.arbres * 30 && arbres.length < T.arbres; essai++) {
+  const rnd = hasard(T.graine * 77), arbres = [], colonnes = (T.colonnes || []).map(([x, z, r, h], i) => ({ x, z, r, h, i, y: hauteur(x, z) }));
+  for (const [x, z, l, h = 6.5] of T.portes || []) for (const c of [-1, 1]) colonnes.push({ x: x + c * l / 2, z, r: 0.38, h, i: 0, porte: c < 0 ? l : -1, y: Math.min(hauteur(x - l / 2, z), hauteur(x + l / 2, z)) });
+  let monument = null;
+  if (W.monument && !T.tees) { const [forme, r, h, loin = 58] = W.monument, [px, pz] = T.route[T.route.length - 2], l = Math.hypot(tx - px, tz - pz), x = tx + ((tx - px) / l) * loin, z = tz + ((tz - pz) / l) * loin; monument = { forme, r, h, x, z, y: hauteur(x, z), dir: Math.atan2(px - tx, pz - tz) }; }
+  for (let essai = 0; !W.sansArbres && essai < T.arbres * 30 && arbres.length < T.arbres; essai++) {
     const x = melange(x0 + 3, x1 - 3, rnd()), z = melange(z0 + 3, z1 - 3, rnd()), r = dRoute(x, z);
-    if (r < 7 || dGreen(x, z) < 11 || dTee(x, z) < 9 || dBunker(x, z) < 3 || dEau(x, z) < 3) continue;
+    if (r < (T.iles ? 2.5 : 7) || dGreen(x, z) < 11 || dTee(x, z) < 9 || dBunker(x, z) < 3 || dEau(x, z) < (CREUX ? 5 : 3)) continue;
+    if (monument && Math.hypot(monument.x - x, monument.z - z) < monument.r * 1.5 + 2) continue;
+    if (colonnes.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 3)) continue;
     if (Math.abs(x - T.depart[0]) < 9 && z > -8) continue;                              // la vue du départ reste dégagée
     if (rnd() > 0.35 + 0.65 * doux(-0.3, 0.4, bruit(x / 26, z / 26 + 70))) continue;    // bosquets
     if (arbres.some((a) => Math.hypot(a.x - x, a.z - z) < 3.4)) continue;
-    const pin = bruit(x / 50 + 30, z / 50) > 0.05, t = 0.8 + rnd() * 0.7;
-    arbres.push({ x, z, y: hauteur(x, z), type: pin ? 'pin' : 'rond', t, h: (pin ? 9.5 : 7) * t, r: (pin ? 1.9 : 2.7) * t, tronc: 0.2 * t, tour: rnd() * 6.28, teinte: rnd() });
+    const pin = bruit(x / 50 + 30, z / 50) > 0.05, t = 0.8 + rnd() * 0.7, E = W.essences[pin ? 'pin' : 'rond'];
+    arbres.push({ x, z, y: hauteur(x, z), type: E.forme, cone: !!E.cone, bas: E.bas, t, h: E.h * t, r: E.r * t, tronc: E.tronc * t, tour: rnd() * 6.28, teinte: rnd() });
   }
   const rochers = T.rochers.map(([x, z, r]) => ({ x, z, r, y: hauteur(x, z) + r * 0.25 }));
   const barrieres = T.barrieres.map(([x, z, long, angle]) => ({ x, z, long, angle, y: hauteur(x, z) }));
@@ -136,5 +148,5 @@ export function creerTerrain(T) {
     }
     return Math.atan2(tx - x, -(tz - z));     // 0 = tout droit (−z), positif = vers la droite
   }
-  return { T, x0, x1, z0, z1, nx, nz, H, zones, mares, arbres, rochers, barrieres, hauteur, normale, sol, eauEn, dEau, dGreen, dRoute, dBunker, dehors, viser, trou: { x: tx, z: tz, y: hauteur(tx, tz) } };
+  return { T, W, mer, colonnes, monument, sec: CREUX ? 6 : 2, x0, x1, z0, z1, nx, nz, H, zones, mares, arbres, rochers, barrieres, hauteur, normale, sol, eauEn, dEau, dGreen, dRoute, dBunker, dehors, viser, trou: { x: tx, z: tz, y: hauteur(tx, tz) } };
 }

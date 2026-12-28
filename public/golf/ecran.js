@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.js';
 import RAPIER from './vendor/rapier.js';
 import { creerTerrain } from './parcours/terrain.js';
+import { MONDES } from './parcours/mondes.js';
 import { creerMonde, depart, porteePutter, PAS } from './physique/monde.js';
 import { creerScene } from './moteur/scene.js';
 import { creerSol } from './moteur/sol.js';
@@ -31,7 +32,7 @@ export async function creerGolf({ scene: boite, joueur, envoyer, sons, actif, qu
   const anneau = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc23d, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })); visee.add(anneau); M.scene.add(visee);
 
   function chargerTrou(cle, T) {
-    viderTrou();
+    viderTrou(); const W = MONDES[T.monde] || MONDES.campagne; M.monde(W); effets.monde(W);
     const terrain = creerTerrain(T), monde = creerMonde(RAPIER, terrain), sol = creerSol(terrain, vent.temps), decor = creerDecor(terrain, vent, T.graine);
     M.scene.add(sol.mesh, decor.groupe);
     trou = { cle, T, terrain, monde, sol, decor, camera: creerCamera(M.camera, terrain), survol: 0 };
@@ -56,9 +57,9 @@ export async function creerGolf({ scene: boite, joueur, envoyer, sons, actif, qu
     g = etat;
     if (g.phase !== 'play') { cache = true; return; }
     cache = false;
-    const cle = `${g.trou.i}|${g.debut}`;
+    const cle = `${g.parcours.id}|${g.trou.i}|${g.debut}`;
     if (!trou || trou.cle !== cle) {
-      chargerTrou(cle, g.trou.i < 0 ? TROUS.essai : TROUS.trous[g.trou.i]);
+      const P = TROUS.parcours.find((p) => p.id === g.parcours.id) || TROUS.parcours[0]; chargerTrou(cle, { ...(g.trou.i < 0 ? TROUS.essai : P.trous[g.trou.i]), monde: P.id });
       trou.survol = !g.practice && Object.values(g.balles).every((b) => !b.coups) ? 5.2 : 0;
       trou.camera.aller(g.practice ? 'practice' : trou.survol ? 'survol' : 'adresse', true); ui.voile();
       ui.titre(g); trou.tour = null; avant = performance.now();
@@ -88,7 +89,7 @@ export async function creerGolf({ scene: boite, joueur, envoyer, sons, actif, qu
     const b = g.balles[a.id];
     a.golfeur.frapper(() => {
       if (mort || !trou || !acteurs.has(a.id)) return;
-      const p = { ...a.balle.p }, d = depart(CLUBS, v.coup, b.sol, b.dist, cap(a));
+      const p = { ...a.balle.p }, d = depart(CLUBS, v.coup, b.sol, b.dist, cap(a), trou.terrain.W.gravite);
       a.balle.lancer(d); a.phase = 'vol'; a.arret = 0;
       effets.impact(b.sol, p, v.coup.club === 'putter' ? 0 : 6 + v.coup.power * 12); sons.frappe(v.coup.club, v.coup.power, b.sol);
       if (v.coup.club !== 'putter') trou.camera.secouer(0.05 * v.coup.power);
@@ -109,7 +110,7 @@ export async function creerGolf({ scene: boite, joueur, envoyer, sons, actif, qu
   function evenements(a) {
     for (const e of a.balle.evenements.splice(0)) {
       if (e.type === 'rebond') { if (e.force > 1.2) { effets.impact(e.sol, e.p, e.force); sons.rebond(e.sol, e.force); } }
-      else if (e.type === 'eau') { effets.eau(e.p); sons.eau(); if (!g.practice) ui.annonce('Plouf ! 💦', '+1 coup de pénalité', '#4fc3f7'); }
+      else if (e.type === 'eau') { const E = trou.terrain.W.eau || {}; effets.eau(e.p); sons.eau(); if (!g.practice) ui.annonce(E.lave ? 'Dans la lave ! 🔥' : E.choco ? 'Dans le chocolat ! 🍫' : 'Plouf ! 💦', '+1 coup de pénalité', E.lave ? '#ff8a3d' : E.choco ? '#d89a64' : '#4fc3f7'); }
       else if (e.type === 'feuilles') { effets.feuilles(e.p); sons.feuilles(); }
       else if (e.type === 'dehors') { sons.dehors?.(); if (!g.practice) ui.annonce('Hors limites !', '+1 coup, on rejoue du même endroit', '#ff8a65'); }
       else if (e.type === 'trou') {

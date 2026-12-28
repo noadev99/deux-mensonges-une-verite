@@ -47,11 +47,18 @@ export function creerEffets(scene) {
       retirer() { scene.remove(m); g.dispose(); m.material.dispose(); },
     };
   }
+  // couleurs des éclats selon le monde (sable noir, neige, chocolat, lave…)
+  const ORIGINE = Object.fromEntries(Object.entries(SOLS).map(([k, s]) => [k, s.couleurs])), GERBE = ['#ffffff', '#bfeaff', '#7fd0ee'], FEUILLES = ['#5d9a35', '#86bf4a', '#3c7426']; let gerbe = GERBE, feuilles = FEUILLES;
+  SOLS.glace = { n: 26, couleurs: ['#ffffff', '#cfeeff', '#9fd8f4'], v: 2.4, haut: 2.4, taille: 0.035 };
+  function monde(W) {
+    const S = W.sol; for (const k in ORIGINE) SOLS[k].couleurs = !S ? ORIGINE[k] : k === 'bunker' ? [...S.sable] : k === 'green' ? [...S.green] : k === 'rough' || k === 'bois' ? [...S.rough] : [...S.fairway, S.coupe];
+    gerbe = W.gerbe || GERBE; feuilles = W.essences?.rond.forme === 'cerisier' ? ['#ff9fc4', '#ffd6e6', '#e87aa4'] : W.essences?.rond.forme === 'sucette' ? ['#ff8fc8', '#ffffff', '#d8a0ff'] : S?.neon ? ['#ff3fc0', '#35e8ff'] : W.gel ? ['#ffffff', '#dcecff', '#4a7a60'] : FEUILLES;
+  }
   return {
-    trainee,
+    trainee, monde,
     impact(sol, p, force = 10) { const s = SOLS[sol]; if (s) jet(p, { ...s, n: Math.round(s.n * Math.min(1.5, force / 10 + 0.3)) }); },
-    eau(p) { jet(p, { n: 110, couleurs: ['#ffffff', '#bfeaff', '#7fd0ee'], v: 2.4, haut: 7.5, taille: 0.075, vie: 1.3 }); },
-    feuilles(p) { jet(p, { n: 26, couleurs: ['#5d9a35', '#86bf4a', '#3c7426'], v: 2, haut: 1, taille: 0.09, vie: 1.8, g: 2.2 }); },
+    eau(p) { jet(p, { n: 110, couleurs: gerbe, v: 2.4, haut: 7.5, taille: 0.075, vie: 1.3 }); },
+    feuilles(p) { jet(p, { n: 26, couleurs: feuilles, v: 2, haut: 1, taille: 0.09, vie: 1.8, g: 2.2 }); },
     fete(p) { jet(p, { n: 170, couleurs: ['#ff6fa3', '#ffc23d', '#2fd3a7', '#6d8bff', '#ffffff'], v: 3, haut: 8, taille: 0.075, vie: 2.4, g: 4.5 }); },
     maj(dt) {
       for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t -= dt; if (p.t <= 0) { P.splice(i, 1); continue; } p.vy -= p.g * dt; const f = Math.exp(-1.2 * dt); p.vx *= f; p.vz *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }

@@ -143,16 +143,17 @@
       <li>Choisis ton <b>club</b> et ta <b>direction</b> sur le téléphone. Tu gardes ton club d'un coup à l'autre ; sur le green, le putter sort tout seul.</li>
       <li><b>Garde ton pouce sur la grande zone</b> et ne bouge plus. Au signal « PRÊT », prends ton élan et frappe. Sans le pouce, rien ne part.</li>
       <li>Plus tu <b>lèves le club</b>, plus la barre monte et plus la balle va loin. Baisse-le pour réduire, puis frappe d'un coup : la force ne bouge plus. Si ton <b>poignet tourne</b>, elle part de travers.</li>
-      <li>Le moins de coups gagne. Dans l'eau ou hors limites : <b>+1 coup</b>.</li>
+      <li>Le moins de coups gagne. Dans l'eau, la lave ou hors limites : <b>+1 coup</b>.</li>
     </ol>`;
   const carte = (g, id) => g.pars.map((_, i) => g.cartes[id]?.[i] ?? '').map((c, i) => c === '' ? '<span class="gf-c vide"></span>' : `<span class="gf-c ${c < g.pars[i] ? 'bien' : c > g.pars[i] ? 'mal' : ''}">${c}</span>`).join('');
   const screens = {
     intro(S, g) {
-      if (S.spectator) return `<div class="rg-title"><span class="rg-art" style="background:#4cc46a">${ICONS.game('golf')}</span><div><h1>Le Golf</h1><p class="white">${g.totalRounds} trou${g.totalRounds > 1 ? 's' : ''}. Ton téléphone est le club !</p></div></div>
+      if (S.spectator) return `<div class="rg-title"><span class="rg-art" style="background:#4cc46a">${ICONS.game('golf')}</span><div><h1>${g.parcours.emoji} ${esc(g.parcours.nom)}</h1><p class="white">Le Golf · ${g.totalRounds} trou${g.totalRounds > 1 ? 's' : ''} · ${esc(g.parcours.desc)}. Ton téléphone est le club !</p></div></div>
           <div class="card">${REGLES}</div>
           <div class="card"><div class="players figs">${g.participants.filter(P).map((id) => `<div class="pfig" style="--c:${colorOf(id)}">${av(P(id), 'xl')}<span class="pn">${name(id)}</span></div>`).join('')}</div></div>
           <p class="center white tv-big">${name(S.hostId)} lance la partie depuis son téléphone 📱</p>`;
-      return `<div class="phase"><div class="step">${g.totalRounds} trou${g.totalRounds > 1 ? 's' : ''}</div><div class="t">Le Golf ⛳</div></div>
+      return `<div class="phase"><div class="step">${g.totalRounds} trou${g.totalRounds > 1 ? 's' : ''}</div><div class="t">${g.parcours.emoji} ${esc(g.parcours.nom)}</div></div>
+        <p class="center white" style="margin-top:0">${esc(g.parcours.desc)}</p>
         <div class="card keep"><p class="center" style="margin-top:0"><b>📱 Ton téléphone devient un club de golf.</b></p>${REGLES}</div>
         <p class="center muted">On commence par le <b>practice</b> pour essayer ton swing.</p>
         ${UI.hostButton('Aller au practice 🎯')}`;
@@ -195,7 +196,7 @@
   };
 
   UI.registerGame('golf', {
-    rules: () => `${REGLES}<div class="muted" style="font-size:.92rem">3 trous (par 3, 4 et 5) · practice avant de commencer · se joue dans Chrome sur un ordinateur, branché à la télé si tu veux</div>`,
+    rules: () => `${REGLES}<div class="muted" style="font-size:.92rem">11 parcours de 3 trous, à choisir ou au hasard · practice avant de commencer · se joue dans Chrome sur un ordinateur, branché à la télé si tu veux</div>`,
     key: (S, g) => [g.phase, g.round, g.practice, S.spectator ? '' : g.moi, S.spectator || g.phase !== 'play' ? '' : MANETTE.isReady(g, S.you)].join('|'),
     screen: (S, g) => (screens[g.phase] || screens.intro)(S, g),
     tv: (S, g) => (screens[g.phase] || screens.intro)(S, g),

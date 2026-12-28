@@ -31,7 +31,7 @@ export function creerInterface(boite, CLUBS) {
     voile() { E.voile.classList.remove('on'); void E.voile.offsetWidth; E.voile.classList.add('on'); },
     titre(g) {
       dernierP = {}; E.noms.innerHTML = ''; noms = new Map(); hud.classList.toggle('essai', g.practice); hud.classList.toggle('seul', g.practice && g.players.length === 1); E.plein.style.height = '0%'; E.cible.style.display = g.repere ? '' : 'none'; repere = g.repere;
-      if (!g.practice) annonce(`Trou ${g.round} · Par ${g.trou.par}`, g.trou.nom, '#fff', 4200);
+      if (!g.practice) annonce(`Trou ${g.round} · Par ${g.trou.par}`, g.trou.nom, '#fff', 4200); else annonce(`${g.parcours.emoji} ${g.parcours.nom}`, g.parcours.desc, '#fff', 4200);
     },
     tour(a, g) { if (g.players.length > 1) annonce(`À ${a.nom} !`, g.balles[a.id].coups ? `Coup n° ${g.balles[a.id].coups + 1}` : '', '#fff', 1900); },
     score(coups, par) { annonce(coups === 1 ? 'TROU EN UN ! 🤯' : NOMS[coups - par] || `${coups} coups`, `${coups} coup${coups > 1 ? 's' : ''} · par ${par}`, coups < par ? '#ffe14d' : '#fff', 3400); },
@@ -51,9 +51,11 @@ export function creerInterface(boite, CLUBS) {
     // mini-carte : le fond est peint une fois
     carte(terrain) {
       T = terrain; const W = E.carte.width, H = E.carte.height; ech = Math.min(W / T.nx, H / T.nz); fond = document.createElement('canvas'); fond.width = T.nx; fond.height = T.nz;
+      const S = T.W?.sol, O = T.W?.eau, rvb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), N = S ? [rvb(T.W.gel ? '#8fd0ee' : O?.lave ? '#ff6a1f' : O?.choco ? '#6a3416' : O?.haut || '#40a4d6'), rvb(S.green[1]), rvb(S.sable[1]), rvb(S.fairway[1]), rvb(S.rough[0])] : [[64, 164, 214], [150, 232, 120], [242, 222, 164], [104, 190, 72], [52, 112, 46]];
       const k = fond.getContext('2d'), im = k.createImageData(T.nx, T.nz), Z = T.zones;
-      for (let i = 0; i < T.nx * T.nz; i++) { const c = Z[i * 4 + 3] > 127 ? [64, 164, 214] : Z[i * 4 + 1] > 127 ? [150, 232, 120] : Z[i * 4 + 2] > 127 ? [242, 222, 164] : Z[i * 4] > 127 ? [104, 190, 72] : [52, 112, 46]; im.data.set([...c, 255], i * 4); }
-      k.putImageData(im, 0, 0); k.fillStyle = '#24582a'; for (const a of T.arbres) { k.beginPath(); k.arc(a.x - T.x0, a.z - T.z0, a.r, 0, 7); k.fill(); }
+      for (let i = 0; i < T.nx * T.nz; i++) { const c = Z[i * 4 + 3] > 127 ? N[0] : Z[i * 4 + 1] > 127 ? N[1] : Z[i * 4 + 2] > 127 ? N[2] : Z[i * 4] > 127 ? N[3] : N[4]; im.data.set([...c, 255], i * 4); }
+      k.putImageData(im, 0, 0); k.fillStyle = S ? 'rgba(10, 20, 24, .38)' : '#24582a'; for (const a of T.arbres) { k.beginPath(); k.arc(a.x - T.x0, a.z - T.z0, a.r || 1.2, 0, 7); k.fill(); }
+      k.fillStyle = '#1a0f2e'; for (const c of T.colonnes || []) { k.beginPath(); k.arc(c.x - T.x0, c.z - T.z0, c.r + 0.8, 0, 7); k.fill(); }
     },
     image({ camera, terrain, acteurs, principal, g, mode }) {
       const W = boite.clientWidth, H = boite.clientHeight;
