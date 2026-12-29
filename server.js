@@ -79,7 +79,7 @@ const EST = {
   'deux-mensonges': [12, 0], 'qui-de-nous': [1, 1], intrus: [1, 2.5], dico: [1, 2.5], chute: [1, 2.5], patate: [1, 1.5],
   classement: [1, 2.5], dessin: [12, 0], note: [3, 2], butin: [1, 1.5], complot: [22, 0], alliances: [14, 0],
   ring: [2, 1.2], image: [1, 2.5], trombi: [2, 3], bolides: [2, 2.5], drapeau: [1, 1.2], demineur: [2, 5], buzzer: [2, 0.6], mime: [3, 6], imitateur: [1, 2],
-  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], samourai: [10, 0], funambule: [2, 1.5], golf: [3, 5],
+  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], samourai: [10, 0], braquage: [8, 0], funambule: [2, 1.5], golf: [3, 5],
 };
 const estMinutes = (id, rounds) => { const [f, r] = EST[id] || [10, 0]; return Math.round(f + r * rounds); };
 const catalog = Object.values(GAMES).map(({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral, options, requiresTv, keyboard }) =>
@@ -147,6 +147,7 @@ function ctx(room) {
     // Jeu calculé par le serveur : envoie un message en direct à l'écran partagé ou, sans écran, à chaque téléphone.
     // leger : un message perdu n'est pas renvoyé (le suivant le remplace)
     flux: (nom, msg, leger) => { for (const sid of ecouteurs(room)) (leger ? io.to(sid).volatile : io.to(sid)).emit(nom, msg); },
+    prive: (pid, nom, msg) => { const p = room.players.get(pid); if (p?.connected && p.socketId) io.to(p.socketId).emit(nom, msg); },   // à un seul téléphone
     destinataires: () => ecouteurs(room).length,
     // Boucle serveur : s'arrête toute seule quand la partie change. fn renvoie 'stop', 'etat' (nouvel écran) ou 'doux' (simple mise à jour).
     boucle: (ms, fn) => {

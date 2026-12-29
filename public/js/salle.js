@@ -2,7 +2,7 @@
 // si la 3D ne démarre pas, l'écran garde simplement son fond habituel.
 window.SALLE = (() => {
   // ces jeux ont déjà leur propre monde 3D : la salle se retire pour leur laisser toute la mémoire
-  const EN_3D = new Set(['ring', 'bolides', 'drapeau', 'demineur', 'etiquette', 'duel', 'samourai', 'funambule', 'golf']);
+  const EN_3D = new Set(['braquage', 'ring', 'bolides', 'drapeau', 'demineur', 'etiquette', 'duel', 'samourai', 'funambule', 'golf']);
   // jeux de cartes qui ont leur propre scène à la place de la salle commune
   const PROPRES = { infiltres: () => import('/infiltres/ecran.js') }, grand = (S) => S?.phase === 'playing' && !!window.PLATEAU?.plein(S), scene = (S) => (S.phase === 'playing' && PROPRES[S.gameId] ? S.gameId : grand(S) ? `plateau:${S.gameId}` : 'salle');
   const charge3D = (q) => (PROPRES[q] ? PROPRES[q]() : q.startsWith('plateau:') ? import('/plateau/ecran.js') : import('/salle/ecran.js'));

@@ -251,6 +251,14 @@ const ICONS = (() => {
       <path d="M13 44l10 10" stroke-width="5"/><path d="M17 50L7 60" stroke-width="7"/>
       <path d="M48 40q6-2 7 4-6 2-7-4zM12 18q5-4 8 1-5 4-8-1z" fill="#ffb7d0" stroke-width="2.5"/>`),
 
+    // 🚂 une locomotive et sa fumée devant le soleil
+    braquage: art(`
+      <circle cx="44" cy="22" r="14" fill="#ffb14a"/>
+      <path d="M20 14q-6-8-12-2-7 0-3 7 6 3 9-1 6 2 6-4z" fill="#fff" stroke-width="3"/>
+      <path d="M8 24h16v22H8z" fill="#c4622d"/><path d="M12 28h8v7h-8z" fill="#ffe3a0" stroke-width="3"/>
+      <path d="M24 32h26q4 0 4 5v9H24z" fill="#4a4458"/><path d="M40 32V22h8v10" fill="#4a4458"/><path d="M54 46l7 8H50z" fill="#ffc23d"/>
+      <circle cx="17" cy="49" r="7" fill="#ffc23d"/><circle cx="34" cy="50" r="5.5" fill="#ffc23d"/><circle cx="47" cy="50" r="5.5" fill="#ffc23d"/>`),
+
     // 🎪 un plateau rond avec une bille et du vent
     funambule: art(`
       <ellipse cx="32" cy="40" rx="26" ry="10" fill="#9c6bff"/>

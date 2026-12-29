@@ -124,12 +124,12 @@
     const el = root.querySelector('.pad');
     if (!el) return;
     document.body.classList.add('padmode');
-    pad = { el, x: 0, y: 0, a: false, b: false, c: false, na: 0, stickId: null, ox: 0, oy: 0, sent: '', lastSend: 0, timer: null };
+    pad = { el, x: 0, y: 0, a: false, b: false, c: false, d: false, na: 0, stickId: null, ox: 0, oy: 0, sent: '', lastSend: 0, timer: null };
     const knob = el.querySelector('.pad-knob'), base = el.querySelector('.pad-base');
     const R = 60;
     const flush = (force) => {
       if (!pad) return;
-      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c, n: pad.na, ...(pad.ta != null && { t: pad.ta }), ...(pad.h && { h: pad.h }) };   // n : nombre d'appuis sur A, pour ne jamais en perdre un
+      const d = lire ? lire(pad) : pad, msg = { x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, a: pad.a, b: pad.b, c: pad.c, ...(pad.el.querySelector('[data-btn="d"]') && { d: pad.d }), n: pad.na, ...(pad.ta != null && { t: pad.ta }), ...(pad.h && { h: pad.h }) };   // n : nombre d'appuis sur A, pour ne jamais en perdre un
       const k = JSON.stringify(msg);
       const now = Date.now();
       if (k === pad.sent && now - pad.lastSend < 300) return;           // rien n'a changé
@@ -180,7 +180,7 @@
 
   // ═══ Joueur au clavier sur l'ordi de la télé ═══
   // L'ordi ouvre une 2ᵉ connexion qui rejoint le salon comme un vrai joueur : le clavier sert de manette.
-  // Flèches ou ZQSD/WASD · A : Espace/Entrée · B : Maj/E · C : F/X/Ctrl
+  // Flèches ou ZQSD/WASD · A : Espace/Entrée · B : Maj/E · C : F/X/Ctrl · D : R/T
   const KB_KEY = 'kb-session';
   let kb = null;
   let kbDraft = '';
@@ -222,14 +222,14 @@
   }
   const KEYS = {
     up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'],
-    a: ['Space', 'Enter'], b: ['ShiftLeft', 'ShiftRight', 'KeyE'], c: ['KeyF', 'KeyX', 'ControlLeft', 'ControlRight'],
+    a: ['Space', 'Enter'], b: ['ShiftLeft', 'ShiftRight', 'KeyE'], c: ['KeyF', 'KeyX', 'ControlLeft', 'ControlRight'], d: ['KeyR', 'KeyT'],
   };
   const kbHas = (k) => KEYS[k].some((c) => kb.keys.has(c));
   function kbFlush() {
     if (!kb) return;
     let x = (kbHas('right') ? 1 : 0) - (kbHas('left') ? 1 : 0), y = (kbHas('down') ? 1 : 0) - (kbHas('up') ? 1 : 0);
     if (x && y) { x *= 0.707; y *= 0.707; }
-    const msg = { x, y, a: kbHas('a'), b: kbHas('b'), c: kbHas('c'), n: kb.na || 0 };
+    const msg = { x, y, a: kbHas('a'), b: kbHas('b'), c: kbHas('c'), d: kbHas('d'), n: kb.na || 0 };
     const key = JSON.stringify(msg), now = Date.now();
     if (key === kb.sent && now - kb.last < 300) return;
     if (now - kb.last < 40) { clearTimeout(kb.timer); kb.timer = setTimeout(kbFlush, 40 - (now - kb.last)); return; }

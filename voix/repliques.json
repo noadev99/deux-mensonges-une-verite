@@ -91,6 +91,13 @@
       "pris": [["Pris ! On ne bouge pas au rouge !", "colere"], ["Je t'ai vu ! Au rouge, on s'arrête !", "colere"]],
       "roundEnd": [["Drapeau attrapé ! Quelle course !", "enthousiasme"]] } },
 
+    "braquage": { "perso": "jed", "evenements": {
+      "intro": [["Un train plein d'or, une bande de hors-la-loi, et le désert à perte de vue. Mettez vos foulards.", "suspense"]],
+      "forte": [["Regardez-moi ça. De l'or jusqu'au plafond !", "joie"], ["La chambre forte est ouverte. Remplissez vos sacs !", "enthousiasme"]],
+      "evasion": [["Les chevaux sont là ! Sautez, et ne regardez pas en bas !", "stress"], ["C'est maintenant ou jamais. En selle !", "stress"]],
+      "victoire": [["Ils ont disparu dans le soleil couchant. Du beau travail.", "joie"], ["On parlera de ce braquage dans tous les saloons.", "joie"]],
+      "defaite": [["Le shérif vous attendait. Dommage, l'or brillait si bien.", "deception"], ["Pas de butin ce soir. Le train, lui, continue sa route.", "deception"]],
+      "end": [["Partagez le magot, et que personne ne triche.", "moquerie"], ["Voilà une bande dont l'Ouest se souviendra.", "neutre"]] } },
     "samourai": { "perso": "ombre", "evenements": {
       "intro": [["Sous les cerisiers, deux lames. Et une seule restera levée.", "suspense"]],
       "tableau": [["Que les prochains combattants s'avancent.", "suspense"], ["Le jardin attend son prochain duel.", "suspense"], ["Saluez votre adversaire. Ce sera peut-être le dernier salut.", "suspense"]],

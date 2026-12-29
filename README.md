@@ -85,6 +85,22 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 - **Règles** : `games/duel.js` (mise en place, préparation, silence, signal, résultat). Le temps est mesuré par le téléphone ; l'événement `bras` transmet l'angle en direct pour animer le cow-boy.
 - **Tests** : `npm run test:duel` (règles et détection), `npm run test:duel:partie -- android` ou `iphone` (partie complète avec téléphones simulés), `node tests/duel-tel.mjs android` ou `iphone` (sans télé).
 
+## 🚂 L'Attaque du train (coopératif, 3D)
+
+- **Règles** : `public/braquage/regles.js`, un seul fichier sans image ni réseau, utilisé par le serveur (il a toujours raison), les téléphones (leur personnage réagit tout de suite) et la version en un seul fichier.
+- **Salon** : `games/braquage.js` (20 images par seconde vers l'écran partagé, événements garantis) et `public/games/braquage.js` (manette, règles, trophées).
+- **Écran** : `public/braquage/ecran.js` (chef d'orchestre), `scene.js`, `desert.js`, `train.js`, `perso.js`, `effets.js`, `interface.js`, `sons.js`.
+- **Blender** : le train, les coffres et le cheval sont modélisés par `outils/blender/train.py`, qui écrit `public/braquage/modeles.js` : `/Applications/Blender.app/Contents/MacOS/Blender --background --python outils/blender/train.py`
+- **Un seul fichier HTML** : `npm run train` fabrique `public/attaque-du-train.html`, jouable sans serveur ni connexion (clavier à deux, manettes de console, tactile, robots). À relancer après toute modification du jeu.
+- **Régler les six effets** :
+  1. éléments répétés (`InstancedMesh`) : quantités dans `desert.js`
+  2. matières PBR : `modele.js` (train), `perso.js` (vêtements), `desert.js` (sable, roche)
+  3. reflets du métal : `envMapIntensity` dans `modele.js`
+  4. halo lumineux : niveaux de qualité dans `public/duel/moteur/scene.js`
+  5. brume et fumée : ambiances `TEMPS` dans `scene.js`, débit et taille dans `train()` de `effets.js`
+  6. couleurs, vignettage et grain : `expo` et `bain` des ambiances `TEMPS`
+- **Tests** : `npm run test:braquage`, `npm run test:braquage:partie -- android tv` (ou `iphone`, `sans`)
+
 ## ⚔️ Le Duel des samouraïs (tournoi 3D)
 
 - **Écran partagé** : `public/samourai/ecran.js` (chef d'orchestre), `moteur/` (scène, jardin, caméra, effets), `personnage/` (samouraï, katana), `interface.js`. Tout est modélisé et peint par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
@@ -120,7 +136,7 @@ L'écran calcule la course, le serveur garde salons, joueurs, points et classeme
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).
 
 ## 🗣️ Les voix des personnages
-Dix personnages présentent, arbitrent et commentent les 32 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
+Dix personnages présentent, arbitrent et commentent les 33 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
 
 ## 🔊 Les bruitages
 

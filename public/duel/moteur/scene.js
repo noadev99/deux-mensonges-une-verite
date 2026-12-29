@@ -9,8 +9,8 @@ export const AMBIANCES = {
   midi: { soleil: [0.35, 0.82, 0.46], couleur: 0xfff0d4, force: 4.2, haut: 0x2b6fb8, milieu: 0x86bfe6, bas: 0xf2dfba, halo: 0xfff6dc, nuage: 0xffffff, nuages: 0.3, ciel: 0xc8e2ff, sol: 0xcf9d68, amb: 0.85, env: 0.5, brume: 0xecd5ac, de: 60, a: 560, lampes: 0, expo: 0.82, etoiles: 0, poussiere: 0xfff0d0 },
   orage: { soleil: [0.5, 0.62, 0.5], couleur: 0x9fbcff, force: 2.1, haut: 0x070b1c, milieu: 0x18213f, bas: 0x35405f, halo: 0xc9d8ff, nuage: 0x3d4a70, nuages: 0.72, ciel: 0x54669f, sol: 0x3a2c2c, amb: 0.95, env: 0.6, brume: 0x232c49, de: 24, a: 300, lampes: 1, expo: 1.12, etoiles: 1, poussiere: 0x9db0e0 },
 };
-const CIEL_V = 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }';
-const CIEL_F = `varying vec3 vD; uniform vec3 haut, milieu, bas, halo, nuage, dir; uniform float t, nuages, etoiles, eclair, disque;
+export const CIEL_V = 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }';
+export const CIEL_F = `varying vec3 vD; uniform vec3 haut, milieu, bas, halo, nuage, dir; uniform float t, nuages, etoiles, eclair, disque;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float s = 0., a = .5; for(int i = 0; i < 5; i++){ s += a*n(p); p = p*2.03 + 17.; a *= .5; } return s; }

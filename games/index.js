@@ -31,6 +31,7 @@ const list = [
   require('./fredonnette'),
   require('./duel'),
   require('./samourai'),
+  require('./braquage'),
   require('./funambule'),
   require('./golf'),
 ];

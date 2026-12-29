@@ -10,7 +10,7 @@ const UI = (() => {
     ['😂 Pour rigoler', ['chute', 'qui-de-nous', 'sondage', 'classement', 'dessin', 'note', 'patate', 'valise']],
     ['🧠 Quiz et devinettes', ['buzzer', 'mime', 'imitateur', 'fredonnette', 'trombi', 'petitbac', 'curseur', 'etiquette']],
     ['🤝 En équipe', ['demineur']],
-    ['🎮 Action : le téléphone devient une manette', ['ring', 'bolides', 'drapeau', 'duel', 'samourai', 'funambule', 'golf']],
+    ['🎮 Action : le téléphone devient une manette', ['braquage', 'ring', 'bolides', 'drapeau', 'duel', 'samourai', 'funambule', 'golf']],
   ];
   // +100 / −50 (jamais « +-50 »)
   const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
@@ -54,7 +54,7 @@ const UI = (() => {
     }
   }
   // écran qui affiche le jeu (télé, ou téléphone quand il n'y a pas de télé) → la 3D ; téléphone manette → sa manette
-  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', samourai: 'samourai', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres' };
+  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', samourai: 'samourai', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres', braquage: 'braquage' };
   const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], samourai: ['/samourai/manette/telephone.js'], golf: ['/golf/manette/telephone.js'] };
   let preparation = null;
   function preparerJeu(s) {

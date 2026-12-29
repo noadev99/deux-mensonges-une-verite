@@ -1654,6 +1654,22 @@ body.rondici .rd-pad .pad-hint { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 
 }
 @media (orientation: landscape) { body.rondici .rd-pad .pad-right { align-items: flex-end; justify-content: flex-end; padding: 0 calc(14px + env(safe-area-inset-right)) 18px 0; } body.rondici .rd-pad .pad-a { width: 104px; height: 104px; } body.rondici .rd-pad .pad-hint { top: auto; bottom: 8px; } body.rondici .rd-pad .pad-base { top: 66%; left: 42%; } .ici .rd-fil { left: 38%; bottom: 8px; } }
 
+/* ═══ 🚂 L'Attaque du train (public/braquage/ ; l'habillage de la scène est dans interface.js) ═══ */
+.bq-somme { font: 400 3.4rem/1 var(--display); color: #c4622d; }
+.bq-pad { background: radial-gradient(circle at 30% 60%, #6b3218, #24100a 75%); } .bq-pad .pad-status { overflow: hidden; text-overflow: ellipsis; }
+.bq-btns { display: grid; grid-template-columns: auto auto; gap: 14px 18px; place-content: center; justify-items: center; align-items: center; } .bq-btns .pad-btn { transform: none; width: min(24vh, 104px); height: min(24vh, 104px); font-size: 2rem; padding: 0; margin: 0; } .bq-btns .pad-btn small { font-size: .78rem; line-height: 1.05; }
+.bq-btns .bq-act { width: min(34vh, 144px); height: min(34vh, 144px); background: #d8cdbb; color: var(--ink); } .bq-act b { font: 400 1.35rem/1 var(--display); padding: 0 6px; text-align: center; } .bq-act.prete { background: #ffc23d; animation: bq-pret .6s infinite alternate; } @keyframes bq-pret { to { box-shadow: 0 7px 0 var(--ink), 0 0 0 7px rgba(255, 194, 61, .4); } }
+.bq-btns .bq-saut { background: #4fc3ff; } .bq-btns .bq-tir { background: #ff6b52; } .bq-btns .bq-bas { background: #7fd98a; } .bq-btns .pad-btn.down { margin: 0; translate: 0 5px; } .bq-pad.hors .bq-btns .pad-btn, .bq-pad.wait .pad-btn { opacity: .35; } .bq-pad.fini :is(.pad-left, .pad-right) { visibility: hidden; }
+body:not(.bqici) .bq-pad ~ .pad-host { top: 62px; }
+body.bqici { overflow: hidden; } .bq-ecran.ici { z-index: 39; } body.bqici .bq-pad { background: none; } body.bqici .bq-pad .pad-top { background: none; border: 0; justify-content: flex-end; padding: calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0; min-height: 44px; pointer-events: none; } body.bqici .bq-pad .pad-top > * { pointer-events: auto; } body.bqici .bq-pad .pad-top > :is(.av, b, .pad-status) { display: none; } body.bqici .bq-pad.fini { pointer-events: none; } body.bqici .bq-pad.fini .pad-fs { display: none; }
+body.bqici .pad-host { top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); } body.bqici .pad-host a { color: #fff; text-shadow: 0 1px 3px #000; } body.bqici .bq-pad.fini ~ .pad-host a { font-size: 1.15rem; font-weight: 700; }
+body.bqici .bq-pad .pad-hint { color: #fff; text-shadow: 0 1px 4px #000; } body.bqici .bq-pad .pad-btn { opacity: .9; } body.bqici .bq-pad .pad-base { background: rgba(36, 16, 10, .35); }
+@media (orientation: landscape) { body.bqici .bq-btns { place-content: end; padding: 0 calc(14px + env(safe-area-inset-right)) 14px 0; gap: 8px 12px; } body.bqici .bq-btns .pad-btn { width: min(21vh, 84px); height: min(21vh, 84px); font-size: 1.5rem; } body.bqici .bq-btns .bq-act { width: min(29vh, 116px); height: min(29vh, 116px); } body.bqici .bq-act b { font-size: 1.1rem; } body.bqici .bq-btns .pad-btn small { font-size: .68rem; } body.bqici .bq-pad .pad-base { top: 66%; left: 38%; } body.bqici .bq-pad .pad-hint { top: auto; bottom: 8px; } }
+@media (orientation: portrait) {
+  .bq-ecran.ici > canvas { height: 64%; } .bq-ecran.ici { background: linear-gradient(#4a2412, #1a0b06); } .bq-ecran.ici .bq-hud { bottom: 36%; }
+  body.bqici .bq-pad { grid-template-columns: 1fr 1.15fr; grid-template-rows: auto 1fr 36dvh; } body.bqici .bq-pad .pad-left, body.bqici .bq-btns { grid-row: 3; } body.bqici .bq-btns { padding: 0 10px calc(22px + env(safe-area-inset-bottom)) 0; gap: 8px; } body.bqici .bq-btns .pad-btn { width: 78px; height: 78px; font-size: 1.4rem; } body.bqici .bq-btns .bq-act { width: 104px; height: 104px; } body.bqici .bq-act b { font-size: 1rem; } body.bqici .bq-btns .pad-btn small { font-size: .66rem; } body.bqici .bq-pad .pad-hint { top: 12%; font-size: 1rem; width: 90%; }
+}
+
 /* ═══ 🏷️ L'Étiquette : plateau télé en 3D (public/prix/) ═══ */
 .px-ecran { position: fixed; inset: 0; z-index: 30; background: #07041a; overflow: hidden; font-size: clamp(11px, .95vw + .55vh, 34px); }
 .px-ecran > canvas { display: block; width: 100%; height: 100%; }
