@@ -6,7 +6,7 @@
 | `matieres.js` | Matières générées par le code (bois, métal, tissu, herbe, roche, sable…) : relief, rugosité, usure |
 | `nature.js` | Nuages, gazon, arbres, rochers, cascades, îles |
 
-Les scènes `public/{rondins,golf,kart,duel,prix}/moteur/scene.js` l'utilisent ; plage, Funambule, Démineur et la salle passent par celle des Rondins.
+Les scènes `public/{rondins,golf,kart,duel,prix,samourai}/moteur/scene.js` l'utilisent ; plage, Funambule, Démineur et la salle passent par celle des Rondins.
 Chaque jeu garde ses lumières, sa caméra et son `style` (contraste, couleurs, halo, vignette).
 
 ## Qualité

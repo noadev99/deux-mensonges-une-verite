@@ -79,7 +79,7 @@ const EST = {
   'deux-mensonges': [12, 0], 'qui-de-nous': [1, 1], intrus: [1, 2.5], dico: [1, 2.5], chute: [1, 2.5], patate: [1, 1.5],
   classement: [1, 2.5], dessin: [12, 0], note: [3, 2], butin: [1, 1.5], complot: [22, 0], alliances: [14, 0],
   ring: [2, 1.2], image: [1, 2.5], trombi: [2, 3], bolides: [2, 2.5], drapeau: [1, 1.2], demineur: [2, 5], buzzer: [2, 0.6], mime: [3, 6], imitateur: [1, 2],
-  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], funambule: [2, 1.5], golf: [3, 5],
+  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], samourai: [10, 0], funambule: [2, 1.5], golf: [3, 5],
 };
 const estMinutes = (id, rounds) => { const [f, r] = EST[id] || [10, 0]; return Math.round(f + r * rounds); };
 const catalog = Object.values(GAMES).map(({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral, options, requiresTv, keyboard }) =>
@@ -415,6 +415,17 @@ io.on('connection', (socket) => {
     lastBras = now;
     const msg = { p: player.id, th: Math.max(0, Math.min(180, Number(c?.th) || 0)), e: String(c?.e || '').slice(0, 10) };
     for (const sid of cibles) io.to(sid).volatile.emit('bras', msg);
+  });
+  // ⚔️ Samouraïs : position de la lame en direct (x : gauche −1 → droite +1 · y : baissée −1 → levée +1), pour que le katana suive le téléphone
+  let lastLame = 0, lastCoup = 0;
+  socket.on('lame', (c) => {
+    if (!room || !player || room.phase !== 'playing' || room.gameId !== 'samourai') return;
+    const now = Date.now(), cibles = room.screens.size ? [...room.screens] : [...room.players.values()].filter((p) => p !== player && p.connected && p.socketId).map((p) => p.socketId);
+    // un coup de sabre a sa propre limite : il ne se perd jamais derrière une simple position
+    if (c?.g) { if (now - lastCoup < 100) return; lastCoup = now; } else if (now - lastLame < (room.screens.size ? 25 : Math.max(40, 12 * cibles.length))) return;
+    lastLame = now;
+    const n = (v) => Math.max(-1, Math.min(1, Number(v) || 0)), msg = { p: player.id, x: n(c?.x), y: n(c?.y), g: ['haut', 'gauche', 'droite'].includes(c?.g) ? c.g : null };
+    for (const sid of cibles) (msg.g ? io.to(sid) : io.to(sid).volatile).emit('lame', msg);
   });
   // Télé → serveur : ce qui se passe dans le jeu (chute, choc, fin de manche). Seul le premier écran fait foi.
   socket.on('screenEvent', ({ type, payload } = {}) => {

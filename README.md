@@ -46,6 +46,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🧳 La Valise — « Dans ma valise, je mets… » : réciter la liste à voix haute et ajouter un objet ; le joueur suivant arbitre (lui seul voit la liste), 2 cœurs | 2–12 |
 | 🎶 La Fredonnette — fredonner une chanson sans les paroles (tubes, comptines, musiques de films), le fredonneur désigne qui a trouvé | 2–16 |
 | 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; feintes imprévisibles de plus en plus nombreuses (tonnerre, cris, shérif, faux « FEU ! ») ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
+| ⚔️ Le Duel des samouraïs (manette) — tournoi au katana dans un jardin japonais en 3D ; le téléphone est le sabre : coup vertical, à gauche ou à droite, l'autre pare en refaisant le même geste au dernier moment ; feintes, parades parfaites, tableau à 4, 8 ou 16 (des rōnins complètent) | 1–16 |
 | 🎪 Le Funambule — bataille en 3D au-dessus du vide : chacun a sa plateforme, sa bille et son canon tournant. On penche le téléphone pour garder sa bille, on appuie sur TIRER pour faire tomber celles des autres. Cinq armes, six dangers annoncés, robots, 3 arènes. Sur la télé ou directement sur les téléphones | 1–16 |
 | ⛳ Le Golf (manette, 3D) — le téléphone est le club : vrai swing détecté par les capteurs, 11 parcours en 3D de 3 trous (campagne, désert, neige, archipel, cerisiers, volcan, canyon, ville néon, Lune, bonbons, jungle), à choisir ou au hasard, practice avant de jouer | 1–4 |
 | 🖼️ L'Image cachée — 10 images à l'écran, tous ont la même sauf un qui n'a rien : démasquez-le | 3–12 |
@@ -84,6 +85,20 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 - **Règles** : `games/duel.js` (mise en place, préparation, silence, signal, résultat). Le temps est mesuré par le téléphone ; l'événement `bras` transmet l'angle en direct pour animer le cow-boy.
 - **Tests** : `npm run test:duel` (règles et détection), `npm run test:duel:partie -- android` ou `iphone` (partie complète avec téléphones simulés), `node tests/duel-tel.mjs android` ou `iphone` (sans télé).
 
+## ⚔️ Le Duel des samouraïs (tournoi 3D)
+
+- **Écran partagé** : `public/samourai/ecran.js` (chef d'orchestre), `moteur/` (scène, jardin, caméra, effets), `personnage/` (samouraï, katana), `interface.js`. Tout est modélisé et peint par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
+- **Téléphone** : `manette/geste.js` reconnaît les coups (gyroscope et gravité, dans le repère du joueur) ; seuils dans `REGLAGES`, sensibilité réglable par chacun. Sans capteur : glisser ou toucher une flèche.
+- **Règles** : `games/samourai.js`. Une attaque dure environ une seconde ; la parade compte de 450 ms avant le contact à 60 ms après, parfaite dans les 170 dernières. L'attaquant peut changer de direction ou retenir son coup (bouton FEINTE) : rien ne l'annonce aux autres téléphones.
+- **Régler l'image** :
+  1. instances (fleurs, pétales, herbe) : `QUANTITES`, `moteur/jardin.js`
+  2. matières PBR : `normalScale` dans `moteur/jardin.js` (sol), `bumpScale` dans `personnage/samourai.js` (armures)
+  3. reflets du sol mouillé : `REFLET`, `moteur/scene.js`
+  4. halo lumineux : `STYLE.halo` et `STYLE.seuil`, `moteur/scene.js`
+  5. lumière volumétrique : `BRUME` et `STYLE.rayons`, `moteur/scene.js`
+  6. étalonnage : `STYLE.contraste`, `saturation`, `vignette`, `grain`, `moteur/scene.js`
+- **Tests** : `npm run test:samourai` (règles et gestes), `npm run test:samourai:partie -- android` ou `iphone` (tournoi avec téléphones simulés), `node tests/samourai-doigt.mjs` (sans télé, au doigt).
+
 ## 🪵 Gare aux rondins (survie 3D)
 
 - **Physique** : `public/rondins/physique.js`, un seul calcul partagé. Le serveur a toujours raison ; le téléphone s'en sert pour réagir sans attendre, puis se recale. La position d'un rondin ne dépend que du temps : tout le monde le voit au même endroit.
@@ -105,7 +120,7 @@ L'écran calcule la course, le serveur garde salons, joueurs, points et classeme
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).
 
 ## 🗣️ Les voix des personnages
-Dix personnages présentent, arbitrent et commentent les 31 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
+Dix personnages présentent, arbitrent et commentent les 32 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
 
 ## 🔊 Les bruitages
 

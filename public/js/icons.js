@@ -244,6 +244,13 @@ const ICONS = (() => {
       <path d="M18 34q14 4 28 0" stroke="#fff" stroke-width="3"/>
       <path d="M50 6l-6 10h6l-6 10" stroke="#ffc23d" stroke-width="3.5"/>`),
 
+    // ⚔️ un katana devant un soleil rouge, et des pétales
+    samourai: art(`
+      <circle cx="32" cy="30" r="21" fill="#e8483a"/>
+      <path d="M12 52L46 14q6-6 10-5-1 5-6 10L16 55z" fill="#fff"/>
+      <path d="M13 44l10 10" stroke-width="5"/><path d="M17 50L7 60" stroke-width="7"/>
+      <path d="M48 40q6-2 7 4-6 2-7-4zM12 18q5-4 8 1-5 4-8-1z" fill="#ffb7d0" stroke-width="2.5"/>`),
+
     // 🎪 un plateau rond avec une bille et du vent
     funambule: art(`
       <ellipse cx="32" cy="40" rx="26" ry="10" fill="#9c6bff"/>

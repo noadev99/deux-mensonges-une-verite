@@ -20,6 +20,8 @@
     "test:funambule:partie": "node tests/funambule-partie.mjs",
     "test:demineur": "node --test tests/demineur-regles.test.mjs",
     "test:demineur:partie": "node tests/demineur-partie.mjs",
+    "test:samourai": "node --test tests/samourai-*.test.mjs",
+    "test:samourai:partie": "node tests/samourai-partie.mjs",
     "test:kart": "node --test tests/kart-course.test.mjs",
     "test:kart:partie": "node tests/kart-partie.mjs"
   },

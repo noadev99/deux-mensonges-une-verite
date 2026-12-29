@@ -91,6 +91,12 @@
       "pris": [["Pris ! On ne bouge pas au rouge !", "colere"], ["Je t'ai vu ! Au rouge, on s'arrête !", "colere"]],
       "roundEnd": [["Drapeau attrapé ! Quelle course !", "enthousiasme"]] } },
 
+    "samourai": { "perso": "ombre", "evenements": {
+      "intro": [["Sous les cerisiers, deux lames. Et une seule restera levée.", "suspense"]],
+      "tableau": [["Que les prochains combattants s'avancent.", "suspense"], ["Le jardin attend son prochain duel.", "suspense"], ["Saluez votre adversaire. Ce sera peut-être le dernier salut.", "suspense"]],
+      "final": [["Un seul geste. Et tout est dit.", "neutre"], ["La lame a parlé.", "neutre"], ["L'honneur est sauf. Pour l'un des deux.", "moquerie"]],
+      "end": [["Le vent retombe. Le jardin se souviendra de ce nom.", "neutre"], ["Rengainez vos sabres. Le tournoi est terminé.", "neutre"]]
+    } },
     "duel": { "perso": "jed", "evenements": {
       "intro": [["Dans cette ville, y a de la place que pour un seul d'entre vous.", "suspense"]],
       "place": [["Le bras le long du corps, l'ami. Et pas un geste.", "suspense"], ["Midi sonne. Prenez place.", "suspense"], ["Regardez-vous dans les yeux. Ça va pas durer.", "suspense"]],
