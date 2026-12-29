@@ -60,7 +60,7 @@ const UI = (() => {
   function preparerJeu(s) {
     clearTimeout(preparation);
     const id = s.gameId, l = [...(s.spectator ? [] : MANETTES[id] || [])];
-    if (s.spectator || !s.tv) l.push(ECRANS[id] ? `/${ECRANS[id]}/ecran.js` : '/salle/ecran.js');
+    if (s.spectator || !s.tv) l.push(ECRANS[id] ? `/${ECRANS[id]}/ecran.js` : s.spectator && window.PLATEAU?.a(id) ? '/plateau/ecran.js' : '/salle/ecran.js');
     // dans le salon, on attend que le choix du jeu soit posé (l'hôte fait défiler la liste) ; une fois lancé, tout de suite
     if (s.phase === 'playing') precharger(...l); else if (id && !navigator.connection?.saveData) preparation = setTimeout(() => precharger(...l), 700);
   }
@@ -750,6 +750,7 @@ const UI = (() => {
     // l'accueil s'affiche tout de suite, sans attendre la connexion : un bouton touché trop tôt part dès qu'elle est prête
     boot: () => { if (!SCREEN && !localStorage.getItem('session') && lastKey !== 'home') renderHome(); },
     refresh: () => render(),
+    scoresCaches: () => '<p class="center white scores-caches">🤫 Les scores sont dévoilés à la fin de la partie.</p>',
     registerGame: (id, mod) => { GAMES[id] = mod; },
     scene: (id, s) => GAMES[id]?.scene?.(s, s.game),
     // jeux en temps réel : messages directs (manette → télé, télé → serveur, vibrations)

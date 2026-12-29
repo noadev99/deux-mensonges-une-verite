@@ -48,8 +48,7 @@
         <div class="card"><table class="pb-table"><tr><th></th>${c.cats.map((x) => `<th>${esc(x)}</th>`).join('')}</tr>
           ${owners.map((id) => `<tr><td>${av(P(id), 'sm')}</td>${c.cats.map((_, ci) => { const w = c.answers[id][ci], r = c.result[`${id}|${ci}`]; return `<td class="${r === 10 ? 'u' : r === 5 ? 's' : w ? 'x' : ''}">${w ? esc(w) : '—'}${w ? `<b>${r || 0}</b>` : ''}</td>`; }).join('')}</tr>`).join('')}
         </table><p class="muted" style="margin-bottom:0;font-size:.9rem">🟢 10 pts : réponse unique · 🟡 5 pts : trouvée par plusieurs · 🔴 refusée</p></div>
-        <div class="card gains-card">${UI.gainsBlock(c.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(c.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Lettre suivante')}`;
     },
 

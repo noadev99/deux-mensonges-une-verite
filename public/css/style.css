@@ -1823,3 +1823,13 @@ body.if-plein .sl .sl-voile { background: linear-gradient(180deg, rgba(18,10,34,
 .sl-noms small { display: block; text-align: center; font: 600 .78em/1.15 var(--body); opacity: .85; margin-bottom: 3px; } .sl-noms small[hidden] { display: none; }
 body.if-plein .sl-noms span { font-size: clamp(.8rem, 2.3vmin, 2.2rem); border-radius: .9em; padding: .35em .75em; text-align: center; } body.if-plein .sl-noms em, body.if-plein .sl-noms small { max-width: 11em; white-space: normal; margin-inline: auto; overflow-wrap: anywhere; } body.if-plein .sl-noms em { font-size: 1.35em; }
 @media (max-width: 899px), (orientation: portrait) { .if-tv { top: 74px; left: 4%; right: 4%; } }
+/* 🎬 Plateau : les jeux de cartes, de mots et de bluff en plein écran sur la télé (public/plateau/) */
+body.if-plein .sl.plt .sl-voile { background: linear-gradient(180deg, rgba(18,10,34,.72), rgba(18,10,34,.36) 13%, rgba(18,10,34,0) 24%); }
+.plt-tv { left: 20%; right: 20%; } .plt-tv .timer { font-size: 1.15em; }
+.sl.plt .sl-noms span { will-change: transform; } .sl.plt .sl-noms span b { display: block; }
+.sl.plt .sl-noms span[data-ton="ok"] em { color: #7dffb8; } .sl.plt .sl-noms span[data-ton="ko"] em { color: #ff9aa8; } .sl.plt .sl-noms span[data-ton="or"] em { color: #ffd75a; }
+.sl.plt .sl-noms span.actif[data-ton] em { color: var(--ink); } .sl.plt .sl-noms em { white-space: normal; width: max-content; }
+body.if-plein .sl.plt-serre .sl-noms span { font-size: clamp(.7rem, 1.9vmin, 1.8rem); }
+.sl.plt .sl-noms i.plt-prix { position: absolute; left: 0; top: 0; bottom: auto; animation: none; font: 400 clamp(1rem, 3.2vmin, 3rem)/1 var(--display); color: #ffe27a; font-style: normal; text-shadow: 0 2px 0 var(--ink), 0 0 8px var(--ink); } .sl.plt .sl-noms i.plt-prix[data-ton="ko"] { color: #ff8a9a; } .sl.plt .sl-noms i.plt-prix[data-ton="ok"] { color: #7dffb8; }
+.scores-caches { opacity: .85; }
+body.if-plein .vx-rappel { top: auto; bottom: 1.6vh; left: auto; right: 1.6vh; transform: none; }

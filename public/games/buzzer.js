@@ -126,8 +126,7 @@
         ${UI.header(g.round + 1, g.totalRounds, step(g), 'La réponse')}
         <div class="card center keep"><div class="bz-q">${qTitle(c)}</div></div>
         ${res}
-        <div class="card gains-card">${UI.gainsBlock(c.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(c.gains))}</div>
+        ${UI.scoresCaches()}
         ${g.nextDouble ? '<p class="center white"><b>💰 Attention : les 3 dernières questions valent DOUBLE !</b></p>' : ''}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Question suivante')}`;
     },

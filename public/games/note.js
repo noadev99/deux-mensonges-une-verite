@@ -175,8 +175,7 @@
         <div class="nt-after">
           ${c.story ? `<div class="card"><div class="nt-by">${av(P(c.authorId))}<b>${name(c.authorId)}</b></div><p class="nt-story">${esc(c.story)}</p></div>` : ''}
           ${g.mode === 'gril' && g.qa.length ? `<div class="card"><h2>L'interrogatoire</h2>${qaList(g)}</div>` : ''}
-          <div class="card gains-card">${UI.gainsBlock(g.result.gains)}</div>
-          <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(g.result.gains))}</div>
+          ${UI.scoresCaches()}
         </div>
         ${UI.hostButton(last ? 'Voir le podium 🏆' : g.mode === 'gril' ? 'Joueur suivant' : 'Histoire suivante')}`;
     },

@@ -59,8 +59,7 @@
           ${r.lonely.length ? `<div class="al-lonely">${r.lonely.map(([a, b]) => `<span>${av(P(a), 'sm')} ${name(a)} → ${name(b)} 💔</span>`).join('')}</div>` : ''}
         </div>
         <div class="board"><h2 class="board-t">Les coffres sur la table</h2>${chestsBoard(S, g)}</div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Le moment de vérité 🗡️' : 'Manche suivante')}`;
     },
 
@@ -110,8 +109,7 @@
             <div class="bt-seat">${av(P(o.b))}<span>${name(o.b)}</span></div>
             <div class="bt-verdict" style="--d:${1.5 + i * 1}s">${verdict(o)}</div>
           </div>`).join('')}</div>` : '<p>Aucun coffre sur la table… personne ne s\'est fait confiance !</p>'}</div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton('Voir le podium 🏆')}`;
     },
 

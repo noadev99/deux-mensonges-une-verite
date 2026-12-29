@@ -40,8 +40,7 @@
       return `${UI.header(g.round + 1, g.totalRounds + 1, step(g), c.finder ? `${name(c.finder)} a trouvé ! 🎉` : 'Personne n\'a trouvé 😶')}
         ${songCard(c.song)}
         ${c.finder ? `<div class="card center reveal">${av(P(c.finder), 'lg')}<h2>${name(c.finder)} a l'oreille !</h2></div>` : ''}
-        <div class="card gains-card">${UI.gainsBlock(c.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(c.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Fredonneur suivant')}`;
     },
 

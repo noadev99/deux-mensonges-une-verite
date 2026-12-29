@@ -17,7 +17,7 @@ Object.assign(AMBIANCES, {
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = new THREE.Color(), COUL = ['#ff6fa3', '#ffc23d', '#2fd3a7', '#4fc3ff', '#8f7bff', '#ff8a4d'];
 const POLICE = '"Bagel Fat One", system-ui, sans-serif';
 
-function atelier(scene, part) {
+export function atelier(scene, part) {
   const G = new THREE.Group(), l = creerLot(), jeter = [], anims = [], R = hasard(41); let nbL = 0; scene.add(G);
   const m = (o, d) => { const x = new THREE.MeshStandardMaterial({ vertexColors: true, ...o }); x.userData.matiere = d; jeter.push(x); return x; };
   const M = { bois: m({ roughness: 0.62 }, { matiere: 'bois', relief: 0.9 }), mur: m({ roughness: 0.92 }, { matiere: 'beton', relief: 0.5, usure: 0.5 }), pierre: m({ roughness: 0.9 }, { matiere: 'roche', relief: 1.1, usure: 0.7 }), peint: m({ roughness: 0.42 }, 'plastique'), tissu: m({ roughness: 0.85, side: THREE.DoubleSide }, { matiere: 'tissu', relief: 0.7 }), metal: m({ roughness: 0.3, metalness: 0.6 }, 'metal'), or: m({ roughness: 0.24, metalness: 0.75, emissive: 0x7a4300, emissiveIntensity: 0.35 }, null), herbe: m({ roughness: 0.88 }, { matiere: 'herbe', relief: 0.9 }), feuille: m({ roughness: 0.75 }, { matiere: 'feuille', echelle: 0.9 }), terre: m({ roughness: 0.95 }, { matiere: 'terre' }), vernis: m({ roughness: 0.16, metalness: 0.1 }, null) };

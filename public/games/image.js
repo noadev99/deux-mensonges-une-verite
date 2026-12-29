@@ -88,8 +88,7 @@
           <div class="muted">${av(P(g.blank), 'sm')} <b>${name(g.blank)}</b> n'avait rien${g.guess != null ? ` · sa proposition : <b>${esc(g.items[g.guess].label)}</b> ${r.stole ? '✅' : '❌'}` : ''}</div></div>
         <div class="card im-board">${grid(g, { mark: g.secret, wrong: g.guess != null && g.guess !== g.secret ? g.guess : null })}</div>
         <div class="card"><h2>Les votes</h2>${Object.entries(g.votes).filter(([v]) => P(v)).map(([v, t]) => `<div class="score">${av(P(v))}<span class="n">${name(v)} → ${av(P(t), 'sm')} ${name(t)}</span>${t === g.blank ? '✅' : '❌'}</div>`).join('') || '<span class="muted">Aucun vote</span>'}</div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Manche suivante')}`;
     },
 

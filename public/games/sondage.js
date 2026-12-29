@@ -47,8 +47,7 @@
           <div class="so-big">${c.count}<small> oui</small></div><div class="muted">sur ${c.total} réponse${c.total > 1 ? 's' : ''}</div>
           <div class="so-bar"><i style="width:${c.total ? (c.count / c.total) * 100 : 0}%"></i></div></div>
         <div class="card"><h2>Les paris</h2>${list.map(([id, v]) => `<div class="score">${av(P(id))}<span class="n">${name(id)}</span><span class="p">${v}${v === c.count ? ' 🎯' : ''}</span></div>`).join('') || '<p class="muted">Personne n\'a parié</p>'}</div>
-        <div class="card gains-card">${UI.gainsBlock(c.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(c.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Question suivante')}`;
     },
 

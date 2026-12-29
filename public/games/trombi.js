@@ -96,8 +96,7 @@
         <div class="card center reveal"><div class="muted">Le perso de ${name(g.hot)} était</div><div class="tb-hero">${card(r.char, { big: true })}</div>
           <div class="muted">${FAME[r.char.fame]} · ${r.questions} question${r.questions > 1 ? 's' : ''}</div></div>
         <div class="card"><h2>Questions et essais</h2>${logHtml(g)}</div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Manche suivante')}`;
     },
 

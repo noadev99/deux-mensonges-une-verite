@@ -108,7 +108,6 @@
             <div class="face front ${c}">${c === 'ok' ? B.shield : B.sabotage}<b>${c === 'ok' ? 'Réussite' : 'Sabotage'}</b></div></div></div>`).join('')}</div>
         </div>
         ${boardTop(S, g)}
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
         ${UI.hostButton(g.results.filter((x) => x === 'ok').length >= 3 || g.results.filter((x) => x === 'ko').length >= 3 ? 'Le moment des accusations 👉' : 'Mission suivante')}`;
     },
 
@@ -127,8 +126,7 @@
       return `<div class="phase"><div class="step">Révélation</div><div class="t">${g.traitors.length > 1 ? 'Les traîtres étaient…' : 'Le traître était…'}</div></div>
         <div class="board center"><div class="cp-reveal">${g.traitors.map((id, i) => `<div class="cp-traitor reveal" style="animation-delay:${0.4 + i * 0.5}s">${B.hood}${av(P(id), 'lg')}<b>${name(id)}</b><small>${r.counts[id] || 0} accusation${(r.counts[id] || 0) > 1 ? 's' : ''}</small></div>`).join('')}</div></div>
         <div class="card"><h2>Les accusations</h2>${Object.entries(g.accuseVotes).filter(([v]) => P(v)).map(([v, t]) => `<div class="score">${av(P(v))}<span class="n">${name(v)} → ${name(t)}</span>${g.traitors.includes(t) ? '✅' : '❌'}</div>`).join('') || '<span class="muted">Personne n\'a accusé</span>'}</div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton('Voir le podium 🏆')}`;
     },
 

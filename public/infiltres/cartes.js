@@ -8,7 +8,7 @@ export const ROLES = {
   inf: { nom: 'INFILTRÉ', fond: ['#ffb3c5', '#ec2f60'], fort: '#7a0a2c', lueur: 0xff4f7a },
   blank: { nom: 'SANS MOT', fond: ['#d6caff', '#7a58f0'], fort: '#33198a', lueur: 0xa58cff },
 };
-function contour(r, l = L, h = H) { const s = new THREE.Shape(), x = l / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; }
+export function contour(r, l = L, h = H) { const s = new THREE.Shape(), x = l / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; }
 const cadre = (k, m, r, c, e) => { k.strokeStyle = c; k.lineWidth = e; k.beginPath(); k.roundRect(m, m, W - 2 * m, HH - 2 * m, r); k.stroke(); };
 // loup de carnaval, centré
 function masque(k, x, y, s, c, yeux) {

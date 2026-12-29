@@ -68,8 +68,7 @@
         ${clueCard(g)}
         <div class="card reveal">${scale(g, { target: c.target, zones: true, marks })}</div>
         <div class="card">${list.map(([id, v]) => `<div class="score">${av(P(id))}<span class="n">${name(id)}</span><span class="p">à ${Math.abs(v - c.target)} ${Math.abs(v - c.target) <= 4 ? '🎯' : ''}</span></div>`).join('') || '<p class="muted center">Personne n\'a joué</p>'}</div>
-        <div class="card gains-card">${UI.gainsBlock(c.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(c.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Manche suivante')}`;
     },
 

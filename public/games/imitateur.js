@@ -77,8 +77,7 @@
           <h2 style="margin:6px 0">${name(c.actor)} en ${esc(c.name)}</h2>
           ${c.avg != null ? `<div class="im2-avg" style="--nc:${noteColor(c.avg)}">${fmt(c.avg)}<small>/10</small></div>` : '<p class="muted">Personne n\'a noté 😶</p>'}</div>
         ${list.length ? `<div class="card">${list.map(([id, v]) => `<div class="score">${av(P(id))}<span class="n">${name(id)}</span><span class="im2-chip" style="--nc:${noteColor(v)}">${v}/10</span></div>`).join('')}</div>` : ''}
-        <div class="card gains-card">${UI.gainsBlock(c.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(c.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Imitateur suivant')}`;
     },
 

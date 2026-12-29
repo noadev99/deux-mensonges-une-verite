@@ -81,8 +81,7 @@
               <div class="bt-verdict" style="--d:${1.5 + i * 0.9}s">${verdict(d)}</div>
             </div>`).join('')}</div>
         </div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Manche suivante')}`;
     },
 

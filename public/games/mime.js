@@ -50,8 +50,6 @@
       return `
         ${UI.header(g.manche, g.totalManches, step(g), 'Nouvelle manche')}
         ${mancheCard(g)}
-        ${teamScores(g)}
-        ${g.solo ? `<div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores)}</div>` : ''}
         ${UI.hostButton('Premier tour')}`;
     },
 
@@ -59,7 +57,6 @@
       const me = S.you === g.giver;
       return `
         ${UI.header(g.manche, g.totalManches, step(g), me ? 'À toi de faire deviner !' : `Au tour de ${name(g.giver)}`)}
-        ${teamScores(g)}
         <div class="card center keep">${av(P(g.giver), 'lg')}<h2>${name(g.giver)} fait deviner</h2>
           <p>${who(g)}</p>
           ${me ? `<p class="muted">Mets-toi face aux autres. Ne montre pas ton écran ! Quand tu es prêt(e) :</p><button class="full" data-go>▶ C'est parti !</button>` : ''}
@@ -108,9 +105,7 @@
         <div class="card center reveal">${av(P(l.giver), 'lg')}<h2>${name(l.giver)} a fait deviner ${l.found.length} mot${l.found.length > 1 ? 's' : ''}</h2>
           ${l.found.length ? `<div class="mi-chips">${l.found.map((w, i) => `<span>${esc(w)}${g.solo && l.foundBy?.[i] ? ` <small>· ${name(l.foundBy[i])}</small>` : ''}</span>`).join('')}</div>` : ''}
           ${l.cheats.length ? `<p class="bad-txt">🚨 Triche sur : ${l.cheats.map((c) => `<b>${esc(c.word)}</b> (vu par ${name(c.by)})`).join(', ')}</p>` : ''}</div>
-        ${teamScores(g)}
         ${l.mancheOver ? '<p class="center white"><b>📦 Le paquet est vide : fin de la manche !</b></p>' : left(g)}
-        <div class="card gains-card">${UI.gainsBlock(l.gains)}</div>
         ${UI.hostButton(l.mancheOver ? 'Voir le bilan de la manche' : nextLabel)}`;
     },
 
@@ -118,9 +113,8 @@
       const last = g.manche >= g.totalManches;
       return `
         ${UI.header(g.manche + 1, g.totalManches, step(g), `Fin de la manche ${g.manche}`)}
-        ${teamScores(g)}
         ${last ? '' : `<div class="card center"><div class="muted">Manche suivante : les mêmes mots, mais…</div><div class="mi-mname">${g.manches[g.manche].emoji} ${esc(g.manches[g.manche].name)}</div><p>${esc(g.manches[g.manche].rule)}</p></div>`}
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores)}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(last ? 'Voir le podium 🏆' : `Manche ${g.manche + 1}`)}`;
     },
 
@@ -139,11 +133,10 @@
     tv: (S, g) => {
       if (g.phase === 'turn') {
         return `${UI.header(g.manche, g.totalManches, step(g), `${name(g.giver)} fait deviner`)}
-          ${teamScores(g)}
           <div class="card center">${av(P(g.giver), 'lg')}<div class="tv-big">${UI.timer(g.left)}</div><p>${g.mancheInfo.emoji} ${esc(g.mancheInfo.rule)}</p></div>
           ${foundCard(g, g.found, g.foundBy)}${left(g)}`;
       }
-      if (g.phase === 'ready') return `${UI.header(g.manche, g.totalManches, step(g), `Au tour de ${name(g.giver)}`)}${teamScores(g)}${mancheCard(g, true)}${left(g)}`;
+      if (g.phase === 'ready') return `${UI.header(g.manche, g.totalManches, step(g), `Au tour de ${name(g.giver)}`)}${mancheCard(g, true)}${left(g)}`;
       if (g.phase === 'write') return `${UI.header(1, 1, 'Avant de commencer', 'Chacun écrit ses mots en secret ✍️')}<div class="card">${GAME.rules()}</div><div class="card"><div data-live="write"></div></div>`;
       return null;
     },

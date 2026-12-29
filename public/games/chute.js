@@ -59,8 +59,7 @@
             <div class="score">${av(P(o.author))}<span class="n">${esc(o.text)}<br><span class="muted" style="font-size:.85rem">${name(o.author)}</span></span>
               <span class="ch-votes">${o.voters.map((v) => av(P(v), 'sm')).join('')}</span></div>`).join('')}
         </div>
-        <div class="card gains-card">${UI.gainsBlock(r.gains)}</div>
-        <div class="card"><h2>Classement</h2>${UI.scoreboard(g.scores, UI.gainTotals(r.gains))}</div>
+        ${UI.scoresCaches()}
         ${UI.hostButton(g.round >= g.totalRounds ? 'Voir le podium 🏆' : 'Phrase suivante')}`;
     },
 
