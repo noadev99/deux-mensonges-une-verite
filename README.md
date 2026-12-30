@@ -118,15 +118,21 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 ## ⚪ La Pétanque : le Choc des boules (3D)
 
 - **Écran partagé** : `public/petanque/ecran.js` (chef d'orchestre : caméras, rejeu des lancers, ralenti des tirs, mesure), `scene.js` (rendu), `place.js` (place du village), `personnage.js` (joueurs et public), `matieres.js`, `interface.js` (tableau de boulodrome, plan, mesure), `sons.js`. Tout est modélisé, peint et sonorisé par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
-- **Règles et physique** : `public/petanque/regles.js`. Chaque lancer est calculé une seule fois, par le serveur (`games/petanque.js`), puis rejoué à l'identique partout : masse, frottement, rotation, rebonds, chocs, terrain bosselé. `AIDES` règle le coup de pouce donné au geste, `NIVEAUX` la force de l'ordinateur.
-- **Téléphone** : `manette/geste.js` apprend le geste de chacun en deux balancements, puis lit la vitesse du bras, la direction et la torsion du poignet ; `manette/panneau.js` est la manette affichée (pointer, tirer, plan où l'on touche la boule à viser, réglage au doigt).
+- **Règles et physique** : `public/petanque/regles.js`, en mètres, à l'échelle réelle (boule 73 mm, cochonnet 30 mm, terrain 15 × 4 m). Chaque lancer est calculé une seule fois, par le serveur (`games/petanque.js`), puis rejoué à l'identique partout. L'instant et le point exacts de chaque choc sont calculés, même à 13 m/s.
+- **Distance** : `ecart()` est la seule formule du jeu : distance entre les centres − rayon de la boule − rayon du cochonnet, sur les positions physiques finales. La caméra n'intervient jamais.
+- **Geste** : `manette/geste.js`, cycle obligatoire préparation → recul → avant → libération au sommet de vitesse. Gyroscope pour le sens, l'amplitude et la vitesse du bras ; accéléromètre pour le déplacement de la main. Étalonnage en trois gestes, gardé sur le téléphone.
+- **Espace de test** : bouton « Tester et régler mon lancer » du menu (`manette/atelier.js`) : courbes des capteurs, étapes, puissance, essais mesurés, sensibilité. `?dev=1` ajoute le diagnostic, `?dev=0` l'enlève.
+- **Régler le jeu** :
+  - sensibilité : curseur de l'espace de test, ou `REGLAGES` dans `geste.js` (`seuil`, `mini`, `recul`, `dureeRecul`, `avance`, `main`, `filtre`)
+  - puissance : curseur « Puissance », ou `COURBE` (progression), `AIDES` et `AIDE_MAX` (coup de pouce près de la bonne force) dans `regles.js`
+  - terrain : `SOL` dans `regles.js` (`roule` = frein du gravier, `glisse`, `vite`, `rebond`, `grain`) ; chocs : `METAL`
 - **Un seul fichier HTML** : `public/petanque-le-choc-des-boules.html`, fabriqué par `npm run petanque` depuis `outils/petanque/`. À refaire après chaque changement (un test le vérifie).
 - **Régler l'image**, dans l'ordre des six effets :
   1. instances (gravier, feuilles, tuiles, pavés) : `place.js`
   2. matières PBR (couleur, rugosité, relief) : `matieres.js`
   3. reflets planaires de la fontaine et reflets des boules : `STYLE.reflet`, `scene.js`
   4. halo UnrealBloomPass, 5. rayons dans les platanes, 6. étalonnage ACES, vignette et grain : `STYLE`, `scene.js` ; qualité selon l'appareil : `NIVEAUX`
-- **Tests** : `npm run test:petanque`, `node tests/petanque-partie.mjs android tv` (ou `iphone`, `sans` ; `COURT=1` pour une seule mène)
+- **Tests** : `npm run test:petanque`, `node tests/petanque-partie.mjs android tv` (ou `iphone`, `sans` ; `COURT=1` pour une seule mène), `node tests/petanque-atelier.mjs` (espace de test, mesure et caméra)
 
 ## 🔮 Le Duel des sorciers : Tournoi des Arcanes (3D)
 

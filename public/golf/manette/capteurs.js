@@ -4,7 +4,7 @@ const RAD = Math.PI / 180;
 
 export function creerCapteurs(surMesure) {
   const attitude = creerAttitude(), axes = creerAxes(), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const C = { etat: 'attente', gyro: false, mesures: 0, hz: 0 };
+  const C = { etat: 'attente', gyro: false, mesures: 0, hz: 0, axes };
   let signe = ios ? -1 : 1, vote = 0, tPrec = 0, euler = null, qE = null, tE = 0, actif = false;
   const demandable = () => typeof window.DeviceMotionEvent?.requestPermission === 'function';
 
@@ -22,7 +22,7 @@ export function creerCapteurs(surMesure) {
     }
     haut = haut.map((v) => v * signe);
     if (r && r.alpha != null && (r.alpha || r.beta || r.gamma)) {
-      C.gyro = true; axes.apprendre(r, haut, dt); const w = axes.lire(r); surMesure(attitude.maj(w, haut, dt), w, dt, instant(e));
+      C.gyro = true; axes.apprendre(r, haut, dt); const w = axes.lire(r); surMesure(attitude.maj(w, haut, dt), w, dt, instant(e), haut);
     }
   }
   // secours sans gyroscope : on déduit la rotation de l'orientation

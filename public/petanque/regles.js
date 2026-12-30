@@ -1,8 +1,9 @@
 // ⚪ La pétanque : terrain, physique des boules, lancers, règles et joueurs de l'ordinateur.
 // Le même fichier sert au serveur (qui calcule chaque lancer une fois pour tout le monde), aux écrans et aux tests. Unités : mètres, secondes, kilogrammes.
+// Échelle réelle : boule de 73 mm et 700 g, cochonnet de 30 mm et 14 g, terrain de 15 m sur 4 m. Aucune distance ne vient de l'image ou de la caméra.
 // Repère : x dans la longueur du terrain (−7,5 à 7,5), z dans la largeur (−2 à 2), y vers le haut.
 (function (racine, fabrique) { const M = fabrique(); if (typeof module === 'object' && module.exports) module.exports = M; else racine.PETANQUE = M; })(globalThis, () => {
-  const G = 9.81, DT = 1 / 600, IMAGE = 0.02, RAD = Math.PI / 180, LONG = 7.5, LARGE = 2, PLANCHE = 0.42, R = 0.0375, RC = 0.0155, MB = 0.7, MC = 0.016, MIN = 6, MAX = 10;
+  const G = 9.81, DT = 1 / 960, IMAGE = 0.02, RAD = Math.PI / 180, LONG = 7.5, LARGE = 2, PLANCHE = 0.42, R = 0.0365, RC = 0.015, MB = 0.7, MC = 0.014, MIN = 6, MAX = 10;
   const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
   const hasard = (g) => () => { g |= 0; g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r() * 0.9999)) * Math.cos(6.2832 * r());
@@ -20,25 +21,38 @@
 
   // ═══ La physique ═══ corps : { id, p, v, w (rotation), r, m, dort, mort }
   const corps = (id, p, coch = false) => ({ id, p: [...p], v: [0, 0, 0], w: [0, 0, 0], r: coch ? RC : R, m: coch ? MC : MB, coch, dort: true, mort: false });
-  const SOL = { rebond: 0.31, adherence: 0.52, roule: 0.115, rouleC: 0.16 }, METAL = { rebond: 0.86, frot: 0.16 };
+  // ⚙️ Réglages du terrain et des chocs. Pour un sol plus rapide, baisser « roule » ; plus freinant, le monter. Tout le reste (repère de force, ordinateur) suit tout seul.
+  //   rebond : hauteur rendue par le gravier · adherence : accroche quand la boule tombe · glisse : frottement tant qu'elle glisse · roule / rouleC : frein du gravier sur une boule / le cochonnet qui roule
+  //   vite : frein en plus par m/s (les gravillons poussés) · grain : déviations dues aux cailloux · enfonce : vitesse perdue quand elle s'enfonce en tombant
+  const SOL = { rebond: 0.31, adherence: 0.52, glisse: 0.42, roule: 0.11, rouleC: 0.155, vite: 0.05, grain: 0.55, enfonce: 0.028 };
+  //   rebond : acier contre acier · mou : le même, pour un simple contact · bois : acier contre cochonnet · frot : frottement entre deux boules
+  const METAL = { rebond: 0.86, mou: 0.5, bois: 0.5, frot: 0.16 };
   function pas(C, T, dt, t, evts) {
     for (const b of C) {
       if (b.dort) continue; const p = b.p, v = b.v, w = b.w, sol = T.hauteur(p[0], p[2]) + b.r;
-      b.vol = p[1] > sol + 0.0012 || v[1] - v[0] * T.pente(p[0], p[2])[0] - v[2] * T.pente(p[0], p[2])[1] > 0.1; if (b.vol) v[1] -= G * dt;
-      p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt;
+      b.vol = p[1] > sol + 0.0012 || v[1] - v[0] * T.pente(p[0], p[2])[0] - v[2] * T.pente(p[0], p[2])[1] > 0.1; p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt; if (b.vol) { p[1] -= (G * dt * dt) / 2; v[1] -= G * dt; }
       // la ligne : une boule qui l'a franchie entièrement est nulle ; les planches l'arrêtent un peu plus loin
       if (!b.mort && (Math.abs(p[0]) > LONG + b.r || Math.abs(p[2]) > LARGE + b.r)) { b.mort = true; evts.push({ t, e: 'sortie', a: b.id }); }
       for (const [k, L] of [[0, LONG + PLANCHE], [2, LARGE + PLANCHE]]) if (Math.abs(p[k]) > L - b.r && Math.abs(p[k]) < L + 0.1 && p[1] < 0.2 && v[k] * p[k] > 0) { const f = Math.abs(v[k]); v[k] *= -0.32; p[k] = Math.sign(p[k]) * (L - b.r); w[0] *= 0.4; w[2] *= 0.4; if (f > 0.3) evts.push({ t, e: 'planche', a: b.id, f, p: [...p] }); }
       const h = T.hauteur(p[0], p[2]) + b.r; if (p[1] > h + (b.vol ? 0 : 0.0012)) continue;               // une boule qui roule colle au sol, même en descente
       const [gx, gz] = T.pente(p[0], p[2]), im = -(v[1] - v[0] * gx - v[2] * gz), choc = im > 0.28, [qx, qz] = T.grain(p[0], p[2]), k = choc ? 0.055 * borne(im / 3) : 0; let nx = -gx + qx * k, ny = 1, nz = -gz + qz * k; const l = hyp(nx, ny, nz); nx /= l; ny /= l; nz /= l; p[1] = h; const vn = v[0] * nx + v[1] * ny + v[2] * nz; let e = 0;
-      if (vn < 0 || !b.vol) { if (choc) { e = Math.max(0.08, (b.coch ? 0.4 : SOL.rebond) - 0.028 * im); evts.push({ t, e: 'pose', a: b.id, f: im, p: [p[0], p[1] - b.r, p[2]], d: [v[0], v[2]] }); } const j = -(1 + e) * vn; v[0] += j * nx; v[1] += j * ny; v[2] += j * nz; if (choc) { frotter(b, nx, ny, nz, SOL.adherence * j); const lab = 1 - borne(im * 0.028, 0, 0.2); v[0] *= lab; v[2] *= lab; } }
+      if (vn < 0 || !b.vol) { if (choc) { e = Math.max(0.08, (b.coch ? 0.4 : SOL.rebond) - 0.028 * im); evts.push({ t: t + dt, e: 'pose', a: b.id, f: im, p: [p[0], p[1] - b.r, p[2]], d: [v[0], v[2]], k: [[b.id, ...p]] }); } const j = -(1 + e) * vn; v[0] += j * nx; v[1] += j * ny; v[2] += j * nz; if (choc) { frotter(b, nx, ny, nz, SOL.adherence * j); const lab = 1 - borne(im * SOL.enfonce, 0, 0.2); v[0] *= lab; v[2] *= lab; } }
       if (choc) continue;
       // au sol : glissade puis roulement, freiné par le gravier et dévié par la pente
-      const s = hyp(v[0], v[2]), ux = v[0] + w[2] * b.r, uz = v[2] - w[0] * b.r, glisse = hyp(ux, uz), a = ny * G; v[0] += nx * a * dt * 0.72; v[2] += nz * a * dt * 0.72; v[0] += qx * dt * 0.55 * borne(s); v[2] += qz * dt * 0.55 * borne(s);
-      if (glisse > 0.06) frotter(b, nx, ny, nz, 0.42 * G * dt); else { w[2] = -v[0] / b.r; w[0] = v[2] / b.r; } w[1] *= 1 - 1.4 * dt; if (s > 0.2 && Math.abs(w[1]) > 1) { const c = w[1] * 0.006 * dt; [v[0], v[2]] = [v[0] + v[2] * c, v[2] - v[0] * c]; }
-      const f = (b.coch ? SOL.rouleC : SOL.roule) * T.meuble(p[0], p[2]) * G * dt, s2 = hyp(v[0], v[2]); if (s2 <= f || (s2 < 0.035 && hyp(gx, gz) < 0.11)) { v[0] = v[1] = v[2] = w[0] = w[1] = w[2] = 0; b.dort = true; } else { v[0] *= 1 - f / s2; v[2] *= 1 - f / s2; v[1] = v[0] * gx + v[2] * gz; }
+      const s = hyp(v[0], v[2]), ux = v[0] + w[2] * b.r, uz = v[2] - w[0] * b.r, glisse = hyp(ux, uz), a = ny * G; v[0] += nx * a * dt * 0.72; v[2] += nz * a * dt * 0.72; v[0] += qx * dt * SOL.grain * borne(s); v[2] += qz * dt * SOL.grain * borne(s);
+      if (glisse > 0.06) frotter(b, nx, ny, nz, SOL.glisse * G * dt); else { w[2] = -v[0] / b.r; w[0] = v[2] / b.r; } w[1] *= 1 - 1.4 * dt; if (s > 0.2 && Math.abs(w[1]) > 1) { const c = w[1] * 0.006 * dt; [v[0], v[2]] = [v[0] + v[2] * c, v[2] - v[0] * c]; }
+      const f = (b.coch ? SOL.rouleC : SOL.roule) * T.meuble(p[0], p[2]) * (1 + SOL.vite * s) * G * dt, s2 = hyp(v[0], v[2]); if (s2 <= f || (s2 < 0.008 && hyp(gx, gz) < 0.11)) { v[0] = v[1] = v[2] = w[0] = w[1] = w[2] = 0; b.dort = true; } else { v[0] *= 1 - f / s2; v[2] *= 1 - f / s2; v[1] = v[0] * gx + v[2] * gz; }
     }
-    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const a = C[i], b = C[j]; if (a.dort && b.dort) continue; const dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2], s = a.r + b.r; if (Math.abs(dx) > s || Math.abs(dz) > s) continue; const dy = b.p[1] - a.p[1], d = hyp(dx, dy, dz); if (d >= s || d < 1e-6) continue; cogner(a, b, dx / d, dy / d, dz / d, s - d, t, evts); }
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) rencontrer(C[i], C[j], dt, t, evts);
+  }
+  // Deux boules se touchent-elles PENDANT ce pas ? On calcule l'instant exact du contact, on y ramène les deux, on applique le choc, puis elles repartent pour le temps qui reste.
+  // Même un tir à 13 m/s ne peut donc ni traverser une boule, ni la toucher au mauvais endroit.
+  function rencontrer(a, b, dt, t, evts) {
+    if (a.dort && b.dort) return; const s = a.r + b.r, dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2], vx = b.v[0] - a.v[0], vz = b.v[2] - a.v[2], loin = s + (Math.abs(vx) + Math.abs(vz)) * dt; if (Math.abs(dx) > loin || Math.abs(dz) > loin) return;
+    const vy = b.v[1] - a.v[1], dy = b.p[1] - a.p[1], ox = dx - vx * dt, oy = dy - vy * dt, oz = dz - vz * dt, c = ox * ox + oy * oy + oz * oz - s * s; let tau = dt;
+    if (c > 0) { const A = vx * vx + vy * vy + vz * vz, q = ox * vx + oy * vy + oz * vz, D = q * q - A * c; if (q >= 0 || D < 0 || A < 1e-12) return; tau = (-q - Math.sqrt(D)) / A; if (tau > dt) return; }
+    const reste = dt - tau; for (const o of [a, b]) for (let k = 0; k < 3; k++) o.p[k] -= o.v[k] * reste; const nx = b.p[0] - a.p[0], ny = b.p[1] - a.p[1], nz = b.p[2] - a.p[2], d = hyp(nx, ny, nz) || 1e-6;
+    cogner(a, b, nx / d, ny / d, nz / d, Math.max(0, s - d), t + tau, evts); for (const o of [a, b]) for (let k = 0; k < 3; k++) o.p[k] += o.v[k] * reste;
   }
   // frottement au point de contact : change la vitesse ET la rotation (sphère pleine : 2/7)
   function frotter(b, nx, ny, nz, max) {
@@ -46,13 +60,14 @@
     const j = Math.min(max, (2 / 7) * u); ux /= u; uy /= u; uz /= u; v[0] -= j * ux; v[1] -= j * uy; v[2] -= j * uz; const k = (5 * j) / (2 * r); w[0] += k * (ny * uz - nz * uy); w[1] += k * (nz * ux - nx * uz); w[2] += k * (nx * uy - ny * ux);
   }
   function cogner(a, b, nx, ny, nz, pen, t, evts) {
-    const ia = 1 / a.m, ib = 1 / b.m, S = ia + ib; a.p[0] -= (nx * pen * ia) / S; a.p[1] -= (ny * pen * ia) / S; a.p[2] -= (nz * pen * ia) / S; b.p[0] += (nx * pen * ib) / S; b.p[1] += (ny * pen * ib) / S; b.p[2] += (nz * pen * ib) / S;
-    const rx = b.v[0] - a.v[0], ry = b.v[1] - a.v[1], rz = b.v[2] - a.v[2], vn = rx * nx + ry * ny + rz * nz; if (vn >= 0) return; a.dort = b.dort = false; const e = a.coch || b.coch ? 0.5 : vn < -0.4 ? METAL.rebond : 0.45, j = (-(1 + e) * vn) / S;
+    const ia = 1 / a.m, ib = 1 / b.m, S = ia + ib, rx = b.v[0] - a.v[0], ry = b.v[1] - a.v[1], rz = b.v[2] - a.v[2], vn = rx * nx + ry * ny + rz * nz; if (vn >= 0) return; a.dort = b.dort = false;
+    if (pen > 0) { a.p[0] -= (nx * pen * ia) / S; a.p[1] -= (ny * pen * ia) / S; a.p[2] -= (nz * pen * ia) / S; b.p[0] += (nx * pen * ib) / S; b.p[1] += (ny * pen * ib) / S; b.p[2] += (nz * pen * ib) / S; }
+    const e = a.coch || b.coch ? METAL.bois : METAL.mou + (METAL.rebond - METAL.mou) * borne(-vn / 0.8), j = (-(1 + e) * vn) / S;
     a.v[0] -= j * nx * ia; a.v[1] -= j * ny * ia; a.v[2] -= j * nz * ia; b.v[0] += j * nx * ib; b.v[1] += j * ny * ib; b.v[2] += j * nz * ib;
     // frottement métal contre métal : la rotation d'une boule en entraîne un peu l'autre
     const cx = -(a.w[1] * nz - a.w[2] * ny) * a.r - (b.w[1] * nz - b.w[2] * ny) * b.r, cy = -(a.w[2] * nx - a.w[0] * nz) * a.r - (b.w[2] * nx - b.w[0] * nz) * b.r, cz = -(a.w[0] * ny - a.w[1] * nx) * a.r - (b.w[0] * ny - b.w[1] * nx) * b.r; let tx = rx - vn * nx + cx, ty = ry - vn * ny + cy, tz = rz - vn * nz + cz; const u = hyp(tx, ty, tz);
     if (u > 1e-4) { const f = Math.min(METAL.frot * j, u / (S * 3.5)); tx /= u; ty /= u; tz /= u; a.v[0] += f * tx * ia; a.v[1] += f * ty * ia; a.v[2] += f * tz * ia; b.v[0] -= f * tx * ib; b.v[1] -= f * ty * ib; b.v[2] -= f * tz * ib; for (const c of [a, b]) { const k = (5 * f) / (2 * c.r * c.m); c.w[0] += k * (ny * tz - nz * ty); c.w[1] += k * (nz * tx - nx * tz); c.w[2] += k * (nx * ty - ny * tx); } }
-    if (-vn > 0.06) evts.push({ t, e: 'choc', a: a.id, b: b.id, f: -vn, p: [a.p[0] + nx * a.r, a.p[1] + ny * a.r, a.p[2] + nz * a.r] });
+    if (-vn > 0.06) evts.push({ t, e: 'choc', a: a.id, b: b.id, f: -vn, p: [a.p[0] + nx * a.r, a.p[1] + ny * a.r, a.p[2] + nz * a.r], k: [[a.id, ...a.p], [b.id, ...b.p]] });
   }
 
   // ═══ Les lancers ═══  L : hauteur du lancer (degrés) · y : hauteur de la main · retro : effet arrière
@@ -80,30 +95,37 @@
   }
   const LISSE = { ...PLAT }; // terrain plat, sans bord : seule la distance compte
 
-  // Un geste (ou le curseur) devient un lancer. L'aide rapproche la force de celle qui convient : le bras humain n'est pas une machine.
-  const AIDES = { pointer: 0.55, tirer: 0.2, cochonnet: 0.6 }, REF = 8;                                  // REF : la distance du geste d'étalonnage, en demi-portée
+  // ═══ Du geste au lancer ═══ r : vitesse du bras comparée au geste d'étalonnage, qui vaut une demi-portée à REF mètres.
+  // ⚙️ COURBE : progression de la force. 1 = la boule suit exactement la vitesse du bras ; plus petit = plus tolérant. Geste lent, lancer court ; geste vif, lancer puissant.
+  // ⚙️ AIDES : coup de pouce au dosage quand le geste est DÉJÀ proche de la bonne force (part de l'écart gardée ; 1 = aucune aide). Il s'efface à mesure que l'écart grandit, et disparaît à AIDE_MAX.
+  const REF = 8, COURBE = 0.85, AIDES = { pointer: 0.5, tirer: 0.35, cochonnet: 0.6 }, AIDE_MAX = 0.3;
+  const puissanceGeste = (r) => ideal('demi', REF) * borne(r, 0.15, 3) ** COURBE;
   function lancerDe(geste, { cercle, sens, cible }) {
     const s = STYLES[geste.s] ? geste.s : 'demi', f = STYLES[s].famille, D = hyp(cible[0] - cercle[0], cible[1] - cercle[1]), v0 = ideal(s, D); let v = geste.v;
-    if (geste.r) { v = ideal('demi', REF) * borne(geste.r, 0.25, 3) ** 0.7; v = v0 * (1 + borne(v / v0 - 1, -0.55, 0.7) * AIDES[f]); }
+    if (geste.r) { const e = puissanceGeste(geste.r) / v0 - 1, a = AIDES[f]; v = v0 * (1 + e * (a + (1 - a) * borne(Math.abs(e) / AIDE_MAX))); }
     return { s, v: borne(v, 1.2, 13.5), cap: versCible(cercle, sens, cible) + borne(Number(geste.d) || 0, -0.35, 0.35), dl: borne(Number(geste.l) || 0, -7, 7), effet: borne(Number(geste.e) || 0, -1, 1) };
   }
 
   // ═══ Simulation complète d'un lancer ═══ enregistre tout : les écrans rejouent exactement la même chose
   function simuler(T, boules, coch, lancer, cercle, sens, id) {
     const C = boules.filter((b) => b.p && !b.mort).map((b) => corps(b.id, b.p)), lance = lancer.s === 'cochonnet' ? 'c' : id; if (coch && lance !== 'c') C.push(corps('c', coch, true)); const b0 = corps(lance, [0, 0, 0], lance === 'c'); Object.assign(b0, depart(cercle, sens, lancer), { dort: false }); C.push(b0);
-    const evts = [], traces = {}, init = new Map(C.map((b) => [b.id, [...b.p]])); let t = 0, n = 0; const noter = () => { for (const b of C) { const q = traces[b.id], bouge = !b.dort || (q && !q.fini); if (!bouge) continue; const o = q || (traces[b.id] = { t: n, l: [], fini: false }); o.l.push(Math.round(b.p[0] * 2000), Math.round(b.p[1] * 2000), Math.round(b.p[2] * 2000)); o.fini = b.dort; } n++; };
+    const evts = [], traces = {}, init = new Map(C.map((b) => [b.id, [...b.p]])); let t = 0, n = 0; const noter = () => { for (const b of C) { const q = traces[b.id], bouge = !b.dort || (q && !q.fini); if (!bouge) continue; const o = q || (traces[b.id] = n ? { t: n - 1, l: init.get(b.id).map((x) => Math.round(x * 5000)), fini: false } : { t: n, l: [], fini: false }); o.l.push(Math.round(b.p[0] * 5000), Math.round(b.p[1] * 5000), Math.round(b.p[2] * 5000)); o.fini = b.dort; } n++; };
     noter(); let suivant = IMAGE; while (t < 14 && C.some((b) => !b.dort)) { pas(C, T, DT, t, evts); t += DT; if (t >= suivant - 1e-9) { suivant += IMAGE; noter(); } } for (const b of C) b.dort = true; noter();
     // deltas : dix fois moins de texte à envoyer
     const b = {}; for (const [k, o] of Object.entries(traces)) { const l = o.l, d = l.slice(0, 3); for (let i = 3; i < l.length; i++) d.push(l[i] - l[i - 3]); b[k] = { t: o.t, d }; }
-    const e = []; const dern = {}; for (const x of evts) { const k = x.e + (x.a ?? '') + (x.b ?? ''); if (dern[k] != null && x.t - dern[k] < 0.05 && x.e !== 'sortie') continue; dern[k] = x.t; e.push({ ...x, t: Math.round(x.t * 1000) / 1000, f: x.f && Math.round(x.f * 100) / 100, p: x.p?.map((v) => Math.round(v * 1000) / 1000), d: x.d?.map((v) => Math.round(v * 100) / 100) }); }
-    const fin = {}; for (const c of C) fin[c.id] = { p: c.p.map((v) => Math.round(v * 1e5) / 1e5), mort: c.mort, d: hyp(c.p[0] - init.get(c.id)[0], c.p[2] - init.get(c.id)[2]) };
+    // positions exactes à l'instant de chaque choc : sans elles, le rejeu couperait le virage entre deux images et les boules ne se toucheraient pas tout à fait
+    for (const x of evts) if (x.k && x.f > 0.3) for (const [id, ...p] of x.k) if (b[id]) (b[id].k = b[id].k || []).push([Math.round(x.t * 1e4) / 1e4, ...p.map((v) => Math.round(v * 1e4) / 1e4)]);
+    const e = []; const dern = {}; for (const x of evts) { const k = x.e + (x.a ?? '') + (x.b ?? ''); if (dern[k] != null && x.t - dern[k] < 0.05 && x.e !== 'sortie') continue; dern[k] = x.t; e.push({ ...x, k: undefined, t: Math.round(x.t * 1000) / 1000, f: x.f && Math.round(x.f * 100) / 100, p: x.p?.map((v) => Math.round(v * 1000) / 1000), d: x.d?.map((v) => Math.round(v * 100) / 100) }); }
+    const fin = {}; for (const c of C) fin[c.id] = { p: c.p.map((v) => Math.round(v * 1e6) / 1e6), mort: c.mort, d: hyp(c.p[0] - init.get(c.id)[0], c.p[2] - init.get(c.id)[2]) };
     // un vrai tir : la boule visée est chassée ; un carreau : la boule lancée prend sa place
     const choc = e.find((x) => x.e === 'choc' && (x.a === lance || x.b === lance) && x.a !== 'c' && x.b !== 'c'), autre = choc && (choc.a === lance ? choc.b : choc.a), sol = choc && e.some((x) => x.e === 'pose' && x.a === lance && x.t < choc.t), chasse = choc && (fin[autre].d > 0.45 || fin[autre].mort);
     return { duree: Math.round(t * 1000) / 1000, b, e, fin, coup: choc ? { sur: autre, t: choc.t, f: choc.f, fer: !sol, chasse: !!chasse, carreau: !!chasse && !fin[lance].mort && hyp(fin[lance].p[0] - init.get(autre)[0], fin[lance].p[2] - init.get(autre)[2]) < 0.45 } : null };
   }
   // position d'une boule à l'instant t d'un enregistrement (null : elle n'a pas bougé)
-  const lus = new WeakMap(); function relire(trace) { if (lus.has(trace)) return lus.get(trace); const d = trace.d, x = new Float32Array(d.length); for (let i = 0; i < d.length; i++) x[i] = i < 3 ? d[i] : d[i] + x[i - 3] * 1; for (let i = 0; i < x.length; i++) x[i] /= 2000; lus.set(trace, x); return x; }
-  function position(trace, t, out = [0, 0, 0]) { const x = relire(trace), n = x.length / 3, k = borne(t / IMAGE - trace.t, 0, n - 1), i = Math.min(n - 2, Math.floor(k)), f = n < 2 ? 0 : k - i; if (n < 2) { out[0] = x[0]; out[1] = x[1]; out[2] = x[2]; return out; } for (let c = 0; c < 3; c++) out[c] = x[i * 3 + c] * (1 - f) + x[i * 3 + 3 + c] * f; return out; }
+  const lus = new WeakMap(); function relire(trace) { if (lus.has(trace)) return lus.get(trace); const d = trace.d, x = new Float32Array(d.length); for (let i = 0; i < d.length; i++) x[i] = i < 3 ? d[i] : d[i] + x[i - 3] * 1; for (let i = 0; i < x.length; i++) x[i] /= 5000; lus.set(trace, x); return x; }
+  function position(trace, t, out = [0, 0, 0]) { const x = relire(trace), n = x.length / 3, k = borne(t / IMAGE - trace.t, 0, n - 1), i = Math.min(n - 2, Math.floor(k)), f = n < 2 ? 0 : k - i; if (n < 2) { out[0] = x[0]; out[1] = x[1]; out[2] = x[2]; return out; }
+    if (trace.k) { const t0 = (i + trace.t) * IMAGE, t1 = t0 + IMAGE; let a = null, b = null; for (const c of trace.k) { if (c[0] <= t0 || c[0] >= t1) continue; if (c[0] <= t) a = c; else if (!b) b = c; } if ((a || b) && t < t1) { const ta = a ? a[0] : t0, tb = b ? b[0] : t1, g = borne((t - ta) / Math.max(1e-6, tb - ta)); for (let c = 0; c < 3; c++) { const p = a ? a[c + 1] : x[i * 3 + c], q = b ? b[c + 1] : x[i * 3 + 3 + c]; out[c] = p + (q - p) * g; } return out; } }
+    for (let c = 0; c < 3; c++) out[c] = x[i * 3 + c] * (1 - f) + x[i * 3 + 3 + c] * f; return out; }
 
   // ═══ Le rejeu ═══ même horloge pour le serveur et les écrans : l'élan du bras, la boule, un ralenti à l'instant du tir réussi, puis un temps pour regarder
   const RALENTI = { avant: 0.16, apres: 0.2, vitesse: 0.15 };
@@ -111,12 +133,19 @@
     const c = r.coup && r.coup.f > 3 && (r.coup.chasse || r.coup.fer) ? r.coup.t : null, a = c == null ? Infinity : Math.max(0, c - RALENTI.avant), b = c == null ? Infinity : c + RALENTI.apres, L = c == null ? 0 : (b - a) / RALENTI.vitesse, plus = c == null ? 0 : L - (b - a);
     return { elan, choc: c, total: elan + r.duree + plus + 1.5, temps: (t) => { t -= elan; if (t <= a) return t; if (t < a + L) return a + (t - a) * RALENTI.vitesse; return t - plus; }, lent: (t) => t - elan > a && t - elan < a + L };
   }
+  // Lancer d'essai (entraînement et espace de test) : cochonnet à 8 m, sur un terrain assez régulier. Même physique et même mesure que la partie, et le téléphone et l'écran trouvent le même résultat.
+  const ESSAI = { cercle: [-5.7, 0], sens: 1, coch: [2.3, 0], graine: 129 }; let terrainEssai = null;
+  function essai(l, id = 'x') {
+    const T = terrainEssai || (terrainEssai = creerTerrain(ESSAI.graine)), [x, z] = ESSAI.coch, r = simuler(T, [], [x, T.hauteur(x, z) + RC, z], { s: STYLES[l.s] ? l.s : 'demi', v: borne(Number(l.v) || 5, 1, 14), cap: borne(Number(l.c) || 0, -0.5, 0.5), dl: 0, effet: 0 }, ESSAI.cercle, 1, id), p = r.fin[id].p, c = r.fin.c.p, dx = p[0] - c[0], dz = p[2] - c[2];
+    return { r, p, coch: c, mort: r.fin[id].mort, d: ecart(p, c), centres: hyp(dx, p[1] - c[1], dz), portee: hyp(p[0] - ESSAI.cercle[0], p[2] - ESSAI.cercle[1]), sens: Math.abs(dx) < Math.abs(dz) ? (dz > 0 ? 'trop à droite' : 'trop à gauche') : dx < 0 ? 'trop court' : 'trop long' };
+  }
   // les deux boules à départager : la meilleure de chacun des deux camps en tête
   function aMesurer(P, seuil) { const c = P.classement(); if (c.length < 2 || c[0].d > 1.3) return null; const o = c.find((x) => x.b.camp !== c[0].b.camp); if (!o || o.d - c[0].d > seuil) return null; return { a: { id: c[0].b.id, camp: c[0].b.camp, d: c[0].d }, b: { id: o.b.id, camp: o.b.camp, d: o.d } }; }
 
   // ═══ La partie ═══  camps : [{ joueurs: [id…] }]
   const DOTATIONS = { tete: 3, doublette: 3, triplette: 2 };
-  const ecart = (p, c) => Math.max(0, hyp(p[0] - c[0], p[2] - c[2]) - R - RC);                              // du bord de la boule au bord du cochonnet, comme au mètre
+  // LA distance du jeu, la seule : de la surface de la boule à la surface du cochonnet = distance entre les centres − rayon de la boule − rayon du cochonnet. En mètres, sans arrondi.
+  const ecart = (p, c) => Math.max(0, hyp(p[0] - c[0], p[1] - c[1], p[2] - c[2]) - R - RC), EGAL = 2e-6;
   function dotation(mode, camps) { if (DOTATIONS[mode]) return camps.map((c) => c.map(() => DOTATIONS[mode])); if (mode === 'equipes') { const n = 6; return camps.map((c) => c.map((_, i) => Math.floor(n / c.length) + (i < n % c.length ? 1 : 0))); } const k = camps.length <= 4 ? 3 : 2; return camps.map((c) => c.map(() => k)); }
   function creerPartie({ camps, mode = 'tete', but = 13, graine = 1 }) {
     const P = { mode, but, graine, camps: camps.map((j) => ({ joueurs: [...j], points: 0 })), mene: 0, limite: camps.length > 3 ? (but > 7 ? 6 : 3) : camps.length === 3 ? (but > 7 ? 9 : 5) : 0, boules: [], coch: null, cercle: [-5.7, 0], sens: 1, main: 0, tours: camps.map(() => 0), dernier: null, fini: null, dot: dotation(mode, camps), score: [] };
@@ -145,7 +174,7 @@
     // points : autant que de boules mieux placées que la meilleure boule adverse. Cochonnet sorti : nul, sauf si un seul camp a encore des boules.
     P.compter = () => {
       let camp = null, pts = 0, boules = [], raison = 'mene'; if (!P.coch) { const l = P.camps.map((_, i) => i).filter((i) => P.restantes(i)); raison = 'cochonnet'; if (l.length === 1) { camp = l[0]; pts = P.restantes(camp); } }
-      else { const c = P.classement(); if (c.length) { camp = c[0].b.camp; const autre = c.find((x) => x.b.camp !== camp); if (autre && Math.abs(autre.d - c[0].d) < 5e-4) { camp = null; raison = 'egalite'; } else { const g = c.filter((x) => x.b.camp === camp && (!autre || x.d < autre.d)); pts = g.length; boules = g.map((x) => x.b.id); } } }
+      else { const c = P.classement(); if (c.length) { camp = c[0].b.camp; const autre = c.find((x) => x.b.camp !== camp); if (autre && Math.abs(autre.d - c[0].d) < EGAL) { camp = null; raison = 'egalite'; } else { const g = c.filter((x) => x.b.camp === camp && (!autre || x.d < autre.d)); pts = g.length; boules = g.map((x) => x.b.id); } } }
       if (camp != null) { P.camps[camp].points += pts; P.main = camp; if (P.camps[camp].points >= P.but) P.fini = camp; }
       // chacun pour soi à 4 ou plus : nombre de mènes limité, puis le meilleur total gagne (une mène de plus tant qu'il y a égalité en tête)
       // mènes limitées ; une égalité qui dure deux mènes de plus revient au dernier à avoir marqué
@@ -166,5 +195,5 @@
     return { ...lancerDe({ s, v: v * (1 + gauss(r) * N.v), d: d + gauss(r) * N.cap }, { ...base, cible: but }), cible: null };
   }
   const EQUIPES = [{ nom: 'Les Cigales', couleur: '#e0992e' }, { nom: 'Les Mistrals', couleur: '#2f7fb8' }], COULEURS = ['#e0992e', '#2f7fb8', '#5c9440', '#c4513a', '#8a63b0', '#d9c23c', '#2f9e93', '#d9738f'];
-  return { G, DT, IMAGE, R, RC, LONG, LARGE, PLANCHE, MIN, MAX, REF, STYLES, AIDES, NIVEAUX, NOMS, EQUIPES, COULEURS, V0, V1, force, vitesse, borne, hasard, gauss, creerTerrain, corps, pas, depart, versCible, apercu, ideal, lancerDe, simuler, position, rejeu, aMesurer, ecart, dotation, creerPartie, jouerIa };
+  return { G, DT, IMAGE, R, RC, LONG, LARGE, PLANCHE, MIN, MAX, REF, STYLES, SOL, METAL, AIDES, COURBE, AIDE_MAX, EGAL, puissanceGeste, NIVEAUX, NOMS, EQUIPES, COULEURS, V0, V1, force, vitesse, borne, hasard, gauss, creerTerrain, corps, pas, depart, versCible, apercu, ideal, lancerDe, simuler, position, rejeu, ESSAI, essai, aMesurer, ecart, dotation, creerPartie, jouerIa };
 });
