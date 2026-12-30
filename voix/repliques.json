@@ -104,6 +104,12 @@
       "final": [["Un seul geste. Et tout est dit.", "neutre"], ["La lame a parlé.", "neutre"], ["L'honneur est sauf. Pour l'un des deux.", "moquerie"]],
       "end": [["Le vent retombe. Le jardin se souviendra de ce nom.", "neutre"], ["Rengainez vos sabres. Le tournoi est terminé.", "neutre"]]
     } },
+    "sorciers": { "perso": "ombre", "evenements": {
+      "intro": [["Bienvenue à l'académie. Ce soir, la magie va choisir son maître.", "suspense"]],
+      "tableau": [["Deux noms viennent de s'inscrire dans le grimoire.", "suspense"], ["Que les prochains sorciers descendent dans l'arène.", "suspense"], ["Les bougies tremblent. Un nouveau duel approche.", "suspense"]],
+      "final": [["Le dernier sort a parlé.", "neutre"], ["La poussière retombe. Un seul sorcier tient encore debout.", "neutre"], ["Belle défense. Dommage pour la robe.", "moquerie"]],
+      "end": [["L'académie a trouvé son archimage. Éteignez les bougies.", "neutre"], ["Rangez vos baguettes. Le Tournoi des Arcanes est terminé.", "neutre"]]
+    } },
     "duel": { "perso": "jed", "evenements": {
       "intro": [["Dans cette ville, y a de la place que pour un seul d'entre vous.", "suspense"]],
       "place": [["Le bras le long du corps, l'ami. Et pas un geste.", "suspense"], ["Midi sonne. Prenez place.", "suspense"], ["Regardez-vous dans les yeux. Ça va pas durer.", "suspense"]],

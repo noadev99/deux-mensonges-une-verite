@@ -251,6 +251,11 @@ const ICONS = (() => {
       <path d="M13 44l10 10" stroke-width="5"/><path d="M17 50L7 60" stroke-width="7"/>
       <path d="M48 40q6-2 7 4-6 2-7-4zM12 18q5-4 8 1-5 4-8-1z" fill="#ffb7d0" stroke-width="2.5"/>`),
 
+    // 🔮 une boule de cristal et une baguette qui lance des étincelles
+    sorciers: art(`
+      <path d="M14 56l4-9h20l4 9z" fill="#ffc23d"/><circle cx="28" cy="31" r="18" fill="#7a4be0"/><path d="M28 19l3.500 8 8.500.8-6.500 5.500 2 8.300-7.500-4.400-7.500 4.400 2-8.300-6.500-5.500 8.500-.8z" fill="#ffe3a0" stroke-width="2.500"/>
+      <path d="M60 44L46 24" stroke-width="7"/><path d="M60 44L46 24" stroke="#c4622d" stroke-width="3"/><path d="M45 8l2 6 6 1-5 4 1 6-4-4-5 3 1-6-4-4 6-1z" fill="#ffc23d" stroke-width="2.500"/>`),
+
     // 🚂 une locomotive et sa fumée devant le soleil
     braquage: art(`
       <circle cx="44" cy="22" r="14" fill="#ffb14a"/>

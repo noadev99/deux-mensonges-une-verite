@@ -115,6 +115,21 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
   6. étalonnage : `STYLE.contraste`, `saturation`, `vignette`, `grain`, `moteur/scene.js`
 - **Tests** : `npm run test:samourai` (règles et gestes), `npm run test:samourai:partie -- android` ou `iphone` (tournoi avec téléphones simulés), `node tests/samourai-doigt.mjs` (sans télé, au doigt).
 
+## 🔮 Le Duel des sorciers : Tournoi des Arcanes (3D)
+
+- **Écran partagé** : `public/sorciers/ecran.js` (chef d'orchestre : caméra, ralentis, événements), `scene.js` (rendu), `academie.js` (décor), `sorcier.js` (personnages et animations), `sorts.js` (les six sorts), `interface.js`, `sons.js`. Tout est modélisé, peint et sonorisé par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
+- **Téléphone** : `manette/geste.js` reconnaît les six gestes (direction, vitesse, amplitude, durée) après une calibration ; seuils dans `REGLAGES`, sensibilité réglable par chacun. `manette/panneau.js` est la manette affichée : boutons des six sorts, CHARGER, ESQUIVER.
+- **Règles** : `public/sorciers/regles.js` (duel, leçon, tableau), menées par `games/sorciers.js` ; le serveur décide de tout, 30 fois par seconde.
+- **Un seul fichier HTML** : `public/duel-des-sorciers.html`, fabriqué par `npm run sorciers` depuis `outils/sorciers/`. À refaire après chaque changement (un test le vérifie).
+- **Régler l'image**, dans l'ordre des six effets :
+  1. instances (pierres, bougies, runes, livres, public) : `academie.js`
+  2. matières PBR (couleur, rugosité, relief) : `matieres.js`
+  3. reflet du sol et sa distorsion : `scene.js` (`reflet`) et le sol d'`academie.js`
+  4. bloom : `STYLE.bloom` (force, rayon, seuil, plafond), `scene.js`
+  5. lumière volumétrique : `STYLE`, `scene.js`, et les faisceaux d'`academie.js`
+  6. étalonnage : `STYLE.expo` et la passe finale de `scene.js`
+- **Tests** : `npm run test:sorciers`, `node tests/sorciers-partie.mjs android tv` (ou `iphone`, `sans` ; `COURT=1` pour une seule manche)
+
 ## 🪵 Gare aux rondins (survie 3D)
 
 - **Physique** : `public/rondins/physique.js`, un seul calcul partagé. Le serveur a toujours raison ; le téléphone s'en sert pour réagir sans attendre, puis se recale. La position d'un rondin ne dépend que du temps : tout le monde le voit au même endroit.
@@ -136,7 +151,7 @@ L'écran calcule la course, le serveur garde salons, joueurs, points et classeme
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).
 
 ## 🗣️ Les voix des personnages
-Dix personnages présentent, arbitrent et commentent les 33 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
+Dix personnages présentent, arbitrent et commentent les 34 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
 
 ## 🔊 Les bruitages
 

@@ -23,6 +23,8 @@
     "test:braquage": "node --test tests/braquage-*.test.mjs",
     "test:braquage:partie": "node tests/braquage-partie.mjs",
     "train": "node outils/train/assembler.mjs",
+    "sorciers": "node outils/sorciers/assembler.mjs",
+    "test:sorciers": "node --test tests/sorciers-*.test.mjs",
     "test:samourai": "node --test tests/samourai-*.test.mjs",
     "test:samourai:partie": "node tests/samourai-partie.mjs",
     "test:kart": "node --test tests/kart-course.test.mjs",

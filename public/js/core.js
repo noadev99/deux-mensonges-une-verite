@@ -10,7 +10,7 @@ const UI = (() => {
     ['😂 Pour rigoler', ['chute', 'qui-de-nous', 'sondage', 'classement', 'dessin', 'note', 'patate', 'valise']],
     ['🧠 Quiz et devinettes', ['buzzer', 'mime', 'imitateur', 'fredonnette', 'trombi', 'petitbac', 'curseur', 'etiquette']],
     ['🤝 En équipe', ['demineur']],
-    ['🎮 Action : le téléphone devient une manette', ['braquage', 'ring', 'bolides', 'drapeau', 'duel', 'samourai', 'funambule', 'golf']],
+    ['🎮 Action : le téléphone devient une manette', ['braquage', 'ring', 'bolides', 'drapeau', 'duel', 'samourai', 'sorciers', 'funambule', 'golf']],
   ];
   // +100 / −50 (jamais « +-50 »)
   const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
@@ -54,8 +54,8 @@ const UI = (() => {
     }
   }
   // écran qui affiche le jeu (télé, ou téléphone quand il n'y a pas de télé) → la 3D ; téléphone manette → sa manette
-  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', samourai: 'samourai', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres', braquage: 'braquage' };
-  const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], samourai: ['/samourai/manette/telephone.js'], golf: ['/golf/manette/telephone.js'] };
+  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', samourai: 'samourai', sorciers: 'sorciers', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres', braquage: 'braquage' };
+  const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], samourai: ['/samourai/manette/telephone.js'], sorciers: ['/sorciers/manette/panneau.js'], golf: ['/golf/manette/telephone.js'] };
   let preparation = null;
   function preparerJeu(s) {
     clearTimeout(preparation);
@@ -352,7 +352,7 @@ const UI = (() => {
   // iPhone : secouer le téléphone après avoir tapé du texte ouvre « Annuler Saisie » par-dessus le jeu.
   // Safari n'oublie le texte tapé qu'au rechargement : on recharge une fois, pendant l'intro des jeux à mouvement.
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const SHAKE_GAMES = ['bolides', 'golf', 'drapeau', 'duel', 'samourai', 'funambule'];
+  const SHAKE_GAMES = ['bolides', 'golf', 'drapeau', 'duel', 'samourai', 'sorciers', 'funambule'];
   let typed = false;
   document.addEventListener('input', (e) => { if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])')) typed = true; }, true);
   const forgetTyping = (s) => {

@@ -1,0 +1,11 @@
+// Fabrique « public/duel-des-sorciers.html » : le jeu complet dans un seul fichier, sans rien à télécharger à côté.  node outils/sorciers/assembler.mjs
+import { build } from 'esbuild'; import fs from 'node:fs'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
+const R = new URL('../../', import.meta.url), lire = (f) => fs.readFileSync(new URL(f, R), 'utf8'), chemin = (f) => fileURLToPath(new URL(f, R)), js = (d) => fs.readdirSync(new URL(d, R)).filter((f) => f.endsWith('.js')).sort().map((f) => d + f);
+// empreinte des sources : le test vérifie que le fichier unique est à jour
+export const empreinte = () => { const h = crypto.createHash('sha1'); for (const f of ['outils/sorciers/seul.js', 'outils/sorciers/page.html', 'games/sorciers.js', 'games/_utils.js', 'public/golf/manette/capteurs.js', ...js('public/sorciers/'), ...js('public/sorciers/manette/')]) h.update(lire(f)); return h.digest('hex').slice(0, 12); };
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const sur = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'), regle = { name: 'regles', setup(b) { b.onLoad({ filter: /public\/sorciers\/regles\.js$/ }, () => ({ contents: 'module.exports = globalThis.SORCIERS;' })); } };
+  const r = await build({ entryPoints: [chemin('outils/sorciers/seul.js')], bundle: true, write: false, format: 'esm', target: 'es2021', minify: true, legalComments: 'inline', plugins: [regle] }), { STYLE } = await import(new URL('public/sorciers/interface.js', R)), { STYLE_TEL } = await import(new URL('public/sorciers/manette/panneau.js', R));
+  const regles = (await build({ stdin: { contents: lire('public/sorciers/regles.js').replace("typeof module === 'object' && module.exports", 'false'), loader: 'js' }, write: false, minify: true })).outputFiles[0].text;
+  const page = lire('outils/sorciers/page.html').replace('/*STYLE*/', () => STYLE_TEL).replace('/*REGLES*/', () => sur(regles)).replace('/*JEU*/', () => sur(r.outputFiles[0].text)).replace('<html lang="fr">', `<html lang="fr" data-version="${empreinte()}">`); void STYLE; fs.writeFileSync(new URL('public/duel-des-sorciers.html', R), page); console.log(`public/duel-des-sorciers.html : ${(page.length / 1e6).toFixed(2)} Mo`);
+}

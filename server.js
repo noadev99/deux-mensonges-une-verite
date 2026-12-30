@@ -79,7 +79,7 @@ const EST = {
   'deux-mensonges': [12, 0], 'qui-de-nous': [1, 1], intrus: [1, 2.5], dico: [1, 2.5], chute: [1, 2.5], patate: [1, 1.5],
   classement: [1, 2.5], dessin: [12, 0], note: [3, 2], butin: [1, 1.5], complot: [22, 0], alliances: [14, 0],
   ring: [2, 1.2], image: [1, 2.5], trombi: [2, 3], bolides: [2, 2.5], drapeau: [1, 1.2], demineur: [2, 5], buzzer: [2, 0.6], mime: [3, 6], imitateur: [1, 2],
-  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], samourai: [10, 0], braquage: [8, 0], funambule: [2, 1.5], golf: [3, 5],
+  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], samourai: [10, 0], sorciers: [12, 0], braquage: [8, 0], funambule: [2, 1.5], golf: [3, 5],
 };
 const estMinutes = (id, rounds) => { const [f, r] = EST[id] || [10, 0]; return Math.round(f + r * rounds); };
 const catalog = Object.values(GAMES).map(({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral, options, requiresTv, keyboard }) =>
@@ -427,6 +427,15 @@ io.on('connection', (socket) => {
     lastLame = now;
     const n = (v) => Math.max(-1, Math.min(1, Number(v) || 0)), msg = { p: player.id, x: n(c?.x), y: n(c?.y), g: ['haut', 'gauche', 'droite'].includes(c?.g) ? c.g : null };
     for (const sid of cibles) (msg.g ? io.to(sid) : io.to(sid).volatile).emit('lame', msg);
+  });
+  // 🔮 Sorciers : position de la baguette en direct (x, y de −1 à +1, a : agitation) ; g : sort reconnu pendant l'entraînement
+  let lastBaguette = 0, lastSort = 0;
+  socket.on('baguette', (c) => {
+    if (!room || !player || room.phase !== 'playing' || room.gameId !== 'sorciers') return;
+    const now = Date.now(), cibles = room.screens.size ? [...room.screens] : [...room.players.values()].filter((p) => p !== player && p.connected && p.socketId).map((p) => p.socketId), g = c && room.game?.phase === 'practice' && ['feu', 'eclair', 'glace', 'telekinesie', 'bouclier', 'tornade'].includes(c.g) ? c.g : null;
+    if (g) { if (now - lastSort < 150) return; lastSort = now; } else if (now - lastBaguette < (room.screens.size ? 25 : Math.max(40, 12 * cibles.length))) return;
+    lastBaguette = now; const n = (v) => Math.max(-1, Math.min(1, Number(v) || 0)), msg = { p: player.id, x: n(c?.x), y: n(c?.y), a: Math.max(0, n(c?.a)), g };
+    for (const sid of cibles) (g ? io.to(sid) : io.to(sid).volatile).emit('baguette', msg);
   });
   // Télé → serveur : ce qui se passe dans le jeu (chute, choc, fin de manche). Seul le premier écran fait foi.
   socket.on('screenEvent', ({ type, payload } = {}) => {
