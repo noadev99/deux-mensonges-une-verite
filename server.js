@@ -447,6 +447,14 @@ io.on('connection', (socket) => {
     lastBoule = now; const msg = { p: player.id, a: n(c.a, 1.7), v: n(c.v, 14), d: n(c.d, 0.35), s: mot(c.s), cible: mot(c.cible), k: c.k == null ? null : n(c.k, 1), o: c.o ? 1 : 0, g };
     for (const sid of cibles) (g ? io.to(sid) : io.to(sid).volatile).emit('boule', msg);
   });
+  // 🎾 Tennis : raquette en direct (q : orientation du téléphone, h : déplacement de la main), pour qu'elle suive tous les mouvements
+  let lastRaquette = 0;
+  socket.on('raquette', (c) => {
+    if (!room || !player || !Array.isArray(c?.q) || c.q.length !== 4 || room.phase !== 'playing' || room.gameId !== 'tennis' || !room.game?.M?.camps?.some((l) => l.includes(player.id))) return;
+    const now = Date.now(), cibles = room.screens.size ? [...room.screens] : [...room.players.values()].filter((p) => p !== player && p.connected && p.socketId).map((p) => p.socketId); if (now - lastRaquette < (room.screens.size ? 18 : Math.max(36, 12 * cibles.length))) return;
+    const n = (v, m) => Math.max(-m, Math.min(m, Number(v) || 0)), q = c.q.map((v) => n(v, 1)); if (Math.hypot(...q) < 0.5) return; lastRaquette = now;
+    const msg = { p: player.id, q, h: [0, 1, 2].map((i) => n(c.h?.[i], 0.5)) }; for (const sid of cibles) io.to(sid).volatile.emit('raquette', msg);
+  });
   // Télé → serveur : ce qui se passe dans le jeu (chute, choc, fin de manche). Seul le premier écran fait foi.
   socket.on('screenEvent', ({ type, payload } = {}) => {
     const r = watching;

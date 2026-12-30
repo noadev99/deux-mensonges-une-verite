@@ -1,60 +1,81 @@
-// 🎾 Le téléphone est une raquette. Calcul pur (aucun accès au navigateur) : testé avec des mouvements simulés.
-// Un coup = trois temps : préparation (la raquette recule ou attend) → frappe (elle part vite, longtemps et dans une seule direction) → contact, au SOMMET de vitesse du geste.
-// Capteurs réunis : gyroscope → vitesse du bout de la raquette et torsion du poignet ; accéléromètre → vitesse de la main, vraie direction du geste.
-//   vitesse du geste → puissance · vers la gauche ou la droite → direction · nettement vers le haut → lob · nettement vers le bas → amorti · poignet → effet
+// 🎾 Le téléphone est une raquette, suivie en permanence. Calcul pur (aucun accès au navigateur) : testé avec des mouvements simulés.
+// 1. SUIVI : à chaque mesure, orientation de la raquette par rapport à l'écran, plus un petit déplacement de la main. L'écran recopie tout.
+// 2. FRAPPE : un balancement (la raquette tourne d'un trait, assez vite et assez loin) ; le contact est daté au sommet de vitesse. Aucun réglage préalable.
+//    Le sens de rotation autour de la verticale distingue le coup droit, le revers et l'élan : l'élan part à l'envers et ne compte jamais comme une frappe.
+//   vitesse → puissance · vers la gauche ou la droite → direction · franchement vers le haut → lob · doucement vers le bas → amorti · poignet → effet
 const RAD = Math.PI / 180, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], lg = (a) => Math.hypot(a[0], a[1], a[2]), borne = (v, a, b) => Math.max(a, Math.min(b, v)), croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], med = (l) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
 const mulQ = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], tourne = (q, v) => mulQ(mulQ(q, [v[0], v[1], v[2], 0]), [-q[0], -q[1], -q[2], q[3]]).slice(0, 3);
 // ⚙️ Tous les seuils. Vitesses en m/s, longueurs en mètres, angles en degrés, durées en secondes.
 export const REGLAGES = {
   levier: 0.55, main: 0.6,           // longueur bras + raquette ; part de la vitesse de la main
   filtre: 0.009,                     // lissage des vibrations
-  depart: 0.9,                       // en dessous : la raquette est calme
-  seuil: 0.42, mini: 1.5,            // une frappe atteint au moins cette part du geste d'étalonnage, et cette vitesse
-  trajet: 0.36, droit: 0.8,          // la raquette parcourt au moins 36 cm, presque en ligne : une secousse va et vient sur place
-  duree: 0.052, chute: 0.9,           // durée minimale ; le contact est reconnu quand la vitesse retombe à 90 %
-  repos: 0.3,                        // temps mort après un coup : jamais deux frappes pour un geste
-  angle: 40, large: 80,             // degrés pour envoyer la balle sur la ligne de côté ; au-delà de « large », c'est la préparation
-  lob: 36, amorti: -34,              // pente du geste
-  torsion: 60, pente: 70,            // degrés de poignet, ou de pente, pour un effet complet
-  derive: 0.06,                      // le « droit devant » suit doucement les gestes : le gyroscope dérive un peu
-  nEtalon: 3,
+  calme: 0.7, mini: 1.7,             // en dessous : raquette calme ; vitesse minimale d'une frappe (un petit coup de poignet suffit)
+  trajet: 25, montee: 0.043,         // la raquette a tourné d'au moins 25° et mis 43 ms à prendre sa vitesse : une secousse n'y arrive pas
+  secousses: 3, dSecousses: 0.5,     // autant d'allers-retours en une demi-seconde : le téléphone est secoué
+  chute: 0.88, repos: 0.3,           // le contact est reconnu quand la vitesse retombe à 88 % ; temps mort après une frappe
+  doute: 0.2,                        // coup donné à l'envers du côté attendu : on attend de voir si c'était l'élan
+  force: 7, force0: 3.4, force1: 11,  // vitesse d'un coup normal, apprise peu à peu entre ces bornes
+  angle: 48, lob: 46, amorti: -42,   // degrés pour viser la ligne de côté ; pente d'un lob, d'un amorti
+  torsion: 60, pente: 75,            // degrés de poignet, ou de pente, pour un effet complet
+  recentre: 4, ecart: 35,            // au repos, « droit devant » se recale tout seul s'il est à moins de 35° : le gyroscope dérive toujours un peu
+  lancer: 1.1,                       // lever la raquette à cette vitesse lance la balle du service
 };
 const K = REGLAGES, angleH = (v) => Math.atan2(v[0], -v[2]) / RAD, ecartA = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
 
-export function creerRaquette({ surFrappe = () => {}, surRefus = () => {}, surEtalon = () => {}, surEtat = () => {} }) {
-  const B = { etat: 'etalon', ref: 0, sens: 1, gain: 1, main: 1, gauche: false, vitesse: 0, nEtalon: 0, cap: null, pente0: 0, tors0: 0 }; let vm = [0, 0, 0], V = [0, 0, 0], S = null, mort = 0, T = 0, calme = 0, passe = null, essais = [], lot = null, tLot = 0;
+export function creerRaquette({ surFrappe = () => {}, surRefus = () => {}, surLever = () => {}, surEtat = () => {} }) {
+  const B = { etat: 'pret', centre: false, ref: K.force, sens: 1, gain: 1, main: 1, gauche: false, service: false, fige: false, proche: null, vitesse: 0, cap: null, tors0: 0, direct: { q: [0, 0, 0, 1], h: [0, 0, 0], v: 0 } }; let vm = [0, 0, 0], dep = [0, 0, 0], V = [0, 0, 0], S = null, mort = 0, T = 0, repos = 0, doute = null, retours = [], ecarts = [], der = null, forces = [], torsions = [], leve = 0;
   const vers = (e) => { if (B.etat !== e) { B.etat = e; surEtat(e); } };
-  B.etalonner = () => { B.ref = 0; B.cap = null; B.nEtalon = 0; essais = []; lot = null; S = null; vers('etalon'); };
-  B.memoire = () => (B.ref ? { ref: B.ref, pente0: B.pente0, tors0: B.tors0, sens: B.sens, gain: B.gain, gauche: B.gauche } : null);
-  B.charger = (o) => { if (!(o?.ref > 0.8 && o.ref < 30)) return false; for (const k of ['ref', 'pente0', 'tors0', 'sens', 'gain', 'gauche']) if (o[k] != null) B[k] = o[k]; B.nEtalon = K.nEtalon; vers('pret'); return true; };
+  B.memoire = () => ({ v: 2, ref: B.ref, tors0: B.tors0, sens: B.sens, gain: B.gain, gauche: B.gauche });
+  B.charger = (o) => { if (o?.v !== 2 || !(o.ref > 0.8 && o.ref < 30)) return false; for (const k of ['ref', 'tors0', 'sens', 'gain', 'gauche']) if (o[k] != null) B[k] = o[k]; B.centre = true; return true; };
   B.regler = (o) => { if (o.sens) B.sens = borne(o.sens, 0.5, 2); if (o.gain) B.gain = borne(o.gain, 0.6, 1.6); if (o.gauche != null) B.gauche = !!o.gauche; };
-  B.recentrer = () => { B.cap = null; };                            // le prochain geste redéfinit « droit devant »
-  const force = (v) => borne(0.55 * (v / B.ref) ** 1.1 * B.gain, 0.06, 1.2); B.force = () => (B.ref && S && B.etat === 'frappe' ? force(S.max) : null);
+  B.oublier = () => { B.centre = false; B.cap = null; B.ref = K.force; B.tors0 = 0; forces = []; torsions = []; ecarts = []; };
+  // « devant » : le haut du téléphone s'il est couché, son dos s'il est tenu debout ; entre les deux, un mélange
+  let q0 = null; const devant = (q) => { const y = tourne(q, [0, 1, 0]), z = tourne(q, [0, 0, -1]), k = Math.max(0, y[1]); const h = [y[0] + z[0] * k, 0, y[2] + z[2] * k]; return Math.hypot(h[0], h[2]) > 0.25 ? angleH(h) : null; };
+  B.recentrer = () => { B.centre = true; const a = q0 && devant(q0); if (a != null) B.cap = a; ecarts = []; return a != null; };
+  const garde = (l, x) => { l.push(x); if (l.length > 9) l.shift(); };
+  const force = (v) => borne(0.55 * (v / B.ref) ** 1.05 * B.gain, 0.08, 1.2); B.force = () => (S && !S.fini && B.etat === 'frappe' ? force(S.max) : null);
 
-  function etalon(c) { if (!lot) { lot = c; tLot = T; } else if (c.v > lot.v) lot = c; }
-  function finEtalon() {
-    const c = lot; lot = null; if (c.v < K.mini * 1.15) return surEtalon({ ok: false, n: essais.length, raison: 'doux' }); if (essais.length) { const a = Math.abs(ecartA(c.a - essais[0].a)), r = c.v / med(essais.map((x) => x.v)); if (a > 55 || r > 2.4 || r < 0.42) { if (essais.length === 1) essais = [c]; return surEtalon({ ok: false, n: B.nEtalon = essais.length, raison: 'different' }); } }
-    essais.push(c); B.nEtalon = essais.length; const fini = essais.length >= K.nEtalon; if (fini) { B.ref = med(essais.map((x) => x.v)); B.pente0 = borne(med(essais.map((x) => x.pente)), -30, 30); B.tors0 = borne(med(essais.map((x) => x.tors)), -45, 45); let x = 0, z = 0; for (const e of essais) { x += Math.sin(e.a * RAD); z += Math.cos(e.a * RAD); } B.cap = Math.atan2(x, z) / RAD; vers('pret'); } surEtalon({ ok: true, n: essais.length, fini });
+  // surFrappe renvoie false quand le geste ne servait à rien (pas de balle) : la raquette n'apprend que des vraies frappes
+  function frapper(c) {
+    doute = null; if (B.cap == null) B.cap = c.a; const f = force(c.v), pe = c.pente, g = B.service ? 'coup' : pe > K.lob ? 'lob' : pe < K.amorti && f < 0.62 ? 'amorti' : 'coup'; let d = ecartA(c.a - B.cap); const reel = d; if (Math.abs(pe) > 60) d *= 0.4; if (Math.abs(d) > 100) d = 0;
+    const sg = (B.gauche ? -1 : 1) * (B.service ? 1 : B.main || 1), brut = -c.tors * sg, to = brut - B.tors0, l = borne(to / K.torsion + (g === 'coup' && !B.service ? pe / K.pente : 0), -1, 1), dd = borne(d / K.angle, -1, 1);
+    vers('fini'); if (surFrappe({ t: c.t, f, d: dd, g, l: Math.abs(l) < 0.12 ? 0 : l, c: borne((dd * Math.abs(to)) / K.torsion, -1, 1), v: c.v, angle: d, pente: pe, torsion: to }) === false) return vers('pret');
+    mort = K.repos; der = { T: c.T, v: c.v };
+    garde(forces, c.v); if (forces.length >= 3) B.ref += (borne(med(forces), K.force0, K.force1) - B.ref) * 0.3; garde(torsions, brut); if (torsions.length >= 4) B.tors0 += (borne(med(torsions), -35, 35) - B.tors0) * 0.2;
+    // trois frappes de suite loin sur le même côté : la personne s'est tournée, son « devant » aussi
+    if (Math.abs(pe) < 45) { ecarts.push(reel); if (ecarts.length > 3) ecarts.shift(); if (ecarts.length === 3 && ecarts.every((x) => Math.abs(x) > 62 && x * reel > 0)) { B.cap = ecartA(B.cap + med(ecarts)); ecarts = []; } else if (g === 'coup' && Math.abs(reel) < 50) B.cap = ecartA(B.cap + reel * 0.08); }
   }
   function conclure() {
-    const p = S.haut, h = Math.hypot(p[0], p[2]), v = S.max, a = angleH(p), pente = Math.atan2(p[1], h) / RAD, c = { v, a, pente, tors: S.torsP, t: S.tP }; passe = S.D; const long = lg(S.D), net = S.len ? long / S.len : 0;
-    if (long < K.trajet || net < (long > 0.6 ? K.droit - 0.2 : K.droit) || S.tP - S.t0 < K.duree * 1000) { S = null; if (B.ref && v > B.ref * K.seuil) surRefus({ raison: 'secousse' }); return; } S = null;
-    if (!B.ref) return etalon(c); if (B.cap == null) B.cap = a; let d = ecartA(a - B.cap); const raide = Math.abs(pente - B.pente0);
-    if (raide < 60 && (Math.abs(d) > K.large || (Math.abs(d) > 52 && v < B.ref * 0.65))) return surRefus({ raison: 'preparation' });                 // la raquette recule : c'est l'élan
-    const pe = pente - B.pente0, g = pe > K.lob ? 'lob' : pe < K.amorti ? 'amorti' : 'coup'; if (g !== 'coup') d *= Math.cos(borne(pente, -80, 80) * RAD) ** 0.5 * (Math.abs(d) > K.large ? 0 : 1);
-    else if (Math.abs(d) < 45) B.cap = ecartA(B.cap + d * K.derive); const sg = (B.gauche ? -1 : 1) * (B.main || 1), to = -(c.tors - B.tors0) * sg, l = borne(to / K.torsion + (g === 'coup' ? pe / K.pente : 0), -1, 1), dd = borne(d / K.angle, -1, 1);
-    mort = K.repos; vers('fini'); surFrappe({ t: c.t, f: force(v), d: dd, g, l: Math.abs(l) < 0.12 ? 0 : l, c: borne((dd * Math.abs(to)) / K.torsion, -1, 1), v, angle: d, pente: pe, torsion: to });
+    S.fini = true; const p = S.haut, W = S.W, L = lg(W) || 1; retours = retours.filter((x) => T - x < K.dSecousses);
+    if (S.ang < K.trajet || ((S.tP - S.t0) / 1000 < K.montee && S.ang < 50) || retours.length >= K.secousses) return surRefus({ raison: 'secousse' });
+    const c = { v: S.max, a: angleH(p), pente: Math.atan2(p[1], Math.hypot(p[0], p[2])) / RAD, tors: S.torsP, t: S.tP, T };
+    // la raquette tourne-t-elle dans le sens du coup attendu ? coup droit d'un droitier : de la droite vers la gauche
+    const lacet = W[1] / L, sens = lacet * (B.gauche ? -1 : 1) * (B.main || 1); let recul = false;
+    if (B.service) { const cap = B.cap ?? c.a, av = Math.cos(ecartA(c.a - cap) * RAD) * Math.hypot(p[0], p[2]); recul = p[1] > 0.35 * S.max && av < 0.55 * S.max; }           // au service, monter la raquette n'est pas frapper
+    else recul = Math.abs(lacet) > 0.45 && sens < 0;
+    if (recul && der && T - der.T < 1.3 && S.max < der.v * 0.85) return;                                                                      // retour en garde après une frappe
+    if (recul && !(!B.service && B.proche?.(c.t))) { doute = B.service ? null : c; vers('elan'); return surRefus({ raison: 'elan' }); }          // au moment du contact, tout balancement compte, même à l'envers
+    frapper(c);
   }
   // q : orientation (téléphone → monde, y vers le haut) · w : rotation (rad/s, axes du téléphone) · t : heure de la mesure (ms) · haut : accélération et pesanteur (m/s², axes du téléphone)
   B.maj = (q, w, dt, t, haut) => {
-    if (!q) return; T += dt; const y = tourne(q, [0, 1, 0]), W = tourne(q, w), tip = croix(W, y).map((x) => x * K.levier); if (haut) { const a = tourne(q, haut); a[1] -= 9.81; const f = Math.exp(-dt / 0.32); for (let i = 0; i < 3; i++) vm[i] = (vm[i] + a[i] * dt) * f; } if (lg(w) < 0.5) { calme += dt; if (calme > 0.12) vm = vm.map((x) => x * 0.8); } else calme = 0;
-    const k = 1 - Math.exp(-dt / K.filtre); for (let i = 0; i < 3; i++) V[i] += (tip[i] + vm[i] * K.main - V[i]) * k; const s = (B.vitesse = lg(V)); if (mort > 0) mort -= dt; const bas = Math.max(K.depart, (B.ref || 0) * 0.14) / Math.sqrt(B.sens), min = Math.max(K.mini, (B.ref || 0) * K.seuil) / B.sens;
-    if (lot && T - tLot > 0.75 && s < bas * 1.5) finEtalon();
-    if (S && dot(V, S.D) < 0 && lg(S.D) > 0.02) { S = null; }                                                             // changement de sens : un nouveau mouvement commence
-    if (passe && (s < bas || dot(V, passe) < 0)) passe = null;                                                            // le même élan ne compte qu'une fois
-    if (!S) { if (s > bas && mort <= 0 && !passe) { S = { t0: t, D: [0, 0, 0], len: 0, max: 0, haut: [...V], tP: t, tors: 0, torsP: 0 }; if (B.ref) vers('frappe'); } else { if (B.ref && mort <= 0) vers('pret'); return; } }
-    for (let i = 0; i < 3; i++) S.D[i] += V[i] * dt; S.len += s * dt; S.tors += (w[1] / RAD) * dt; if (s > S.max) { S.max = s; S.haut = [...V]; S.tP = t; S.torsP = S.tors; }
-    if (s < S.max * K.chute && t - S.tP > 8) { if (S.max >= min) conclure(); else if (s < bas) S = null; }
+    if (!q) return; q0 = q; T += dt; const y = tourne(q, [0, 1, 0]), W = tourne(q, w), tip = croix(W, y).map((x) => x * K.levier), wr = lg(tip) / K.levier;
+    if (haut) { const a = tourne(q, haut); a[1] -= 9.81; const f = Math.exp(-dt / 0.32), f2 = Math.exp(-dt / 0.28); for (let i = 0; i < 3; i++) { vm[i] = borne((vm[i] + a[i] * dt) * f, -7, 7); dep[i] = borne((dep[i] + vm[i] * dt) * f2, -0.4, 0.4); } }
+    if (lg(w) < 0.9) { repos += dt; if (repos > 0.12) vm = vm.map((x) => x * 0.8); } else repos = 0;
+    // ─── « droit devant » : pris au premier moment calme, puis recalé doucement au repos ───
+    if ((repos > 0.2 && !B.fige) || (B.cap == null && T > 0.4)) { const a = devant(q); if (a != null && (B.cap == null || Math.abs(ecartA(a - B.cap)) < K.ecart)) B.cap = B.cap == null ? a : ecartA(B.cap + ecartA(a - B.cap) * (1 - Math.exp(-dt / K.recentre))); }
+    const k = 1 - Math.exp(-dt / K.filtre); for (let i = 0; i < 3; i++) V[i] += (tip[i] + vm[i] * K.main - V[i]) * k; const s = (B.vitesse = lg(V));
+    // ─── le suivi, recopié par l'écran : x à droite, y en haut, −z vers l'écran ───
+    const dm = ((B.cap || 0) * RAD) / 2, qc = [0, Math.sin(dm), 0, Math.cos(dm)]; B.direct.q = mulQ(qc, q); B.direct.h = tourne(qc, dep); B.direct.v = s;
+    // ─── la frappe ───
+    if (mort > 0) mort -= dt; const bas = K.calme / Math.sqrt(B.sens), min = K.mini / B.sens;
+    if (doute && T - doute.T > K.doute) { const c = doute; doute = null; if (!(S && !S.fini && S.ang > 4)) frapper(c); }                  // pas d'autre mouvement derrière : c'était bien la frappe
+    if (S && dot(W, S.W) < 0) { if (S.max > 1.2) retours.push(T); S = null; }                                                             // la raquette repart dans l'autre sens
+    if (!S) { if (s > bas && wr > 0.8) S = { t0: t, W: [0, 0, 0], ang: 0, max: 0, haut: [...V], tP: t, tors: 0, torsP: 0, fini: false, leve: false }; else { if (mort <= 0 && !doute) vers('pret'); return; } }
+    for (let i = 0; i < 3; i++) S.W[i] += W[i] * dt; S.ang += (wr * dt) / RAD; S.tors += (w[1] / RAD) * dt; if (s > S.max) { S.max = s; if (!S.fini) { S.haut = [...V]; S.tP = t; S.torsP = S.tors; } }
+    if (!S.leve && S.ang > 14 && V[1] > K.lancer && V[1] > 0.5 * s && T - leve > 0.6) { S.leve = true; leve = T; surLever(); }
+    if (mort > 0) S.fini = true; if (!S.fini && s > min) vers('frappe');
+    if (!S.fini && s < S.max * K.chute && t - S.tP > 8 && S.max >= min) conclure(); if (s < bas * 0.7 && t - S.tP > 60) S = null;
   };
-  B.diag = () => ({ etat: B.etat, vitesse: B.vitesse, ref: B.ref, cap: B.cap, pente0: B.pente0, tors0: B.tors0, trajet: S ? lg(S.D) : 0 }); return B;
+  B.diag = () => ({ etat: B.etat, vitesse: B.vitesse, ref: B.ref, cap: B.cap, tors0: B.tors0, angle: S ? S.ang : 0 }); return B;
 }

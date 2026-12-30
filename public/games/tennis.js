@@ -45,6 +45,8 @@
     return (chargeP = chargeP || Promise.all([import('/tennis/manette/panneau.js'), regles()]).then(([m]) => {
       if (!document.getElementById('tn-style-tel')) { const s = document.createElement('style'); s.id = 'tn-style-tel'; s.textContent = m.STYLE_TEL; document.head.append(s); }
       pan = m.creerPanneau({ heure, agir: {
+        // tous les mouvements partent vers l'écran, une trentaine de fois par seconde
+        direct: (d) => { const g = cur; if (!g?.joueurs?.some((l) => l.includes(moi()))) return; UI.emit('raquette', d); if (jeu && !jeu.mort && ici()) jeu.raquette({ p: moi(), ...d }); },
         lancer: () => UI.send('lancer'), main: (v) => UI.send('main', v), change: () => { if (cur) UI.refresh(); }, dire: (t) => UI.toast(t), toucher: () => MANETTE.audio(), vib,
         // l'écran filme parfois mon camp de face : le serveur remet alors la droite à droite
         frapper: (c) => { if (UI.state?.tv) sons?.elan(0, c.f); UI.send('frappe', { ...c, vue: I.coteFilme(cur, UI.state?.tv ? null : moi()) }); },
@@ -68,7 +70,7 @@
   const tableau = (g) => (g.tab && I ? `<div class="card tn-liste"><h2>Tableau</h2>${g.tab.tours.map((l, i) => `<h3>${B.nomTour(g.tab, i)}</h3>${l.map((m, k) => { const n = (c) => (c == null ? '…' : esc(I.campNom(g, g.camps[c].joueurs, joueur))); return `<p class="${i === g.tour && k === g.prochain ? 'on' : ''}"><span class="${m.g != null && m.g !== m.a ? 'p' : ''}">${n(m.a)}</span> contre <span class="${m.g != null && m.g !== m.b ? 'p' : ''}">${n(m.b)}</span>${m.score ? ` <b>${m.score}</b>` : ''}</p>`; }).join('')}`).join('')}</div>` : '');
   const enMatch = (g) => ['entree', 'service', 'echange', 'point'].includes(g.phase), jeJoue = (g) => !!g.joueurs?.some((l) => l.includes(moi()));
   const GAME = {
-    rules: () => `<ol class="rules"><li>Ton joueur <b>court tout seul</b>. Toi, tu frappes : <b>balance le téléphone comme une raquette</b> quand le cercle se referme sur la cible.</li><li><b>Le moment</b> fait la précision : trop tôt ou trop tard, la balle part de travers ou tu la rates.</li><li><b>La vitesse du geste</b> fait la puissance. Vers la gauche ou la droite, tu vises. <b>Vers le haut</b> : lob. <b>Vers le bas</b> : amorti. <b>Le poignet</b> : lift ou coupé.</li><li><b>Pour servir</b> : touche l'écran, la balle monte, et frappe. Deux essais.</li><li>15, 30, 40, jeu. À 40 partout, il faut deux points d'écart.</li><li>Dans un long échange, les jambes fatiguent : <b>fais courir l'autre</b>.</li><li>Tiens bien ton téléphone et garde de la place autour de toi.</li></ol><div class="muted" style="font-size:.92rem">Match gagné : <b>+150</b> · jeu : <b>+20</b> · ace : <b>+8</b> · point : <b>+4</b> · pas de capteur ? tu joues au doigt</div>`,
+    rules: () => `<ol class="rules"><li>Ton joueur <b>court tout seul</b> et sa raquette suit ton téléphone. Toi, tu frappes : <b>balance le téléphone comme une raquette</b> quand le cercle se referme sur la cible.</li><li><b>Le moment</b> fait la précision : trop tôt ou trop tard, la balle part de travers ou tu la rates.</li><li><b>La vitesse du geste</b> fait la puissance. Vers la gauche ou la droite, tu vises. <b>Vers le haut</b> : lob. <b>Vers le bas</b> : amorti. <b>Le poignet</b> : lift ou coupé.</li><li><b>Pour servir</b> : lève la raquette, la balle monte, et frappe. Deux essais.</li><li>15, 30, 40, jeu. À 40 partout, il faut deux points d'écart.</li><li>Dans un long échange, les jambes fatiguent : <b>fais courir l'autre</b>.</li><li>Tiens bien ton téléphone et garde de la place autour de toi.</li></ol><div class="muted" style="font-size:.92rem">Match gagné : <b>+150</b> · jeu : <b>+20</b> · ace : <b>+8</b> · point : <b>+4</b> · pas de capteur ? tu joues au doigt</div>`,
     tv: (S, g) => (g.phase === 'end' ? null : `<div class="card center"><h2>Le Tennis</h2></div>${score(g)}`),
     // pendant un match, le joueur garde le même écran : rien ne se redessine sous ses doigts
     key: (S, g) => [g.phase === 'intro' ? `intro${g.epreuve}${g.equipe}${g.format}${g.surface}${g.niveau}${g.aide}${!!pan}` : g.phase === 'practice' ? `essai${MANETTE.isReady(g, S.you)}` : enMatch(g) && jeJoue(g) ? `match${g.match?.a}${g.match?.b}` : enMatch(g) ? `vu${JSON.stringify(g.score?.pts)}${JSON.stringify(g.score?.jeux)}` : `${g.phase}${g.tour}${g.prochain}`, !!B, !!pan].join('|'),
@@ -93,5 +95,5 @@
     },
   };
   UI.on('state', (S) => { if (!S || S.phase !== 'playing' || S.gameId !== 'tennis') { document.body.classList.remove('tennismode'); pan?.lacher(); cur = null; phase = ''; vueIci(); } });
-  window.__tennisTel = () => pan; UI.registerGame('tennis', GAME);
+  UI.on('raquette', (m) => jeu && !jeu.mort && jeu.raquette(m)); window.__tennisTel = () => pan; UI.registerGame('tennis', GAME);
 })();

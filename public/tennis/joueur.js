@@ -65,6 +65,8 @@ export function creerJoueur({ graine = 0, couleur = '#d8433a', gaucher = false, 
         if (coup.bal) { ep.set(but.hx, 1.36 + but.hy - 0.92, 0.16); u.subVectors(H, ep); const m = u.length() - 0.49; if (m > 0) { const w = Math.min(0.42, m) * wc; u.normalize(); but.hx += u.x * w * 0.9; but.hz += u.z * w * 0.9; but.hy += borne(u.y, -1, 0.35) * w * 0.6; but.tr += borne(u.z * w * 1.1, -0.5, 0.5); but.tp += borne(u.x, 0, 1) * w * 0.6; } }
       }
     }
+    // en direct : la main commande tout, sauf l'instant du contact, où le tamis doit être exactement sur la balle
+    if (vif.w) { const t = coup ? coup.tau : 9, a = coup ? lisse(-0.13, -0.035, t) * (1 - lisse(0.1, 0.34, t)) : 0, w = vif.w * (1 - a); H.lerp(vif.H, w); D.lerp(vif.D, w); if (D.lengthSq() < 0.01) D.copy(vif.D); D.normalize(); deux *= 1 - w; vive = Math.max(vive, 70 * vif.w); but.ty = melange(but.ty, -0.75 * vif.D.z, w); but.hw = melange(but.hw, -0.28 * vif.D.z, w); vif.wN = w; } else vif.wN = 0;
     // du souhait à la pose : rapide pendant la frappe, souple sinon
     const kj = 1 - Math.exp(-dt * (vit > 0.6 || wF > 0.3 ? 22 : 11)); for (const n of Object.keys(s0)) { s0i[n] += ((but[n] ?? 0) - s0i[n]) * (n[0] === 'p' ? Math.min(1, kj * 1.4) : kj); C[n] = melange(C[n], s0i[n], wJeu); } cpS += ((but.cpx || 0) - cpS) * kj; but.cpx = 0; C.cp = melange(C.cp, cpS - (s0i.tp + s0i.hp) * 0.55, wJeu); C.cy = melange(C.cy, 0, wJeu); C.cr = melange(C.cr, 0, wJeu); C.ez = melange(C.ez, 0.5, wJeu); C.ey = 0;
     const kb = 1 - Math.exp(-dt * vive); Hv.lerp(H, kb); Dv.lerp(D, kb).normalize(); Gv.lerp(f, 1 - Math.exp(-dt * 14));
@@ -78,7 +80,16 @@ export function creerJoueur({ graine = 0, couleur = '#d8433a', gaucher = false, 
     const M = P.main.matrix.elements; if (wJeu > 0.5) { u.subVectors(P.P[0], P.E[0]).normalize(); X.copy(u).addScaledVector(Dv, -u.dot(Dv)).normalize(); y.copy(Dv).multiplyScalar(DIAG).addScaledVector(X, DIAG); H.copy(P.P[0]).addScaledVector(y, 0.078); D.copy(Dv); } else { y.set(M[4], M[5], M[6]).normalize().negate(); X.set(M[0], M[1], M[2]).normalize(); D.copy(X).multiplyScalar(0.72).addScaledVector(y, 0.62).normalize(); H.set(M[12], M[13], M[14]).addScaledVector(y, -0.012); }
     // au contact, le manche vise la balle : aucun jeu entre le tamis et elle
     if (coup?.bal && wJeu > 0.5) { const w = Math.exp(-((coup.tau / 0.05) ** 2)); if (w > 0.02) { X.subVectors(bl, H); if (X.lengthSq() > 0.02) D.lerp(X.normalize(), w).normalize(); } }
-    N.set(D.z, 0, -D.x).addScaledVector(X.set(coup && (coup.genre === 'revers' || coup.genre === 'coupe' || coup.genre === 'voleeR') ? -1 : 1, 0, 0), 1.3 * D.y * D.y); N.addScaledVector(D, -N.dot(D)); if (N.lengthSq() < 1e-4) N.set(0, 0, 1); N.normalize(); { ep.copy(u).addScaledVector(D, -u.dot(D)).normalize(); if (wJeu > 0.5) { X.crossVectors(ep, D).normalize(); H.addScaledVector(X, -0.024); } } X.crossVectors(D, N); mR.makeBasis(X, D, N).setPosition(H); rq.matrix.copy(mR); rq.matrixWorldNeedsUpdate = true;
+    N.set(D.z, 0, -D.x).addScaledVector(X.set(coup && (coup.genre === 'revers' || coup.genre === 'coupe' || coup.genre === 'voleeR') ? -1 : 1, 0, 0), 1.3 * D.y * D.y); N.addScaledVector(D, -N.dot(D)); if (N.lengthSq() < 1e-4) N.set(0, 0, 1); N.normalize(); if (vif.wN > 0.01 && wJeu > 0.5) { X.copy(vif.N).addScaledVector(D, -vif.N.dot(D)); if (X.lengthSq() > 1e-3) { X.normalize(); if (X.dot(N) < 0) N.negate(); N.lerp(X, vif.wN).normalize(); } } { ep.copy(u).addScaledVector(D, -u.dot(D)).normalize(); if (wJeu > 0.5) { X.crossVectors(ep, D).normalize(); H.addScaledVector(X, -0.024); } } X.crossVectors(D, N); mR.makeBasis(X, D, N).setPosition(H); rq.matrix.copy(mR); rq.matrixWorldNeedsUpdate = true;
+  }
+  // ═══ La raquette suit la main de la personne qui joue, en permanence ═══
+  // q : téléphone → monde (x à droite, y en haut, −z vers l'écran) · le haut du téléphone est la tête de raquette, son écran est le tamis
+  const vif = { q: new THREE.Quaternion(), but: new THREE.Quaternion(), h: V(), hb: V(), age: 9, w: 0, D: V(0.5, 0.75, -0.4).normalize(), N: V(0, 0, 1), H: V(0.32, 1.02, 0.05), off: false }, versCorps = (a) => a.set(-a.z, a.y, gaucher ? -a.x : a.x);
+  function suivre(dt) {
+    vif.age += dt; const on = vif.age < 0.7 && !vif.off ? 1 : 0; vif.w = vif.off ? 0 : vif.w + (on - vif.w) * (1 - Math.exp(-dt * 9)); if (vif.w < 0.01) { vif.w = 0; return; }
+    const k = 1 - Math.exp(-dt * 38); vif.q.slerp(vif.but, k); vif.h.lerp(vif.hb, k); const d = versCorps(vif.D.set(0, 1, 0).applyQuaternion(vif.q)); versCorps(vif.N.set(0, 0, 1).applyQuaternion(vif.q));
+    // la main accompagne le manche : elle recule, traverse le corps ou monte avec lui, et ne rentre jamais dans le buste
+    const m = versCorps(X.copy(vif.h)); vif.H.set(0.3 + 0.17 * d.x + m.x * 0.6, 1.07 + 0.3 * d.y + m.y * 0.7, 0.1 + 0.36 * d.z + 0.24 * Math.max(0, -d.x) * borne((d.z + 0.3) * 4, -1, 1) + m.z * 0.6); vif.H.y = borne(vif.H.y, 0.72, 1.85); vif.H.z = borne(vif.H.z, -0.42, 0.68); const r = 0.27 * (1 - lisse(0.24, 0.42, Math.abs(vif.H.z))); if (vif.H.x < r) vif.H.x = r;
   }
   P.avant = poseJeu; const tr = V();
   const API = {
@@ -88,12 +99,14 @@ export function creerJoueur({ graine = 0, couleur = '#d8433a', gaucher = false, 
     tourner(c) { cap = c; racine.rotation.y = c; }, bond() { if (!coup) tSaut = 0; }, concentrer(k) { tension = k; },
     // prépare ou met à jour une frappe : genre, instant tau (s) par rapport au contact, balle (point du monde), lift
     frapper(genre, tau, bal, lift = 0, id = 0) { if (!coup || coup.id !== id) { if (dernier?.id === id) return; coup = { genre, id, tau, bal: bal && V().fromArray(bal), lift }; } else { coup.genre = tau < -0.12 ? genre : coup.genre; coup.tau = tau; coup.lift = lift; if (bal) coup.bal.fromArray(bal); } emotion = null; },
+    // orientation et déplacement de la main, reçus en continu du téléphone
+    direct(q, h) { if (vif.age > 1) { vif.q.fromArray(q).normalize(); } vif.but.fromArray(q).normalize(); vif.hb.fromArray(h || [0, 0, 0]); vif.age = 0; }, get suivi() { return vif; },
     lacher() { dernier = coup; coup = null; }, get enFrappe() { return !!coup; },
     // hors du jeu : joie, poing, depit, applaudit…
-    emouvoir(n, duree = 2.4) { emotion = n; tE = duree; coup = null; P.prendre(n, { duree, puis: 'attente' }); }, jouer(oui) { jeu = oui ? 1 : 0; },
+    emouvoir(n, duree = 2.4) { if (n === 'attente' && vif.w > 0.5) return; emotion = n; tE = duree; coup = null; P.prendre(n, { duree, puis: 'attente' }); }, jouer(oui) { jeu = oui ? 1 : 0; },
     tenirBalle(oui) { boule.visible = !!oui; }, get mainBalle() { P.mainG.updateWorldMatrix(true, false); return tr.setFromMatrixPosition(P.mainG.matrixWorld); }, get tete() { return tr.set(p.x, 1.62 * kT, p.z); }, get tamis() { rq.updateWorldMatrix(true, false); return tr.set(0, TAMIS, 0).applyMatrix4(rq.matrixWorld); },
-    maj(dt, regard) {
-      T += dt; if (emotion && (tE -= dt) <= 0) emotion = null; const w = jeu && !emotion ? 1 : 0; wJeu += (w - wJeu) * (1 - Math.exp(-dt * 7)); if (w && wJeu > 0.985) wJeu = 1;
+    maj(dt, regard, rejoue = false) {
+      vif.off = rejoue; suivre(dt); T += dt; if (emotion && (tE -= dt) <= 0) emotion = null; const w = jeu && !emotion ? 1 : 0; wJeu += (w - wJeu) * (1 - Math.exp(-dt * 7)); if (w && wJeu > 0.985) wJeu = 1;
       // orientation : face au filet ; en pleine course, le corps se tourne vers sa course
       const base = face > 0 ? PI / 2 : -PI / 2, vit = Math.hypot(v.x, v.z); let c = base; if (vit > 2.2 && !(coup && coup.tau > -0.42)) { const d = Math.atan2(-v.z, v.x); let e = ((d - base + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; if (Math.abs(e) > 2.1) e = Math.sign(e) * (PI - Math.abs(e)) * 0.4; c = base + borne(e, -1.25, 1.25) * borne((vit - 2.2) / 2); } if (API.libre && vit > 0.4) c = Math.atan2(-v.z, v.x); let e = ((c - cap + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; cap += e * (1 - Math.exp(-dt * (coup && coup.tau > -0.5 ? 13 : 8))); racine.rotation.y = cap;
       P.regarde = regard || null; P.maj(dt); poserRaquette(); if (boule.visible) { const m = P.mainG.matrix.elements; boule.position.set(m[12], m[13], m[14]); }

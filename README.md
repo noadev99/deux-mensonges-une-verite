@@ -121,7 +121,8 @@ De 1 à 8 joueurs, en simple, en double ou en tournoi (4, 8 ou 16). Le personnag
 
 - **Règles et physique** : `public/tennis/regles.js`, le même fichier pour le serveur et les écrans (air, Magnus, rebond par surface, filet, déplacements, ordinateur, score, tableau). Un coup est décrit par son départ : chacun recalcule la même trajectoire.
 - **Serveur** : `games/tennis.js`. Le téléphone envoie l'heure exacte du contact, la force, la direction et l'effet ; le serveur juge le timing.
-- **Geste** : `public/tennis/manette/geste.js` (étalonnage en trois coups, secousses refusées), au doigt si le téléphone n'a pas de capteur.
+- **Geste** : `public/tennis/manette/geste.js`. Aucun étalonnage : on pointe l'écran, puis tout vrai balancement compte (grand ou petit, coup droit ou revers) ; seules les secousses sont écartées, et un geste hors du bon moment ne coûte jamais la balle. La force de chacun s'apprend au fil des frappes, « droit devant » se recale tout seul. Réglages dans `REGLAGES`. Au doigt si le téléphone n'a pas de capteur.
+- **Suivi en direct** : le téléphone envoie son orientation une trentaine de fois par seconde (canal `raquette` de `server.js`) ; `joueur.js` (`direct`, `suivre`) l'applique au bras et à la raquette en permanence, sauf l'instant du contact, où le tamis vient exactement sur la balle.
 - **Écran** : `public/tennis/ecran.js`, `stade.js`, `joueur.js`, `scene.js` ; tout est dessiné par le code, sans fichier externe.
 - **Un seul fichier** : `npm run tennis` refait `public/tennis-grand-chelem.html` (à relancer après chaque changement).
 - **Tests** : `npm run test:tennis`, puis `node tests/tennis-partie.mjs android tv` (ou `iphone`, `sans`) pour un vrai match avec capteurs simulés.
