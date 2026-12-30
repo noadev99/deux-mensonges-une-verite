@@ -11,7 +11,7 @@ export function creerManette({ surLancer, surEssai = () => {}, surEtalon = () =>
     if (C.axes.mode !== mode) { const a = bras.axe; if (a && C.gyro) { bras.charger({ ...bras.memoire(), axe: C.axes.mode === 'zxy' ? [a[1], a[2], a[0]] : [a[2], a[0], a[1]] }); garder(); } mode = C.axes.mode; }
     const t = quand ?? performance.now(); M.brut = { w, haut, dt, t }; M.surBrut?.(M.brut); if (M.doigt) return; bras.maj(q, w, dt, t, haut); const n = performance.now(); if (n - tP > 45) { tP = n; surChange(false); }
   });
-  let mode = C.axes.mode; const charger = () => { const o = lire(cle), ok = bras.charger(o); if (ok && ['xyz', 'zxy'].includes(o.mode)) mode = C.axes.mode = o.mode; return ok; };
+  let mode = C.axes.mode; const charger = () => { const o = lire(cle), ok = !!o?.aplomb && bras.charger(o); if (ok && ['xyz', 'zxy'].includes(o.mode)) mode = C.axes.mode = o.mode; return ok; };
   if (!charger()) bras.etalonner();
   M.capteurs = C; M.bras = bras; C.demarrer(); M.auDoigt = (v) => { M.doigt = v; bras.tenir(false); surChange(true); }; M.etalonner = () => { bras.etalonner(); surChange(true); }; M.arreter = () => C.arreter();
   M.regler = (o) => { bras.regler(o); if (bras.axe) garder(); surChange(true); };
