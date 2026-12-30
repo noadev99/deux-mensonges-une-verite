@@ -13,7 +13,7 @@ export function creerManette({ surLancer, surEssai = () => {}, surEtalon = () =>
   });
   let mode = C.axes.mode; const charger = () => { const o = lire(cle), ok = !!o?.aplomb && bras.charger(o); if (ok && ['xyz', 'zxy'].includes(o.mode)) mode = C.axes.mode = o.mode; return ok; };
   if (!charger()) bras.etalonner();
-  M.capteurs = C; M.bras = bras; C.demarrer(); M.auDoigt = (v) => { M.doigt = v; bras.tenir(false); surChange(true); }; M.etalonner = () => { bras.etalonner(); surChange(true); }; M.arreter = () => C.arreter();
+  Object.defineProperty(M, 'cle', { get: () => cle }); M.capteurs = C; M.bras = bras; C.demarrer(); M.auDoigt = (v) => { M.doigt = v; bras.tenir(false); surChange(true); }; M.etalonner = () => { bras.etalonner(); surChange(true); }; M.arreter = () => C.arreter();
   M.regler = (o) => { bras.regler(o); if (bras.axe) garder(); surChange(true); };
   // plusieurs joueurs sur le même téléphone : chacun retrouve son propre réglage
   M.profil = (id) => { const k = id ? `${CLE}-${id}` : CLE; if (k === cle) return; cle = k; if (charger()) bras.apres(); else { bras.regler({ sens: 1, gain: 1 }); bras.etalonner(); } surChange(true); };

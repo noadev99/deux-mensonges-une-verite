@@ -75,7 +75,7 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
   if (type !== 'lancer' || pid !== t.j || !payload || payload.n !== t.n) return { quiet: true };
   const P = g.P, s = g.phase === 'cochonnet' ? 'cochonnet' : B.STYLES[payload.s] && payload.s !== 'cochonnet' ? payload.s : 'demi', tir = B.STYLES[s].famille === 'tirer', v = tir && P.boules.find((b) => b.id === payload.cible && b.p && !b.mort), cible = v ? [v.p[0], v.p[2]] : P.cible(), G = B.gauss, doigt = !payload.r;
   // au doigt, la main tremble un peu : le même réglage ne redonne pas exactement le même lancer
-  jouer(ctx, g, pid, B.lancerDe({ s, r: payload.r ? nb(payload.r, 0.1, 4) : 0, v: nb(payload.v, 1, 14) * (doigt ? 1 + G(Math.random) * 0.009 : 1), d: (nb(payload.d, -0.35, 0.35) + (doigt ? G(Math.random) * 0.0044 : 0)) * P.sens, e: nb(payload.e, -1, 1), l: nb(payload.l, -7, 7) }, { cercle: P.cercle, sens: P.sens, cible }));
+  jouer(ctx, g, pid, B.lancerDe({ s, j: payload.j ? nb(payload.j, 0.02, 1) : 0, v: nb(payload.v, 1, 14) * (doigt ? 1 + G(Math.random) * 0.009 : 1), d: (nb(payload.d, -0.35, 0.35) + (doigt ? G(Math.random) * 0.0044 : 0)) * P.sens, e: nb(payload.e, -1, 1), l: nb(payload.l, -7, 7) }, { cercle: P.cercle, sens: P.sens, cible }));
 }
 function onPlayersChanged(ctx, g) {
   if (g.phase === 'practice' && allReady(ctx, g)) return preparer(ctx, g); const t = g.tour; if (!t || t.ia || !['viser', 'cochonnet'].includes(g.phase)) return;

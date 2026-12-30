@@ -133,10 +133,11 @@ De 1 à 8 joueurs, en simple, en double ou en tournoi (4, 8 ou 16). Le personnag
 - **Règles et physique** : `public/petanque/regles.js`, en mètres, à l'échelle réelle (boule 73 mm, cochonnet 30 mm, terrain 15 × 4 m). Chaque lancer est calculé une seule fois, par le serveur (`games/petanque.js`), puis rejoué à l'identique partout. L'instant et le point exacts de chaque choc sont calculés, même à 13 m/s.
 - **Distance** : `ecart()` est la seule formule du jeu : distance entre les centres − rayon de la boule − rayon du cochonnet, sur les positions physiques finales. La caméra n'intervient jamais.
 - **Geste** : `manette/geste.js`, cycle obligatoire préparation → recul → avant → libération au sommet de vitesse. Gyroscope pour le sens, l'amplitude et la vitesse du bras ; accéléromètre pour le déplacement de la main. Étalonnage en trois gestes, gardé sur le téléphone. Avant le geste, on vise en tournant le téléphone (ou aux flèches) ; poser le pouce verrouille la direction, que plus aucun mouvement ne change (`lacet`, `maxLacet`, `viseMini`, `avantPouce`).
+- **Puissance** : la même jauge que le golf (`creerJauge` de `public/golf/manette/swing.js`). Elle suit l'angle du bras en arrière, à la montée comme à la descente, et se bloque dès que le bras part vers l'avant ; la vitesse du balancement n'y change rien. Elle se lit en mètres (pleine : `PORTEE`, 12 m) : repère blanc = distance à atteindre, pointillés bleus = dernier lancer, pour le refaire.
 - **Espace de test** : bouton « Tester et régler mon lancer » du menu (`manette/atelier.js`) : courbes des capteurs, étapes, puissance, essais mesurés, sensibilité. `?dev=1` ajoute le diagnostic, `?dev=0` l'enlève.
 - **Régler le jeu** :
   - sensibilité : curseur de l'espace de test, ou `REGLAGES` dans `geste.js` (`seuil`, `mini`, `recul`, `dureeRecul`, `avance`, `main`, `filtre`)
-  - puissance : curseur « Puissance », ou `COURBE` (progression), `AIDES` et `AIDE_MAX` (coup de pouce près de la bonne force) dans `regles.js`
+  - puissance : curseur « Puissance », `pleine` dans `geste.js` (degrés de recul pour remplir la jauge), ou `PORTEE`, `AIDES` et `AIDE_MAX` (coup de pouce près de la bonne force) dans `regles.js`
   - terrain : `SOL` dans `regles.js` (`roule` = frein du gravier, `glisse`, `vite`, `rebond`, `grain`) ; chocs : `METAL`
 - **Un seul fichier HTML** : `public/petanque-le-choc-des-boules.html`, fabriqué par `npm run petanque` depuis `outils/petanque/`. À refaire après chaque changement (un test le vérifie).
 - **Régler l'image**, dans l'ordre des six effets :

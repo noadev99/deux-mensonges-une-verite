@@ -95,14 +95,12 @@
   }
   const LISSE = { ...PLAT }; // terrain plat, sans bord : seule la distance compte
 
-  // ═══ Du geste au lancer ═══ r : vitesse du bras comparée au geste d'étalonnage, qui vaut une demi-portée à REF mètres.
-  // ⚙️ COURBE : progression de la force. 1 = la boule suit exactement la vitesse du bras ; plus petit = plus tolérant. Geste lent, lancer court ; geste vif, lancer puissant.
-  // ⚙️ AIDES : coup de pouce au dosage quand le geste est DÉJÀ proche de la bonne force (part de l'écart gardée ; 1 = aucune aide). Il s'efface à mesure que l'écart grandit, et disparaît à AIDE_MAX.
-  const REF = 8, COURBE = 0.85, AIDES = { pointer: 0.5, tirer: 0.35, cochonnet: 0.6 }, AIDE_MAX = 0.3;
-  const puissanceGeste = (r) => ideal('demi', REF) * borne(r, 0.15, 3) ** COURBE;
+  // ═══ Du geste au lancer ═══ j : jauge chargée en reculant le bras, de 0 à 1. Elle se lit en mètres, quel que soit le lancer choisi : pleine, elle vaut PORTEE mètres.
+  // ⚙️ AIDES : coup de pouce au dosage quand la jauge est DÉJÀ proche de la bonne force (part de l'écart gardée ; 1 = aucune aide). Il s'efface à mesure que l'écart grandit, et disparaît à AIDE_MAX.
+  const REF = 8, PORTEE = 12, AIDES = { pointer: 0.5, tirer: 0.35, cochonnet: 0.6 }, AIDE_MAX = 0.3;
   function lancerDe(geste, { cercle, sens, cible }) {
     const s = STYLES[geste.s] ? geste.s : 'demi', f = STYLES[s].famille, D = hyp(cible[0] - cercle[0], cible[1] - cercle[1]), v0 = ideal(s, D); let v = geste.v;
-    if (geste.r) { const e = puissanceGeste(geste.r) / v0 - 1, a = AIDES[f]; v = v0 * (1 + e * (a + (1 - a) * borne(Math.abs(e) / AIDE_MAX))); }
+    if (geste.j) { const e = ideal(s, borne(geste.j) * PORTEE) / v0 - 1, a = AIDES[f]; v = v0 * (1 + e * (a + (1 - a) * borne(Math.abs(e) / AIDE_MAX))); }
     return { s, v: borne(v, 1.2, 13.5), cap: versCible(cercle, sens, cible) + borne(Number(geste.d) || 0, -0.35, 0.35), dl: borne(Number(geste.l) || 0, -7, 7), effet: borne(Number(geste.e) || 0, -1, 1) };
   }
 
@@ -195,5 +193,5 @@
     return { ...lancerDe({ s, v: v * (1 + gauss(r) * N.v), d: d + gauss(r) * N.cap }, { ...base, cible: but }), cible: null };
   }
   const EQUIPES = [{ nom: 'Les Cigales', couleur: '#e0992e' }, { nom: 'Les Mistrals', couleur: '#2f7fb8' }], COULEURS = ['#e0992e', '#2f7fb8', '#5c9440', '#c4513a', '#8a63b0', '#d9c23c', '#2f9e93', '#d9738f'];
-  return { G, DT, IMAGE, R, RC, LONG, LARGE, PLANCHE, MIN, MAX, REF, STYLES, SOL, METAL, AIDES, COURBE, AIDE_MAX, EGAL, puissanceGeste, NIVEAUX, NOMS, EQUIPES, COULEURS, V0, V1, force, vitesse, borne, hasard, gauss, creerTerrain, corps, pas, depart, versCible, apercu, ideal, lancerDe, simuler, position, rejeu, ESSAI, essai, aMesurer, ecart, dotation, creerPartie, jouerIa };
+  return { G, DT, IMAGE, R, RC, LONG, LARGE, PLANCHE, MIN, MAX, REF, STYLES, SOL, METAL, AIDES, PORTEE, AIDE_MAX, EGAL, NIVEAUX, NOMS, EQUIPES, COULEURS, V0, V1, force, vitesse, borne, hasard, gauss, creerTerrain, corps, pas, depart, versCible, apercu, ideal, lancerDe, simuler, position, rejeu, ESSAI, essai, aMesurer, ecart, dotation, creerPartie, jouerIa };
 });
