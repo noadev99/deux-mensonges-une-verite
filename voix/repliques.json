@@ -104,6 +104,13 @@
       "final": [["Un seul geste. Et tout est dit.", "neutre"], ["La lame a parlé.", "neutre"], ["L'honneur est sauf. Pour l'un des deux.", "moquerie"]],
       "end": [["Le vent retombe. Le jardin se souviendra de ce nom.", "neutre"], ["Rengainez vos sabres. Le tournoi est terminé.", "neutre"]]
     } },
+    "petanque": { "perso": "bernard", "evenements": {
+      "intro": [["Quel bonheur, cette place de village. De l'ombre, une fontaine, et un joli gravier. Sortez les boules.", "neutre"]],
+      "equipes": [["Voici les joueurs. Ils ont l'air très sûrs d'eux. Nous verrons bien.", "moquerie"], ["Les équipes sont prêtes. Et le café d'en face a déjà fait ses paris.", "moquerie"]],
+      "mesure": [["Oh, c'est très serré. Il faut sortir le mètre.", "suspense"], ["À l'œil nu, impossible à dire. Ne touchez plus à rien.", "suspense"], ["Silence sur la place. On mesure.", "suspense"], ["Voilà qui se joue à quelques millimètres.", "suspense"]],
+      "mene": [["La mène est terminée. Comptons les points.", "neutre"], ["On ramasse les boules, et on change de côté.", "neutre"], ["Belle mène. Un peu de poussière, beaucoup d'élégance.", "joie"], ["Eh bien, le cochonnet n'a pas eu une vie facile.", "moquerie"]],
+      "end": [["La partie est finie. Les vaincus offrent le sirop.", "moquerie"], ["Quelle partie. Même les cigales se sont tues pour regarder.", "joie"]]
+    } },
     "sorciers": { "perso": "ombre", "evenements": {
       "intro": [["Bienvenue à l'académie. Ce soir, la magie va choisir son maître.", "suspense"]],
       "tableau": [["Deux noms viennent de s'inscrire dans le grimoire.", "suspense"], ["Que les prochains sorciers descendent dans l'arène.", "suspense"], ["Les bougies tremblent. Un nouveau duel approche.", "suspense"]],
