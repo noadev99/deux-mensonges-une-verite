@@ -256,6 +256,10 @@ const ICONS = (() => {
       <path d="M14 56l4-9h20l4 9z" fill="#ffc23d"/><circle cx="28" cy="31" r="18" fill="#7a4be0"/><path d="M28 19l3.500 8 8.500.8-6.500 5.500 2 8.300-7.500-4.400-7.500 4.400 2-8.300-6.500-5.500 8.500-.8z" fill="#ffe3a0" stroke-width="2.500"/>
       <path d="M60 44L46 24" stroke-width="7"/><path d="M60 44L46 24" stroke="#c4622d" stroke-width="3"/><path d="M45 8l2 6 6 1-5 4 1 6-4-4-5 3 1-6-4-4 6-1z" fill="#ffc23d" stroke-width="2.500"/>`),
 
+    // 🎾 raquette et balle
+    tennis: art(`
+      <path d="M31 38l-19 20" stroke-width="7"/><path d="M31 38l-19 20" stroke="#d8433a" stroke-width="3"/><ellipse cx="39" cy="24" rx="16" ry="20" transform="rotate(42 39 24)" fill="#fdf6e6"/><path d="M27 16l24 20M33 9l22 19M24 25l19 16M50 10L27 35M56 17L35 41" stroke-width="1.800"/>
+      <circle cx="50" cy="50" r="9" fill="#d9f03c"/><path d="M43 45q7 4 5 13M57 45q-7 2-9 0" stroke="#fff" stroke-width="2.200"/>`),
     // ⚪ deux boules d'acier et le cochonnet sur le gravier
     petanque: art(`
       <path d="M5 58q28-9 54 0v3H5z" fill="#d9a766" stroke-width="3"/><circle cx="24" cy="36" r="18" fill="#c9d2dc"/><path d="M8 30q16 9 32-1M8 41q16 9 32-1" stroke-width="3"/><path d="M15 27q3-6 9-6" stroke="#fff" stroke-width="3.500"/>

@@ -1,0 +1,31 @@
+// Déroulement du tennis côté serveur : horloge simulée, joueurs simulés.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
+const R = createRequire(import.meta.url), J = R('../games/tennis.js'), B = R('../public/tennis/regles.js');
+function table(n, options = {}) {
+  const joueurs = Array.from({ length: n }, (_, i) => ({ id: `h${i}`, name: `Joueur ${i}`, co: true })), S = { t: 1.8e12, l: [], k: 0, fini: null };
+  const ctx = { heure: () => S.t, players: () => joueurs, connected: () => joueurs.filter((p) => p.co), player: (id) => joueurs.find((p) => p.id === id), option: (k) => ({ format: 'eclair', epreuve: 'match', aide: 'large', niveau: 'amateur', surface: 'dur', equipe: 'auto', ...options })[k], schedule: (ms, f) => S.l.push({ t: S.t + ms, f, k: S.k++ }), buzz() {}, endGame: (s) => { S.fini = s || {}; } };
+  const g = J.create(ctx), agir = (id, type, v) => J.onAction(ctx, g, id, type, v, { isHost: id === 'h0' }), plus = (t, f) => S.l.push({ t: Math.max(S.t, t), f, k: S.k++ });
+  const avancer = () => { if (!S.l.length) return false; S.l.sort((a, b) => a.t - b.t || a.k - b.k); const m = S.l.shift(); S.t = Math.max(S.t, m.t); m.f(); return true; };
+  return { ctx, g, S, joueurs, agir, plus, avancer, etat: () => J.stateFor(ctx, g) };
+}
+// chaque humain sert et frappe avec un petit écart de timing ; hab = null : ne frappe jamais
+function jouer(t, { hab = 0.05, max = 60000, chaque } = {}) {
+  let vu = 0, sv = null, n = 0; const vus = new Set(); while (!t.S.fini && n++ < max && t.avancer()) {
+    const g = t.g; vus.add(g.phase); chaque?.(g); if (hab == null) continue; const alea = () => (Math.random() + Math.random() - 1) * hab * 1500;
+    if (g.coup && g.coup.n !== vu) { vu = g.coup.n; const r = g.coup.rec; if (r?.h) { const at = g.coup.t0 + r.t * 1000 + alea(); t.plus(at + 50, () => t.agir(r.j, 'frappe', { at, f: 0.6, d: Math.random() - 0.5, g: 'coup', l: 0.4, c: 0 })); } }
+    if (g.phase === 'service' && g.sv && !g.sv.ia && g.sv !== sv) { sv = g.sv; const s = g.sv; t.plus(t.S.t + 700, () => { t.agir(s.j, 'lancer'); if (!s.tc) return; const at = s.tc + alea(); t.plus(at + 50, () => t.agir(s.j, 'frappe', { at, f: 0.6, d: 0, l: 0.3, c: 0 })); }); }
+  } return vus;
+}
+test('de un à huit joueurs, chacun entre dans un camp, le match va au bout', () => { for (let n = 1; n <= 8; n++) { const t = table(n, { epreuve: 'auto' }); t.agir('h0', 'partie'); const l = t.g.camps.flatMap((c) => c.joueurs); for (const p of t.joueurs) assert.equal(l.filter((x) => x === p.id).length, 1, `${n} : ${p.id}`); jouer(t); assert.ok(t.S.fini, `${n} joueurs : ${t.g.phase}`); assert.ok(t.g.vainqueur != null); } });
+test('tournois à 4, 8 et 16, en simple et en double', () => { for (const [epreuve, n] of [['t4', 4], ['t8', 8], ['t16', 16]]) for (const equipe of ['simple', 'double']) { const t = table(2, { epreuve, equipe }); t.agir('h0', 'partie'); assert.equal(t.g.camps.length, n); assert.ok(t.g.camps.every((c) => c.joueurs.length === (equipe === 'double' ? 2 : 1))); jouer(t); assert.ok(t.S.fini, `${epreuve} ${equipe}`); assert.ok(t.g.tab.tours.flat().every((m) => m.g != null)); } });
+test('un joueur qui ne bouge pas ne bloque jamais la partie', () => { const t = table(2, { equipe: 'simple' }); t.agir('h0', 'partie'); jouer(t, { hab: null }); assert.ok(t.S.fini); });
+test('un téléphone qui disparaît en plein match ne bloque rien', () => { const t = table(2, { equipe: 'simple' }); t.agir('h0', 'partie'); let coupe = false; jouer(t, { chaque: (g) => { if (!coupe && g.phase === 'echange') { coupe = true; t.joueurs[1].co = false; J.onPlayersChanged(t.ctx, t.g); } } }); assert.ok(coupe && t.S.fini); });
+test('on ne frappe ni à la place d\'un autre, ni deux fois, ni avec des valeurs absurdes', () => {
+  const t = table(2, { equipe: 'simple' }); t.agir('h0', 'partie'); while (t.g.phase !== 'service') t.avancer(); const j = t.g.sv.j, autre = j === 'h0' ? 'h1' : 'h0'; t.agir(autre, 'lancer'); assert.ok(!t.g.sv.toss); t.agir(j, 'lancer'); assert.ok(t.g.sv.toss); const n = t.g.coup?.n || 0; t.agir(autre, 'frappe', { at: t.g.sv.tc, f: 0.5, d: 0 }); assert.equal(t.g.coup?.n || 0, n);
+  for (const v of [null, 5, {}, { at: 'x', f: NaN, d: Infinity, l: {}, c: [] }, { at: 1e99, f: 1e9, d: -1e9 }]) t.agir(j, 'frappe', v); assert.ok(!/null,null|NaN/.test(JSON.stringify(t.etat().coup?.b || ''))); jouer(t); assert.ok(t.S.fini);
+});
+test('deux joueurs très réguliers : la fatigue finit par départager', () => { const t = table(2, { equipe: 'simple', format: 'rapide' }), l = []; let r = null; t.agir('h0', 'partie'); jouer(t, { hab: 0.02, chaque: (g) => { if (g.res && g.res !== r) { r = g.res; l.push(r.frappes || 0); } } }); assert.ok(t.S.fini); assert.ok(Math.max(...l) < 70 && l.reduce((a, b) => a + b, 0) / l.length < 32, `${l}`); });
+test('meilleur timing, meilleur résultat', () => { const gagne = (hab) => { let k = 0; for (let i = 0; i < 12; i++) { const t = table(1, { niveau: 'pro', format: 'eclair' }); t.agir('h0', 'partie'); jouer(t, { hab }); k += t.g.camps[t.g.vainqueur].joueurs.includes('h0') ? 1 : 0; } return k; }, a = gagne(0.04), b = gagne(0.24); assert.ok(a > b + 2, `${a} contre ${b}`); });
+test('l\'entraînement : la machine lance des balles, puis la partie part quand tous sont prêts', () => { const t = table(2); t.agir('h0', 'next'); assert.equal(t.g.phase, 'practice'); let balles = 0, der = 0; for (let i = 0; i < 40; i++) { t.avancer(); if (t.g.coup && t.g.coup.n !== der) { der = t.g.coup.n; balles++; } } assert.ok(balles > 2); t.agir('h0', 'ready', true); t.agir('h1', 'ready', true); assert.notEqual(t.g.phase, 'practice'); });
+test('seul l\'hôte change les réglages', () => { const t = table(2); t.agir('h1', 'surface', 'gazon'); assert.equal(t.g.surface, 'dur'); t.agir('h0', 'surface', 'gazon'); assert.equal(t.g.surface, 'gazon'); t.agir('h0', 'surface', 'lune'); assert.equal(t.g.surface, 'gazon'); });
+test('l\'état envoyé reste léger', () => { const t = table(8, { epreuve: 't16', equipe: 'double' }); t.agir('h0', 'partie'); let max = 0, n = 0; jouer(t, { max: 900, chaque: () => { if (n++ % 5 === 0) max = Math.max(max, JSON.stringify(t.etat()).length); } }); assert.ok(max < 14000, `${max} octets`); });

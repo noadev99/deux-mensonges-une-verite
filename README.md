@@ -115,6 +115,17 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
   6. étalonnage : `STYLE.contraste`, `saturation`, `vignette`, `grain`, `moteur/scene.js`
 - **Tests** : `npm run test:samourai` (règles et gestes), `npm run test:samourai:partie -- android` ou `iphone` (tournoi avec téléphones simulés), `node tests/samourai-doigt.mjs` (sans télé, au doigt).
 
+## 🎾 Le Tennis : Grand Chelem (3D)
+
+De 1 à 8 joueurs, en simple, en double ou en tournoi (4, 8 ou 16). Le personnage court tout seul ; le téléphone est la raquette et ne commande que la frappe.
+
+- **Règles et physique** : `public/tennis/regles.js`, le même fichier pour le serveur et les écrans (air, Magnus, rebond par surface, filet, déplacements, ordinateur, score, tableau). Un coup est décrit par son départ : chacun recalcule la même trajectoire.
+- **Serveur** : `games/tennis.js`. Le téléphone envoie l'heure exacte du contact, la force, la direction et l'effet ; le serveur juge le timing.
+- **Geste** : `public/tennis/manette/geste.js` (étalonnage en trois coups, secousses refusées), au doigt si le téléphone n'a pas de capteur.
+- **Écran** : `public/tennis/ecran.js`, `stade.js`, `joueur.js`, `scene.js` ; tout est dessiné par le code, sans fichier externe.
+- **Un seul fichier** : `npm run tennis` refait `public/tennis-grand-chelem.html` (à relancer après chaque changement).
+- **Tests** : `npm run test:tennis`, puis `node tests/tennis-partie.mjs android tv` (ou `iphone`, `sans`) pour un vrai match avec capteurs simulés.
+
 ## ⚪ La Pétanque : le Choc des boules (3D)
 
 - **Écran partagé** : `public/petanque/ecran.js` (chef d'orchestre : caméras, rejeu des lancers, ralenti des tirs, mesure), `scene.js` (rendu), `place.js` (place du village), `personnage.js` (joueurs et public), `matieres.js`, `interface.js` (tableau de boulodrome, plan, mesure), `sons.js`. Tout est modélisé, peint et sonorisé par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
@@ -170,7 +181,7 @@ L'écran calcule la course, le serveur garde salons, joueurs, points et classeme
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).
 
 ## 🗣️ Les voix des personnages
-Dix personnages présentent, arbitrent et commentent les 35 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
+Dix personnages présentent, arbitrent et commentent les 36 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
 
 ## 🔊 Les bruitages
 

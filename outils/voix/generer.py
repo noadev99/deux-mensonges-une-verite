@@ -88,6 +88,7 @@ PHRASES = {   # une phrase qui appelle l'émotion : c'est elle qui donne le jeu 
 
 
 def mots(t):
+    for a, b in (("40", " quarante "), ("30", " trente "), ("15", " quinze "), ("0", " zéro ")): t = re.sub(rf"(?<!\d){a}(?!\d)", b, t)      # la transcription écrit les scores en chiffres
     t = re.sub(r"\d+", lambda n: {"10": "dix", "30": "trente", "60": "soixante"}.get(n[0], n[0]), t)
     t = unicodedata.normalize("NFD", t.lower().replace("œ", "oe"))
     return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()

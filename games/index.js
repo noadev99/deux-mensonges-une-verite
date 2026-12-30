@@ -33,6 +33,7 @@ const list = [
   require('./samourai'),
   require('./sorciers'),
   require('./petanque'),
+  require('./tennis'),
   require('./braquage'),
   require('./funambule'),
   require('./golf'),
