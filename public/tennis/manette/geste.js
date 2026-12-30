@@ -14,7 +14,7 @@ export const REGLAGES = {
   secousses: 3, dSecousses: 0.5,     // autant d'allers-retours en une demi-seconde : le téléphone est secoué
   chute: 0.88, repos: 0.3,           // le contact est reconnu quand la vitesse retombe à 88 % ; temps mort après une frappe
   doute: 0.2,                        // coup donné à l'envers du côté attendu : on attend de voir si c'était l'élan
-  force: 7, force0: 3.4, force1: 11,  // vitesse d'un coup normal, apprise peu à peu entre ces bornes
+  force: 7, force0: 3.4, force1: 17,  // vitesse d'un coup normal, apprise peu à peu entre ces bornes
   angle: 48, lob: 46, amorti: -42,   // degrés pour viser la ligne de côté ; pente d'un lob, d'un amorti
   torsion: 60, pente: 75,            // degrés de poignet, ou de pente, pour un effet complet
   recentre: 4, ecart: 35,            // au repos, « droit devant » se recale tout seul s'il est à moins de 35° : le gyroscope dérive toujours un peu
@@ -41,7 +41,7 @@ export function creerRaquette({ surFrappe = () => {}, surRefus = () => {}, surLe
     const sg = (B.gauche ? -1 : 1) * (B.service ? 1 : B.main || 1), brut = -c.tors * sg, to = brut - B.tors0, l = borne(to / K.torsion + (g === 'coup' && !B.service ? pe / K.pente : 0), -1, 1), dd = borne(d / K.angle, -1, 1);
     vers('fini'); if (surFrappe({ t: c.t, f, d: dd, g, l: Math.abs(l) < 0.12 ? 0 : l, c: borne((dd * Math.abs(to)) / K.torsion, -1, 1), v: c.v, angle: d, pente: pe, torsion: to }) === false) return vers('pret');
     mort = K.repos; der = { T: c.T, v: c.v };
-    garde(forces, c.v); if (forces.length >= 3) B.ref += (borne(med(forces), K.force0, K.force1) - B.ref) * 0.3; garde(torsions, brut); if (torsions.length >= 4) B.tors0 += (borne(med(torsions), -35, 35) - B.tors0) * 0.2;
+    garde(forces, c.v); B.ref += (borne(med(forces), K.force0, K.force1) - B.ref) * (forces.length < 4 ? 0.5 : 0.3); garde(torsions, brut); if (torsions.length >= 4) B.tors0 += (borne(med(torsions), -35, 35) - B.tors0) * 0.2;
     // trois frappes de suite loin sur le même côté : la personne s'est tournée, son « devant » aussi
     if (Math.abs(pe) < 45) { ecarts.push(reel); if (ecarts.length > 3) ecarts.shift(); if (ecarts.length === 3 && ecarts.every((x) => Math.abs(x) > 62 && x * reel > 0)) { B.cap = ecartA(B.cap + med(ecarts)); ecarts = []; } else if (g === 'coup' && Math.abs(reel) < 50) B.cap = ecartA(B.cap + reel * 0.08); }
   }
