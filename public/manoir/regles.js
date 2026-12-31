@@ -6,14 +6,14 @@
   const DT = 1 / 30, PI = Math.PI;
   const REGLES = {
     duree: 240, marche: 2.35, rayon: 0.28,
-    lampe: { portee: 7.2, demi: 0.36, seuil: 0.13, autonomie: 55, recharge: 0.24, dynamo: 0.012, plafondDynamo: 0.2 },   // demi : demi-ouverture du faisceau (radians) ; seuil : lumière qu'il faut pour voir le spectre
-    bougie: { distance: 1.45, recharge: 2.2 },
+    lampe: { portee: 7.2, demi: 0.36, seuil: 0.13, autonomie: 75, recharge: 0.24, dynamo: 0.02, plafondDynamo: 0.2 },   // demi : demi-ouverture du faisceau (radians) ; seuil : lumière qu'il faut pour voir le spectre
+    bougie: { distance: 1.7, recharge: 2.2 },
     fantome: { eclaire: 0.62, murs: 0.6, chasse: 2, absence: 9, touche: 1.05, sommeil: 15 },
     delivrer: 3, immunite: 3.5, passage: 1.6, claquee: 4,
     pouvoirs: { frisson: 24, esprit: 20, leurre: 26 }, frisson: { rayon: 5.5, duree: 2.6 },
   };
   // équilibre selon le nombre d'explorateurs (1 à 7) : vitesse du spectre, attente entre deux personnes figées, attente entre deux bougies soufflées, temps pour allumer (s)
-  const EQUILIBRE = [null, [2.2, 24, 22, 4], [2.35, 19, 17, 4.2], [2.6, 9, 11, 4.8], [2.9, 4.6, 6, 5.6], [3.04, 3, 4.5, 6.2], [3.35, 1.4, 2.8, 7], [4, 0.4, 1.5, 8.4]];
+  const EQUILIBRE = [null, [2.2, 24, 22, 4], [2.4, 18, 16, 4.5], [2.7, 8, 10, 5.2], [3.02, 4, 5.5, 5.8], [3.2, 2.4, 3.8, 6.8], [3.5, 1.2, 2.5, 8], [4.1, 0.4, 1.4, 9]];
   const NIVEAUX = { discret: { vit: 0.93, cd: 1.35, touche: 0.95 }, normal: { vit: 1, cd: 1, touche: 1 }, redoutable: { vit: 1.07, cd: 0.75, touche: 1.1 } };
   const ACTES = ['', 'Allumer', 'Passage secret', 'Toucher', 'Souffler'];
   const ecart = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), r2 = (v) => Math.round(v * 100) / 100;
@@ -39,10 +39,12 @@
       const parPiece = {}; for (const c of melanger(M.CACHETTES)) (parPiece[c.p] ||= []).push(c); const haut = melanger(['bleue', 'enfant', 'palier', 'madame', 'grise', 'couloir']), bas = melanger(['biblio', 'hall', 'salon']), dev = melanger(['manger', 'entree', 'cave']);
       const l = [haut[0], haut[1], bas[0], dev[0]], reste = melanger([haut[2], bas[1], dev[1]]); l.push(reste[0]); return l.map((p) => parPiece[p][0]);
     }
+    if (essai) for (const q of bougies) q.vue = true;   // à l'entraînement, les bougies sont sur le plan
     if (essai) for (const j of J) if (j.robot) { j.gele = 1; j.on = false; j.x = 2.6; j.z = -0.6; }   // un mannequin figé, pour apprendre à délivrer
     const spectral = !!(F.j || essai), explorateurs = () => J.filter((j) => j !== F.j);
 
-    // ─── Commandes d'un téléphone ─── x, y : joystick · h : direction de la lampe + 10 · a : agir · b : lampe · c : appeler · d : (fantôme) leurre
+    // ─── Commandes d'un téléphone ─── x, y : joystick · a : agir (on peut rester appuyé) · b : lampe, ou pouvoir du fantôme · h : direction de la lampe + 10, seulement à l'arrêt (en marchant, elle éclaire devant soi)
+    // c et d ne servent plus qu'aux robots
     function commander(id, c) {
       const j = parId.get(id); if (!j || !c) return; const n = (v) => borne(Number(v) || 0, -1, 1), q = j.c; q.x = n(c.x); q.y = n(c.y); const l = Math.hypot(q.x, q.y); if (l > 1) { q.x /= l; q.y /= l; }
       q.a = !!c.a; q.b = !!c.b; q.c = !!c.c; q.d = !!c.d; const h = Number(c.h); q.h = Number.isFinite(h) && h > 5 && h < 15 ? h - 10 : null;
@@ -63,21 +65,32 @@
       if (j.cache > 0) { j.cache -= DT; if (j.cache <= 0) { j.x = j.vers.x; j.z = j.vers.z; j.vers = null; evt('sortie', { x: r2(j.x), z: r2(j.z) }); } j.vit = 0; j.acte = 0; return; }
       const b = humain ? front(j, 'b') : c.b, cc = humain ? front(j, 'c') : c.c;
       if (j.gele) { j.vit = 0; j.acte = 0; j.on = false; return; }
-      if (j.off > 0) { j.off -= DT; if (j.off <= 0) j.on = j.rallume && j.bat > 0; } else if (b) { j.on = !j.on && j.bat > 0.005; evt('clic', { i: j.i, on: j.on ? 1 : 0, x: r2(j.x), z: r2(j.z) }); }
+      if (j.off > 0) { j.off -= DT; if (j.off <= 0) j.on = j.rallume && j.bat > 0; } else if (j.vide && j.bat >= REGLES.lampe.plafondDynamo) { j.vide = false; j.on = true; } else if (b) { j.vide = false; j.on = !j.on && j.bat > 0.005; evt('clic', { i: j.i, on: j.on ? 1 : 0, x: r2(j.x), z: r2(j.z) }); }
       if (cc && !j.appel) { j.appel = 2.5; evt('appel', { i: j.i, x: r2(j.x), z: r2(j.z) }); }
-      const l = Math.hypot(c.x, c.y), v = l > 0.12 ? REGLES.marche * Math.min(1, l) : 0, ax = j.x, az = j.z; if (v) { j.x += (c.x / l) * v * DT; j.z += (c.y / l) * v * DT; } pousser(j, REGLES.rayon, murs); j.vit = Math.hypot(j.x - ax, j.z - az) / DT; if (v && j.vit > 0.25) { j.cap += ecart(j.cap, Math.atan2(c.y, c.x)) * Math.min(1, DT * 10); }
-      const but = c.h != null ? c.h : v ? Math.atan2(c.y, c.x) : j.la, e = ecart(j.la, but); j.la = Math.atan2(Math.sin(j.la + borne(e, -9 * DT, 9 * DT)), Math.cos(j.la + borne(e, -9 * DT, 9 * DT)));
+      const l = Math.hypot(c.x, c.y), v = l > (humain ? 0.3 : 0.12) ? REGLES.marche * Math.min(1, humain ? l / 0.75 : l) : 0, ax = j.x, az = j.z; /* effleurer le joystick : on tourne sans marcher */ if (v) { j.x += (c.x / l) * v * DT; j.z += (c.y / l) * v * DT; } pousser(j, REGLES.rayon, murs); if (humain && v && Math.hypot(j.x - ax, j.z - az) < v * DT * 0.6) seuil(j, c, v); j.vit = Math.hypot(j.x - ax, j.z - az) / DT; if (v && j.vit > 0.25) { j.cap += ecart(j.cap, Math.atan2(c.y, c.x)) * Math.min(1, DT * 10); }
+      let but = c.h != null && !(humain && v) ? c.h : l > 0.12 ? Math.atan2(c.y, c.x) : j.la; if (humain && j.on) but = aider(j, but); const e = ecart(j.la, but); j.la = Math.atan2(Math.sin(j.la + borne(e, -9 * DT, 9 * DT)), Math.cos(j.la + borne(e, -9 * DT, 9 * DT)));
       // la pile
       const L = REGLES.lampe, pres = bougies.some((q) => q.etat === 2 && Math.hypot(q.x - j.x, q.z - j.z) < REGLES.bougie.recharge); const avant = j.bat; if (j.on) j.bat -= DT / L.autonomie; else if (j.bat < L.plafondDynamo) j.bat = Math.min(L.plafondDynamo, j.bat + L.dynamo * DT); if (pres) { j.bat += L.recharge * DT; if (avant < 0.96 && !j.charge) { j.charge = true; evt('recharge', { x: r2(j.x), z: r2(j.z) }); } } if (!pres || j.bat > 0.98) j.charge = false;
-      j.bat = borne(j.bat, 0, 1); if (j.on && j.bat <= 0) { j.on = false; evt('vide', { i: j.i, x: r2(j.x), z: r2(j.z) }); }
+      j.bat = borne(j.bat, 0, 1); if (j.on && j.bat <= 0) { j.on = false; j.vide = true; evt('vide', { i: j.i, x: r2(j.x), z: r2(j.z) }); }
       // ce que ferait le bouton
       const q = procheBougie(j, 0); const ps = q ? null : procheSecret(j); j.acte = q ? 1 : ps ? 2 : 0;
       if (q && c.a) { if (!q.main || q.main === j || !q.main.c?.a) { q.main = j; } if (!q.etat) { q.etat = 1; evt('craque', { k: q.k }); } q.tient = S.t; if (q.main === j || humain) { q.prog += DT / (essai ? 2.5 : ALLUMER); } if (q.prog >= 1) allumer(q, j); }
       if (ps && (humain ? front(j, 'a') : c.a)) { j.cache = REGLES.passage; j.vers = ps; evt('secret', { x: r2(j.x), z: r2(j.z), x2: r2(ps.x), z2: r2(ps.z) }); } else if (humain) j.p.a = c.a;
     }
+    // on bute à côté d'une porte : on glisse vers l'ouverture
+    function seuil(j, c, v) {
+      for (const p of M.PORTES) { const x = p.ax === 'x', le = x ? p.x - j.x : p.z - j.z, de = x ? p.z - j.z : p.x - j.x, va = x ? c.y : c.x; if (Math.abs(de) > 0.9 || Math.abs(le) > p.l / 2 + 0.8 || Math.abs(va) < 0.5 || va * de <= 0) continue; const s = Math.sign(le) * Math.min(Math.abs(le), v * 0.8 * DT); if (x) j.x += s; else j.z += s; pousser(j, REGLES.rayon, murs); return; }
+    }
+    // la lampe se cale sur une personne figée presque visée ; elle aide aussi, à moitié, à suivre un spectre que tout le monde voit déjà
+    function aider(j, but) {
+      let m = null, d = 0.6; for (const o of J) { if (o === j || !o.gele || Math.hypot(o.x - j.x, o.z - j.z) > 5.5) continue; const e = Math.abs(ecart(but, Math.atan2(o.z - j.z, o.x - j.x))); if (e < d && voit(j.x, j.z, o.x, o.z, murs)) { d = e; m = o; } }
+      if (m) return Math.atan2(m.z - j.z, m.x - j.x);
+      if (spectral && F.absent <= 0 && F.vu > 0.3 && Math.hypot(F.x - j.x, F.z - j.z) < 6.5) { const e = ecart(but, Math.atan2(F.z - j.z, F.x - j.x)); if (Math.abs(e) < 0.6 && voit(j.x, j.z, F.x, F.z, murs)) return but + e * 0.5; }
+      return but;
+    }
     const procheBougie = (o, etat) => { let m = null, d = REGLES.bougie.distance; for (const q of bougies) { if (etat ? q.etat !== 2 : q.etat === 2) continue; const e = Math.hypot(q.x - o.x, q.z - o.z); if (e < d) { d = e; m = q; } } return m; };
     function procheSecret(j) { for (const p of M.PASSAGES) { if (Math.hypot(p.a.x - j.x, p.a.z - j.z) < 0.75) return p.b; if (Math.hypot(p.b.x - j.x, p.b.z - j.z) < 0.75) return p.a; } return null; }
-    function allumer(q, j) { q.etat = 2; q.prog = 1; q.vue = true; q.main = null; j.bougies++; evt('allume', { k: q.k, i: j.i }); }
+    function allumer(q, j) { q.etat = 2; q.prog = 1; q.vue = true; q.main = null; j.bougies++; for (const o of J) if (o === j || (o.c?.a && Math.hypot(q.x - o.x, q.z - o.z) < REGLES.bougie.distance)) o.feu = 1; evt('allume', { k: q.k, i: j.i }); }
 
     // ─── Le spectre ───
     function spectre(c) {
@@ -86,11 +99,17 @@
       const l = Math.hypot(c.x, c.y), dedans = !M.libre(F.x, F.z, 0.05), v = VITESSE * N.vit * (S.derniere ? 1.08 : 1) * (F.vu > 0.1 ? K.eclaire : 1) * (dedans ? K.murs : 1) * (F.prise > 0 ? 0.25 : 1);
       if (l > 0.12) { F.x = borne(F.x + (c.x / l) * Math.min(1, l) * v * DT, M.X0 + 0.4, M.X1 - 0.4); F.z = borne(F.z + (c.y / l) * Math.min(1, l) * v * DT, M.Z0 + 0.4, M.Z1 - 0.4); F.cap += ecart(F.cap, Math.atan2(c.y, c.x)) * Math.min(1, DT * 8); }
       const cible = F.vu < 0.35 ? proie() : null, q = cible ? null : procheBougie(F, 2); F.acte = cible ? 3 : q ? 4 : 0; F.cible = cible;
-      const a = front(F.j, 'a'), b = front(F.j, 'b'), cc = front(F.j, 'c'), d = front(F.j, 'd'), reveil = S.t > K.sommeil || essai;
+      const main = !F.j.robot, a = front(F.j, 'a') || (main && c.a); let b = front(F.j, 'b'), cc = front(F.j, 'c'), d = front(F.j, 'd'); const reveil = S.t > K.sommeil || essai;
+      if (main) { const p = b ? pouvoir() : ''; b = p === 'frisson'; cc = p === 'esprit'; d = p === 'leurre'; }
       if (a && cible && !F.touche) figer(cible); else if (a && q && !F.cd.souffle) { q.etat = 0; q.prog = 0; q.souffle = S.t; F.cd.souffle = SOUFFLE * N.cd; F.prise = 0.7; F.soufflees++; S.soufflees++; evt('souffle', { k: q.k }); }
       if (b && reveil && !F.cd.frisson) { F.cd.frisson = REGLES.pouvoirs.frisson * N.cd; const p = piece(F.x, F.z); for (const j of J) if (!j.gele && Math.hypot(j.x - F.x, j.z - F.z) < REGLES.frisson.rayon) { if (!(j.off > 0)) j.rallume = j.on; j.on = false; j.off = REGLES.frisson.duree; } evt('frisson', { p: p.id }); }
       if (cc && reveil && !F.cd.esprit) { F.cd.esprit = REGLES.pouvoirs.esprit * N.cd; esprit(piece(F.x, F.z)); }
       if (d && reveil && !F.cd.leurre && !F.j.cache) { F.cd.leurre = REGLES.pouvoirs.leurre * N.cd; if (!F.j.gele) geler(F.j); }
+    }
+    // un seul bouton pour les trois pouvoirs : le jeu propose celui qui sert le plus ici, parmi ceux qui sont prêts
+    function pouvoir() {
+      const lampes = J.some((j) => j !== F.j && j.on && !j.gele && Math.hypot(j.x - F.x, j.z - F.z) < REGLES.frisson.rayon), ordre = lampes ? ['frisson', 'esprit'] : ['esprit', 'frisson']; if (S.geles > 0 && !F.j.gele && !F.j.cache) ordre.splice(1, 0, 'leurre');
+      return ordre.find((k) => !F.cd[k]) || ordre.sort((p, q) => F.cd[p] - F.cd[q])[0];
     }
     // toute personne assez proche, sauf celles que l'on vient de délivrer
     function proie() { let m = null, d = REGLES.fantome.touche * N.touche; for (const j of J) { if (j === F.j || j.gele || j.immun > 0 || j.cache > 0) continue; const e = Math.hypot(j.x - F.x, j.z - F.z); if (e < d && voit(F.x, F.z, j.x, j.z, [])) { d = e; m = j; } } return m; }
@@ -105,10 +124,10 @@
     function lumieres() {
       let lum = 0; for (const j of J) { j.vise = null; if (!j.on || j.gele || j.cache > 0) continue;
         if (spectral && F.absent <= 0) { const e = eclairement(j, F.x, F.z, murs); if (e > REGLES.lampe.seuil) { lum = Math.max(lum, e); j.vise = 'f'; } }
-        for (const o of J) if (o !== j && o.gele) { const e = eclairement(j, o.x, o.z, murs); if (e > 0.1) o.eclaire = j; }
+        for (const o of J) if (o !== j && o.gele) { const e = eclairement(j, o.x, o.z, murs); if (e > 0.1) { o.eclaire = j; (o.par ||= new Set()).add(j); } }
         for (const q of bougies) if (!q.vue && (eclairement(j, q.x, q.z, murs) > 0.18 || Math.hypot(q.x - j.x, q.z - j.z) < 1.6)) { q.vue = true; evt('trouve', { k: q.k }); } }
       if (lum) { F.vu = Math.min(1, F.vu + DT * 6 * (0.4 + lum)); F.force = lum; F.lum += DT; if (F.lum >= REGLES.fantome.chasse) chasser(); } else { F.vu = Math.max(0, F.vu - DT * 4); F.lum = Math.max(0, F.lum - DT * 0.7); }
-      for (const o of J) { if (!o.gele) continue; if (o.eclaire) { o.prog += DT / REGLES.delivrer; if (o.prog >= 1) { const j = o.eclaire; o.gele = 0; o.prog = 0; o.immun = REGLES.immunite; o.on = o.bat > 0.02; o.bat = Math.max(o.bat, 0.25); o.on = true; j.delivres++; S.delivres++; evt('delivre', { i: o.i, x: r2(o.x), z: r2(o.z) }); } } else o.prog = Math.max(0, o.prog - DT * 0.12); o.eclaire = null; }
+      for (const o of J) { if (!o.gele) continue; if (o.eclaire) { o.prog += DT / REGLES.delivrer; if (o.prog >= 1) { const j = o.eclaire; o.gele = 0; o.prog = 0; o.immun = REGLES.immunite; o.on = o.bat > 0.02; o.bat = Math.max(o.bat, 0.25); o.on = true; j.delivres++; S.delivres++; for (const p of o.par) p.sauve = 1; o.par = null; evt('delivre', { i: o.i, x: r2(o.x), z: r2(o.z) }); } } else o.prog = Math.max(0, o.prog - DT * 0.12); o.eclaire = null; }
       for (const q of bougies) if (q.etat === 1 && S.t - (q.tient || 0) > 0.15) { q.prog -= DT * 0.7; if (q.prog <= 0) { q.prog = 0; q.etat = 0; q.main = null; } }
     }
 
@@ -133,9 +152,8 @@
     // ═══ L'ordinateur ═══ pour les robots, les téléphones coupés, et le personnage de camouflage
     const VIDE = { x: 0, y: 0, a: false, b: false, c: false, h: null };
     function penser(j) {
-      const a = j.ia ||= { t: 0, but: null, ch: [], pause: 0.4 + R() * 1.6, vus: new Map(), ph: R() * 9, tic: 0, bloque: 0, sx: j.x, sz: j.z, allure: 0.74 + R() * 0.24, don: 1, aide: 1, reg: 0 }, c = { ...VIDE }; if (essai || j.gele || j.cache > 0) { a.but = null; return c; } a.t += DT; const masque = j === F.j;
+      const a = j.ia ||= { t: 0, but: null, ch: [], pause: 0.4 + R() * 1.6, vus: new Map(), ph: R() * 9, tic: 0, bloque: 0, sx: j.x, sz: j.z, allure: 0.95 + R() * 0.05, don: 1, aide: 1, reg: 0 }, c = { ...VIDE }; if (essai || j.gele || j.cache > 0) { a.but = null; return c; } a.t += DT; const masque = j === F.j;
       if (!j.on && !(j.off > 0) && j.bat > 0.16) c.b = R() < 0.05;
-      if (R() < 0.0009) c.c = true;   // appelle les autres de temps en temps, camouflage compris
       // il voit le spectre éclairé : il braque sa lampe (le camouflage fait semblant, avec du retard)
       const vuF = F.j && F.vu > 0.3 && Math.hypot(F.x - j.x, F.z - j.z) < 6.5 && voit(j.x, j.z, F.x, F.z, murs); a.reac = vuF ? (a.reac || 0) + DT : 0;
       if (vuF && a.reac > (masque ? 1.3 : 0.35) && j.on) { const v = Math.atan2(F.z - j.z, F.x - j.x) + 0.1 * Math.sin(a.t * 5) + (masque ? 0.42 : 0); c.h = v; const d = Math.hypot(F.x - j.x, F.z - j.z); if (d < 3) { c.x = -Math.cos(v) * 0.7; c.y = -Math.sin(v) * 0.7; } return c; }
@@ -149,8 +167,8 @@
       if (a.pause > 0) { a.pause -= DT; c.h = j.cap + 1.1 * Math.sin(a.t * 1.7 + a.ph); return c; }
       // marche le long du chemin
       while (a.ch.length && Math.hypot(a.ch[0].x - j.x, a.ch[0].z - j.z) < 0.32) a.ch.shift(); let k = 0; for (let i = Math.min(5, a.ch.length - 1); i > 0; i--) if (droit(j.x, j.z, a.ch[i].x, a.ch[i].z)) { k = i; break; } if (k) a.ch.splice(0, k);
-      const w = a.ch[0] || b, e = Math.hypot(w.x - j.x, w.z - j.z) || 1, v = a.allure * (0.9 + 0.1 * Math.sin(a.t * 0.7 + a.ph)); c.x = ((w.x - j.x) / e) * v; c.y = ((w.z - j.z) / e) * v; const ondul = 0.12 * Math.sin(a.t * 2.3 + a.ph); [c.x, c.y] = [c.x - c.y * ondul, c.y + c.x * ondul];
-      c.h = Math.atan2(c.y, c.x) + 0.5 * Math.sin(a.t * 1.3 + a.ph) * (0.5 + 0.5 * Math.sin(a.t * 0.37));
+      const w = a.ch[0] || b, e = Math.hypot(w.x - j.x, w.z - j.z) || 1, v = a.allure; c.x = ((w.x - j.x) / e) * v; c.y = ((w.z - j.z) / e) * v; const ondul = 0.12 * Math.sin(a.t * 2.3 + a.ph); [c.x, c.y] = [c.x - c.y * ondul, c.y + c.x * ondul];
+      // en marchant, sa lampe éclaire devant lui, comme celle de tout le monde : rien ne trahit un robot
       if ((a.reg += DT) > 1.2) { a.reg = 0; if (Math.hypot(j.x - a.sx, j.z - a.sz) < 0.35) { a.but = null; a.ch = []; a.pause = 0; if (++a.bloque > 3) { a.bloque = 0; a.vus.set(b.k, S.t); } } a.sx = j.x; a.sz = j.z; } return c;
     }
     const droit = (x, z, x2, z2) => { const n = Math.ceil(Math.hypot(x2 - x, z2 - z) / 0.2); for (let i = 1; i <= n; i++) if (!M.libre(x + ((x2 - x) * i) / n, z + ((z2 - z) * i) / n, 0.3)) return false; return true; };
@@ -184,9 +202,9 @@
     // privé : même forme pour tout le monde (r : 0 explorateur, 1 fantôme)
     function prive(id) {
       const j = parId.get(id); if (!j) return null; const f = j === F.j, o = f ? F : j, liste = bougies.map((q) => (q.vue || q.etat === 2 || f ? [r2(q.x), r2(q.z), q.etat, r2(q.prog)] : 0));
-      if (f) return { r: 1, t: r2(S.t), x: r2(F.x), z: r2(F.z), l: r2(F.cap), abs: r2(Math.max(0, F.absent)), vu: r2(F.lum / REGLES.fantome.chasse), a: F.acte, w: [r2(F.acte === 4 ? F.cd.souffle : F.touche), r2(F.cd.frisson), r2(F.cd.esprit), r2(F.cd.leurre)], C: liste, J: J.map((q) => [r2(q.x), r2(q.z), r2(q.la), (q.on ? 1 : 0) | (q.gele ? 2 : 0) | (q === j ? 4 : 0) | (q.cache > 0 ? 8 : 0)]), p: piece(F.x, F.z).nom };
+      if (f) return { r: 1, t: r2(S.t), x: r2(F.x), z: r2(F.z), l: r2(F.cap), abs: r2(Math.max(0, F.absent)), vu: r2(F.lum / REGLES.fantome.chasse), a: F.acte, w: [r2(F.acte === 4 ? F.cd.souffle : F.touche), r2(Math.max(F.cd[pouvoir()], essai ? 0 : REGLES.fantome.sommeil - S.t))], po: ['frisson', 'esprit', 'leurre'].indexOf(pouvoir()), C: liste, J: J.map((q) => [r2(q.x), r2(q.z), r2(q.la), (q.on ? 1 : 0) | (q.gele ? 2 : 0) | (q === j ? 4 : 0) | (q.cache > 0 ? 8 : 0)]), p: piece(F.x, F.z).nom };
       const loin = bougies.filter((q) => q.etat !== 2).map((q) => Math.hypot(q.x - o.x, q.z - o.z)), m = loin.length ? Math.min(...loin) : 99;
-      return { r: 0, t: r2(S.t), x: r2(j.x), z: r2(j.z), l: r2(j.la), on: j.on ? 1 : 0, bat: r2(j.bat), ch: j.charge ? 1 : 0, g: j.gele ? 1 : 0, pr: r2(j.prog), off: j.off > 0 ? 1 : 0, cache: j.cache > 0 ? 1 : 0, a: j.acte, q: r2(procheBougie(j, 0)?.prog || 0), ind: r2(borne(1 - (m - 1) / 11, 0, 1)), C: liste, J: J.filter((q) => q !== j && (q.appel > 0 || q.gele)).map((q) => [r2(q.x), r2(q.z), 0, q.gele ? 2 : 0]), p: piece(j.x, j.z).nom };
+      return { r: 0, t: r2(S.t), x: r2(j.x), z: r2(j.z), l: r2(j.la), on: j.on ? 1 : 0, bat: r2(j.bat), ch: j.charge ? 1 : 0, g: j.gele ? 1 : 0, pr: r2(j.prog), off: j.off > 0 ? 1 : 0, cache: j.cache > 0 ? 1 : 0, a: j.acte, fait: [j.feu || 0, j.sauve || 0],   /* leçon : a déjà aidé à allumer, à délivrer */ q: r2(procheBougie(j, 0)?.prog || 0), ind: r2(borne(1 - (m - 1) / 11, 0, 1)), C: liste, J: J.filter((q) => q !== j && (q.appel > 0 || q.gele)).map((q) => [r2(q.x), r2(q.z), 0, q.gele ? 2 : 0]), p: piece(j.x, j.z).nom };
     }
     return { S, J, F, bougies, attentes: { touche: ATTENTE * N.cd, souffle: SOUFFLE * N.cd }, parId, avancer, commander, image, prive, explorateurs, retirer: (id) => { const j = parId.get(id); if (j) { j.robot = true; j.ia = null; } }, rendre: (id) => { const j = parId.get(id); if (j) { j.robot = false; j.c.h = null; } } };
   }

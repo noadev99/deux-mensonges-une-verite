@@ -1,6 +1,6 @@
 // 👻 Le Manoir : ce fichier relie le salon au jeu 3D (public/manoir/), chargé seulement quand on joue.
 // La télé montre tout le manoir et ne reçoit que des informations publiques. Chaque téléphone montre le même écran sombre, quel que soit le rôle :
-// un plan, un joystick, quatre boutons gris. Le rôle ne se lit qu'en gardant le doigt appuyé.
+// un plan, un joystick, une phrase qui dit quoi faire, un gros bouton et un petit. Le rôle ne se lit qu'en gardant le doigt appuyé.
 (() => {
   const { esc, P, av } = UI, { colorOf, startPad, stopPad } = MANETTE;
   const NOMS = ['craquement', 'grince', 'claque', 'murmure', 'souffle', 'allume', 'craque', 'clic', 'vide', 'recharge', 'gele', 'delivre', 'chasse', 'frisson', 'esprit', 'apparition', 'secret', 'eclair', 'pas', 'appel', 'heure', 'aube', 'defaite', 'revelation', 'vote', 'suspense', 'fond', 'arreter', 'ecouter', 'trouve'];
@@ -31,21 +31,28 @@
 
   // ═══ Le téléphone ═══
   let cadran = null, lampe = null, outils = null, doigt = false;
-  const charger = () => (outils ||= Promise.all([import('/manoir/manette/cadran.js'), import('/manoir/manette/lampe.js')]).then(([c, l]) => { lampe = l.creerLampe({ surAngle: angle }); return { creerCadran: c.creerCadran }; }).catch((e) => { outils = null; console.error(e); UI.toast('Connexion lente : recharge la page'); }));
-  function angle(a) { const p = MANETTE.etatPad(); if (!p) return; p.h = Math.round((a + 10) * 100) / 100; MANETTE.envoyerPad(); }
-  // mêmes places, même gris : seuls les petits mots changent
-  const ACTES = ['—', 'Allumer', 'Passage', 'Toucher', 'Souffler'];
-  function lignes(m, g) {
-    if (!m) return ['…', '']; const n = m.C.filter((q) => q && q[2] === 2).length, b = `${n} bougie${n > 1 ? 's' : ''} sur 5`;
-    if (m.r) return [m.abs > 0 ? `Dispersé · ${Math.ceil(m.abs)} s` : m.p, m.vu > 0.05 ? 'On t\'éclaire : fuis !' : b];
-    return [m.cache ? 'Dans le passage…' : m.g ? 'Figé' : m.p, m.g ? 'Une lampe peut te délivrer' : m.off ? 'La lampe grésille…' : !m.on && m.bat < 0.03 ? 'Lampe vide : trouve une flamme' : m.ch ? 'La lampe se recharge' : g?.practice ? 'Entraînement' : b];
+  const charger = () => (outils ||= Promise.all([import('/manoir/manette/cadran.js'), import('/manoir/manette/lampe.js')]).then(([c, l]) => { lampe = l.creerLampe({ surAngle: angle, marche: () => { const p = MANETTE.etatPad(); return !p || Math.hypot(p.x, p.y) > 0.12; }, ou: () => moi?.l || 0 }); return { creerCadran: c.creerCadran }; }).catch((e) => { outils = null; console.error(e); UI.toast('Connexion lente : recharge la page'); }));
+  function angle(a) { const p = MANETTE.etatPad(); if (!p) return; p.h = a == null ? null : Math.round((a + 10) * 100) / 100; MANETTE.envoyerPad(); }
+  // mêmes places, même gris pour les deux rôles : seuls les petits mots changent
+  const ACTES = ['Rien à portée', 'Allumer', 'Passage', 'Toucher', 'Souffler'], POUVOIRS = ['Éteindre', 'Claquer', 'Se figer'];
+  // l'entraînement : une seule chose à la fois
+  let ecole = null; const ETAPES = ['1 · Marche avec ton pouce, en bas à gauche', '2 · Éclaire Igor pour le délivrer', '3 · Va vers un petit rond du plan', 'Tu sais tout ! Touche « Je suis prêt »'];
+  function lecon(m) {
+    ecole ||= { x: m.x, z: m.z, n: 0, i: 0 }; const e = ecole, d = Math.hypot(m.x - e.x, m.z - e.z); e.x = m.x; e.z = m.z; if (d < 1) e.n += d;
+    if (e.i === 0 && e.n > 2) e.i = 1; if (e.i === 1 && m.fait?.[1]) e.i = 2; if (e.i === 2 && m.fait?.[0]) e.i = 3; return e.i === 2 && m.a === 1 ? '3 · Garde « Allumer » appuyé' : ETAPES[e.i];
+  }
+  // une phrase à la fois : quoi faire maintenant
+  function consigne(m, g) {
+    if (m.r) return m.abs > 0 ? `Dispersé : retour dans ${Math.ceil(m.abs)} s` : m.vu > 0.05 ? 'On t\'éclaire : sors de la lumière' : m.t < 15 ? `Laisse-les se séparer : ${Math.ceil(15 - m.t)} s` : m.a === 3 ? 'Garde « Toucher » appuyé' : m.a === 4 ? 'Tu peux souffler cette bougie' : 'Approche-toi de quelqu\'un';
+    if (m.g) return 'Figé : attends qu\'on t\'éclaire'; if (g?.practice) return lecon(m); if (m.cache) return 'Dans le passage…'; if (m.off) return 'Ta lampe grésille…'; if (!m.on) return m.bat < 0.2 ? 'Lampe vide : elle revient toute seule' : 'Ta lampe est éteinte';
+    return m.a === 1 ? 'Garde « Allumer » appuyé' : m.a === 2 ? 'Un passage secret est ici' : m.J.some((j) => j[3] & 2) ? 'Quelqu\'un est figé : va l\'éclairer' : m.ind > 0.6 ? 'Une bougie est tout près' : 'Cherche une bougie';
   }
   const vus = {}; const mettre = (el, k, v) => { if (el && vus[k] !== v) { vus[k] = v; el.textContent = v; } };
   function peindre() {
-    const el = document.querySelector('.mn-pad'); if (!el || !moi) return; const g = jeuEtat(), m = moi, f = m.r, [a, b] = lignes(m, g), q = (s) => el.querySelector(s); if (vus.el !== el) { for (const k in vus) delete vus[k]; vus.el = el; }
-    mettre(q('.mn-lieu'), 'lieu', a); mettre(q('.mn-info'), 'info', b);
-    const w = f ? m.w : [0, 0, 0, 0], btn = (k, t, pret, att) => { const x = q(`[data-btn="${k}"]`); if (!x) return; mettre(x.querySelector('b'), `b${k}`, t); mettre(x.querySelector('small'), `s${k}`, att > 0 ? `${Math.ceil(att)} s` : ''); x.classList.toggle('prete', !!pret); };
-    btn('a', ACTES[m.a] || '—', m.a > 0 && !(w[0] > 0), m.a || !f ? w[0] : w[0]); btn('b', f ? 'Frisson' : 'Lampe', f ? !w[1] : m.on, w[1]); btn('c', f ? 'Esprit' : 'Appel', !w[2], w[2]); btn('d', f ? 'Leurre' : 'Centrer', !w[3], w[3]);
+    const el = document.querySelector('.mn-pad'); if (!el || !moi) return; const g = jeuEtat(), m = moi, f = m.r, q = (s) => el.querySelector(s); if (vus.el !== el) { for (const k in vus) delete vus[k]; vus.el = el; }
+    mettre(q('.mn-lieu'), 'lieu', m.p); mettre(q('.mn-info'), 'info', g?.practice ? 'Entraînement' : `${m.C.filter((c) => c && c[2] === 2).length} / 5 bougies`); mettre(q('.mn-dit'), 'dit', consigne(m, g));
+    const w = f ? m.w : [0, 0], btn = (k, t, pret, att) => { const x = q(`[data-btn="${k}"]`); if (!x) return; mettre(x.querySelector('b'), `b${k}`, t); mettre(x.querySelector('small'), `s${k}`, att > 0 ? `${Math.ceil(att)} s` : ''); x.classList.toggle('prete', !!pret); };
+    btn('a', ACTES[m.a] || ACTES[0], m.a > 0 && !(w[0] > 0), m.a ? w[0] : 0); btn('b', f ? POUVOIRS[m.po] : 'Lampe', f ? !w[1] : m.on, w[1]);
     // la même jauge pour tous : pile de la lampe, ou souffle du spectre
     const j = f ? (m.abs > 0 ? 1 - m.abs / 9 : 1 - m.vu) : m.bat, J = q('.mn-jauge i'); if (J) J.style.transform = `scaleX(${Math.max(0, Math.min(1, j))})`; q('.mn-jauge')?.classList.toggle('bas', j < 0.22);
     const p = f ? 0 : m.g ? m.pr : m.q, T = q('.mn-tient i'); if (T) { T.style.transform = `scaleX(${p})`; T.parentNode.classList.toggle('on', p > 0.01); } el.style.setProperty('--pres', f ? 0 : m.ind); el.classList.toggle('fige', !!m.g);
@@ -58,15 +65,13 @@
     charger().then((o) => {
       if (!o || !el.isConnected) return; const T = el.querySelector('canvas'); cadran?.arreter(); cadran = o.creerCadran(T, { initiale: (i) => (qui(jeuEtat()?.tous?.[i])?.nom || '?')[0].toUpperCase() }); peindre();
       const p = el.querySelector('.mn-permis'); p.hidden = !autorise(); if (!autorise() && !doigt) lampe.capteurs.demarrer();
-      p.querySelector('[data-oui]').onclick = async () => { MANETTE.audio(); const r = await lampe.capteurs.demander(); if (r !== 'ok') { doigt = true; UI.toast('Pas de capteur : la lampe suit ta marche, ou ton doigt sur le plan'); } p.hidden = true; lampe.centrer(); }; p.querySelector('[data-non]').onclick = () => { doigt = true; p.hidden = true; };
-      const viser = (e) => { if (e.type === 'pointerdown') T.setPointerCapture?.(e.pointerId); else if (!T.hasPointerCapture?.(e.pointerId)) return; e.preventDefault(); const c = cadran.centre(), dx = e.clientX - c.x, dy = e.clientY - c.y; if (Math.hypot(dx, dy) > 12) lampe.viser(Math.atan2(dy, dx)); }; T.addEventListener('pointerdown', viser); T.addEventListener('pointermove', viser);
-      el.querySelector('[data-btn="d"]').addEventListener('pointerdown', () => { if (!moi?.r) lampe.centrer(); });
+      p.querySelector('[data-oui]').onclick = async () => { MANETTE.audio(); if ((await lampe.capteurs.demander()) !== 'ok') doigt = true; p.hidden = true; }; p.querySelector('[data-non]').onclick = () => { doigt = true; p.hidden = true; };
     });
   }
-  const SECRET = { e: ['Tu explores', 'Allume les cinq bougies, délivre les figés, trouve qui ment.'], f: ['Tu es le fantôme', 'Ton personnage marche tout seul. Toi, fige-les tous en secret.'] };
+  const SECRET = { e: ['Tu explores', 'Allume les cinq bougies. Éclaire les figés pour les délivrer.'], f: ['Tu es le fantôme', 'Ton personnage marche tout seul. Toi, approche les autres et garde Toucher appuyé.'] };
   const sombre = (t, corps) => `<div class="mn-tel"><div class="mn-t">${t}</div>${corps}</div>`, fini = (S, g) => (UI.isHost() ? `<p class="center"><a class="mn-lien" data-host-action="next">${{ vote: 'Dépouiller sans attendre', verdict: g.round < g.totalRounds ? 'Nuit suivante' : 'Voir le classement' }[g.phase] || ''}</a></p>` : '');
   const REGLES = `<div class="rg-rules">
-      <div><span class="rg-ico">🔦</span><b>Éclairez</b><small>le téléphone est votre lampe : pointez</small></div>
+      <div><span class="rg-ico">🔦</span><b>Éclairez</b><small>la lampe éclaire là où vous marchez</small></div>
       <div><span class="rg-ico">🕯️</span><b>Cinq bougies</b><small>cachées, à allumer avant l'aube</small></div>
       <div><span class="rg-ico">🧊</span><b>Délivrez</b><small>3 secondes de lumière sur un figé</small></div>
       <div><span class="rg-ico">👻</span><b>L'un de vous</b><small>dirige le fantôme en secret</small></div></div>`;
@@ -77,9 +82,10 @@
     play(S, g) {
       if (g.me !== 'alive') return sombre('La nuit a commencé', '<p>Tu entreras à la prochaine nuit.</p>');
       return `<div class="pad mn-pad"><div class="pad-top mn-haut"><b>${esc(P(S.you)?.name || '')}</b><span class="mn-textes"><span class="mn-lieu">…</span><span class="mn-info"></span></span>${MANETTE.readyBtn(S, g)}</div>
-          <div class="mn-cadran"><canvas></canvas><div class="mn-jauge"><i></i></div><div class="mn-tient"><i></i></div><div class="mn-permis" hidden><b>Ton téléphone est la lampe</b><button data-oui>Autoriser les mouvements</button><button data-non class="mn-lien">Viser au doigt</button></div></div>
+          <div class="mn-dit">…</div>
+          <div class="mn-cadran"><canvas></canvas><div class="mn-jauge"><i></i></div><div class="mn-tient"><i></i></div><div class="mn-permis" hidden><b>À l'arrêt, tourne ton téléphone :<br>la lampe tourne avec toi</b><button data-oui>Activer</button><button data-non class="mn-lien">Jouer sans</button></div></div>
           <div class="pad-left"><div class="pad-base"><div class="pad-knob"></div></div><span class="pad-hint">Marcher</span></div>
-          <div class="mn-btns"><button data-btn="c"><b>Appel</b><small></small></button><button data-btn="b"><b>Lampe</b><small></small></button><button data-btn="d"><b>Centrer</b><small></small></button><button data-btn="a" class="mn-agir"><b>—</b><small></small></button></div>
+          <div class="mn-btns"><button data-btn="b"><b>Lampe</b><small></small></button><button data-btn="a" class="mn-agir"><b>Rien à portée</b><small></small></button></div>
         </div>${UI.isHost() && g.practice ? '<div class="pad-host mn-hote"><a class="link" data-host-action="next">Passer l\'entraînement</a></div>' : ''}`;
     },
     fin: (S, g) => sombre(g.result.gagnant === 'fantome' ? 'Plus personne ne bouge…' : g.result.raison === 'bougies' ? 'Les cinq bougies brûlent' : g.result.raison === 'aube' ? 'Le jour se lève' : 'La nuit s\'arrête là', '<p>Pose ta lampe. Il va falloir voter.</p>'),
@@ -91,8 +97,8 @@
   UI.registerGame('manoir', {
     rules: () => `<ol class="rules">
         <li>Il fait nuit dans le manoir. Vous êtes tous à l'écran, mais <b>l'un de vous est le fantôme</b> : son personnage marche tout seul, pendant qu'il dirige le spectre en secret sur son téléphone.</li>
-        <li><b>Marche</b> au joystick, <b>éclaire</b> en pointant ton téléphone. La lampe s'use quand elle est allumée et se recharge près d'une bougie allumée.</li>
-        <li>Trouvez les <b>cinq bougies</b> cachées : approche-toi et <b>garde Allumer appuyé</b>. Le fantôme peut les souffler.</li>
+        <li><b>Marche avec ton pouce</b> : la lampe éclaire devant toi. À l'arrêt, tourne ton téléphone pour regarder autour. Elle se recharge près d'une bougie allumée.</li>
+        <li>Trouvez les <b>cinq bougies</b> cachées : approche-toi et <b>garde le gros bouton appuyé</b>. Le fantôme peut les souffler.</li>
         <li>Le spectre ne se voit <b>que dans un faisceau</b>. Garde-le éclairé 2 secondes : il se disperse et doit revenir de loin.</li>
         <li>Quelqu'un est <b>figé</b> ? Éclaire-le 3 secondes pour le délivrer.</li>
         <li>À la fin, chacun vote en secret : <b>qui était le fantôme ?</b></li></ol>
@@ -100,6 +106,7 @@
     key: (S, g) => [g.phase, g.round, g.practice, S.spectator ? '' : [g.me, g.role, g.monVote, MANETTE.isReady(g, S.you), g.phase === 'verdict' && g.ecoule + (performance.now() - recu) > 13500, g.phase === 'vote' ? g.suspects.length : 0].join()].join('|'),
     screen: (S, g) => (screens[g.phase] || screens.intro)(S, g), tv: (S, g) => (g.phase === 'end' ? null : '<div class="mn-tv"></div>'),
     onState: (S, g) => {
+      if (!g.practice) ecole = null;
       if (g !== etatVu) { etatVu = g; recu = performance.now(); } if (!['play'].includes(g.phase)) { stopPad(); if (!S.spectator) lampe?.arreter(); cadran?.arreter(); cadran = null; } if (g.phase !== 'vote') voteTmp = null;
       if (!S.spectator && g.phase !== 'end') charger(); clearTimeout(relance); if (g.phase === 'verdict' && g.ecoule + (performance.now() - recu) < 13500) relance = setTimeout(() => UI.refresh(), Math.max(60, 13600 - g.ecoule - (performance.now() - recu))); document.body.classList.toggle('mnsombre', !S.spectator && !['intro', 'end'].includes(g.phase)); vue();
     },

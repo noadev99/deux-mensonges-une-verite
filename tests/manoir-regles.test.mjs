@@ -33,7 +33,18 @@ test('allumer en restant appuyé ; relâcher fait retomber ; le spectre peut sou
   poser(a, 0, 4.6); G.F.x = q.x; G.F.z = q.z; G.F.touche = 0; poser(G.parId.get('b'), 0, 6); poser(G.F.j, 0, 5); G.F.j.p.a = false; G.commander('c', { a: true }); G.avancer(); assert.equal(q.etat, 0); assert.ok(G.S.evts.some((e) => e.e === 'souffle'));
 });
 test('la lampe se vide allumée et se recharge près d\'une bougie allumée', () => {
-  const G = partie({ duree: 900 }), a = G.parId.get('a'), q = G.bougies[0], c = P.chemin(0, 4.6, q.x, q.z).at(-1); pas(G, 20, () => { loin(G); poser(a, 0, 7.5); }); assert.ok(a.bat < 0.7 && a.bat > 0.55); pas(G, 45, () => { loin(G); poser(a, 0, 7.5); }); assert.ok(!a.on); q.etat = 2; poser(a, c.x, c.z); pas(G, 4, () => loin(G)); assert.ok(a.bat > 0.8);
+  const G = partie({ duree: 900 }), a = G.parId.get('a'), q = G.bougies[0], c = P.chemin(0, 4.6, q.x, q.z).at(-1); pas(G, 20, () => { loin(G); poser(a, 0, 7.5); }); assert.ok(a.bat < 0.78 && a.bat > 0.68); pas(G, 56, () => { loin(G); poser(a, 0, 7.5); }); assert.ok(!a.on); q.etat = 2; poser(a, c.x, c.z); pas(G, 4, () => loin(G)); assert.ok(a.bat > 0.8);
+});
+test('commandes simples : la lampe éclaire devant soi en marchant, se rallume seule, et le joystick effleuré tourne sans marcher', () => {
+  const G = partie({ duree: 900 }), a = G.parId.get('a'); loin(G); poser(a, 0, 6.5); a.c.h = null; a.la = 0; G.commander('a', { y: -1, h: 10 }); pas(G, 0.6, () => loin(G)); assert.ok(Math.abs(B.ecart(a.la, -Math.PI / 2)) < 0.1, 'devant soi');
+  const z = a.z; G.commander('a', { x: 0.2 }); pas(G, 0.6, () => loin(G)); assert.equal(a.z, z); assert.ok(Math.abs(a.la) < 0.1, 'tourne sur place'); G.commander('a', { h: 10 + 1.5 }); pas(G, 0.5, () => loin(G)); assert.ok(Math.abs(a.la - 1.5) < 0.05, 'à l\'arrêt, le téléphone dirige');
+  G.commander('a', {}); a.bat = 0.01; let noir = 0; pas(G, 15, () => { loin(G); noir += !a.on; }); assert.ok(a.on && noir > 60, 'revient toute seule');
+});
+test('commandes simples : à côté d\'une porte, on glisse vers l\'ouverture', () => { for (const [x, z, c] of [[-7.4, -1.9, { x: 1 }], [-7.4, 0.3, { x: 1 }], [-1.9, 3.6, { y: -1 }]]) { const G = partie(), a = G.parId.get('a'); poser(a, x, z); G.commander('a', c); pas(G, 2.5, () => loin(G)); assert.ok(c.x ? a.x > -6 : a.z < 2.4, `${x},${z} → ${a.x},${a.z}`); } });
+test('commandes simples : la lampe se cale sur une personne figée presque visée', () => { const G = partie(), a = G.parId.get('a'), b = G.parId.get('b'); poser(b, 2, 0); b.gele = 1; poser(a, -1.5, 0); G.commander('a', { h: 10.4 }); pas(G, 4, () => { loin(G); poser(G.F.j, 13, 6); }); assert.equal(b.gele, 0); });
+test('commandes simples : le fantôme reste appuyé pour toucher, et un seul bouton choisit le pouvoir utile', () => {
+  const G = partie({ ids: ['a', 'b', 'd', 'c'] }), a = G.parId.get('a'), loinTous = () => { for (const id of ['b', 'd']) poser(G.parId.get(id), 13, 6.5, 0); poser(G.F.j, -13, 5, 0); }; pas(G, 16, () => { loin(G); loinTous(); poser(a, -10, 6.5, 0); }); G.commander('c', { a: true }); pas(G, 0.3, () => { loinTous(); G.F.x = -12.5; G.F.z = 6.5; poser(a, -10, 6.5, 0); }); G.F.x = -10.6; G.F.z = 6.5; G.avancer(); assert.equal(a.gele, 1);
+  G.commander('c', {}); G.F.x = 11; G.F.z = 6.5; G.avancer(); assert.equal(G.prive('c').po, 0); G.commander('c', { b: true }); G.avancer(); assert.ok(G.parId.get('b').off > 0, 'les lampes proches s\'éteignent'); assert.ok(G.prive('c').po > 0, 'le bouton passe au pouvoir suivant');
 });
 test('fins : tous figés, cinq bougies, ou l\'aube', () => {
   let G = partie(); for (const id of ['a', 'b']) G.parId.get(id).gele = 1; G.avancer(); assert.deepEqual([G.S.fini.gagnant, G.S.fini.raison], ['fantome', 'geles']);
@@ -50,3 +61,8 @@ test('le personnage de camouflage marche tout seul, bouge autant que les autres 
 });
 test('passages secrets : on disparaît, on ressort de l\'autre côté', () => { const G = partie(), a = G.parId.get('a'); loin(G); poser(a, -14.35, -8.95); G.commander('a', { a: true }); G.avancer(); assert.ok(a.cache > 0); G.commander('a', {}); pas(G, 2); assert.ok(Math.abs(a.z + 3.8) < 0.6); });
 test('équilibre : cent nuits entre robots, chaque camp gagne parfois', () => { const g = { fantome: 0, explorateurs: 0 }; for (let k = 0; k < 100; k++) { const ids = ['r0', 'r1', 'r2', 'r3'], G = B.creerManoir({ ids: [], robots: ids, fantome: ids[k % 4], alea: graine(k + 5) }); while (!G.S.fini) { G.avancer(); G.S.evts.length = 0; } g[G.S.fini.gagnant]++; } assert.ok(g.fantome >= 10 && g.explorateurs >= 30, JSON.stringify(g)); });
+test('lampe du téléphone : devant soi en marchant, autour de soi à l\'arrêt, sans jamais recentrer', async () => {
+  const { creerLampe } = await import('../public/manoir/manette/lampe.js'); let marche = true, la = 0.5, sorti = 'rien'; const L = creerLampe({ marche: () => marche, ou: () => la, surAngle: (a) => { sorti = a; if (a != null) la = a; } });
+  L.bouger(1); L.bouger(2); assert.equal(sorti, 'rien', 'en marchant, tourner le téléphone ne change rien'); marche = false; L.bouger(2.03); assert.equal(sorti, 'rien', 'la main qui tremble non plus'); L.bouger(2.4); assert.ok(Math.abs(sorti - 0.5) < 0.05, 'aucun saut au départ'); L.bouger(2.8); assert.ok(sorti > 1 && sorti < 1.2, `${sorti}`); marche = true; L.bouger(2.8); assert.equal(sorti, null, 'de nouveau devant soi');
+});
+test('leçon : tous ceux qui aident sont comptés, pas seulement le dernier', () => { const G = B.creerManoir({ ids: ['a', 'b'], robots: ['r'], essai: true, alea: graine(2) }), r = G.parId.get('r'); for (const [id, dx] of [['a', -2], ['b', 2]]) { const j = G.parId.get(id); poser(j, r.x + dx, r.z, dx < 0 ? 0 : Math.PI); j.la = j.c.h; } pas(G, 3.4); assert.deepEqual(['a', 'b'].map((i) => G.prive(i).fait[1]), [1, 1]); });
