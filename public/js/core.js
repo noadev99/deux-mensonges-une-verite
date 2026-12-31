@@ -380,6 +380,7 @@ const UI = (() => {
     window.SALLE?.sync(null);
     window.VOIX?.etat(null);
     window.TUEUR_UI?.sync();
+    window.COMMANDES?.sync(null);
     $app.className = '';
     document.body.style.removeProperty('--game');
     const code = new URLSearchParams(location.search).get('salon') || '';
@@ -544,6 +545,11 @@ const UI = (() => {
   const kbGame = () => (GAMES[S.gameId]?.keyboard ? GAMES[S.gameId]
     : S.players.filter((p) => p.connected && !p.kb).length < 2 || S.players.some((p) => p.connected && p.kb) ? GAMES.ring : null);
 
+  // l'ordinateur peut lancer la partie lui-même, sans passer par le téléphone de l'hôte
+  function lancerIci(g) {
+    const n = S.players.filter((p) => p.connected && (!p.kb || g.keyboard)).length, m = g.minPlayers - n; if (!S.players.some((p) => p.connected)) return '';
+    return `<button class="alt full pc-lancer" data-pc-lancer ${m > 0 || n > g.maxPlayers ? 'disabled' : ''}>${m > 0 ? `Il manque ${m} joueur${m > 1 ? 's' : ''}` : n > g.maxPlayers ? `${g.maxPlayers} joueurs maximum` : `▶ Lancer ${esc(g.name)}`}</button>`;
+  }
   function tvLobby() {
     const g = gameInfo();
     const n = S.players.filter((p) => p.connected).length;
@@ -563,13 +569,14 @@ const UI = (() => {
             <div class="cardhead"><h2>${esc(g.name)}</h2><span class="m">${S.oral && g.oral ? '<span>🎤 à l\'oral</span>' : ''}${(g.options || []).map((o) => { const c = o.choices.find((x) => x.value === (S.options?.[o.key] ?? o.default)); return c ? `<span>${esc(c.label)}</span>` : ''; }).join('')}</span></div>
             ${GAMES[S.gameId]?.rules ? `<div class="tv-rules">${GAMES[S.gameId].rules()}</div>` : `<p>${esc(g.tagline)}</p>`}
           </div>
-          <p class="center white">${P(S.hostId) ? `${name(S.hostId)} ${crown} lance la partie depuis son téléphone` : `En attente des joueurs… <b>le premier à rejoindre sera l'hôte</b> ${crown}`}</p>
+          ${lancerIci(g)}
+          <p class="center white">${P(S.hostId) ? `${name(S.hostId)} ${crown} peut aussi lancer la partie depuis son téléphone` : `En attente des joueurs… <b>le premier à rejoindre sera l'hôte</b> ${crown}`}</p>
           </div>
           <div class="tv-col">
           <div class="card tv-games-card">
-            <div class="cardhead"><h2>Les jeux</h2><span class="muted">${S.games.length} jeux · l'hôte choisit sur son téléphone</span></div>
+            <div class="cardhead"><h2>Les jeux</h2><span class="muted">${S.games.length} jeux · clique sur un jeu pour le choisir</span></div>
             <div class="tv-games">${S.games.map((x) => `
-              <div class="tv-g ${x.id === S.gameId ? 'sel' : ''} ${n < x.minPlayers ? 'few' : ''}" style="--c:${x.color}">
+              <div class="tv-g ${x.id === S.gameId ? 'sel' : ''} ${n < x.minPlayers ? 'few' : ''}" style="--c:${x.color}" role="button" tabindex="0" data-pc-jeu="${x.id}" aria-pressed="${x.id === S.gameId}">
                 <span class="tv-gi">${ICONS.game(x.id)}</span>
                 <span class="tv-gn">${esc(x.name)}${x.id === S.gameId ? '<small>Choisi ✓</small>' : ''}</span>
               </div>`).join('')}</div>
@@ -665,6 +672,7 @@ const UI = (() => {
     window.SALLE?.sync(S);       // 🎭 décor 3D des jeux de cartes (public/js/salle.js)
     window.TV_FIT?.(redraw); // 📺 tout tient sur la télé, sans défiler (public/js/tv.js)
     window.TUEUR_UI?.sync(); // bouton 🗡️ flottant, visible aussi pendant les autres jeux
+    window.COMMANDES?.sync(S); // 🖱️ quitter, son, réglages : boutons de l'ordinateur (public/js/commandes.js)
   }
 
   // Téléphone en mode manette : les cartes sans action (textes, résultats, classements) sont sur la télé.
@@ -687,6 +695,7 @@ const UI = (() => {
     if (p && confirm(`Passer le rôle d'hôte à ${p.name} ? C'est lui/elle qui lancera les parties.`)) socket.emit('setHost', p.id);
   });
 
+  function quitter() { socket.emit('leave'); localStorage.removeItem('session'); S = null; renderHome(); }
   function bindCore() {
     const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => el.addEventListener('click', fn));
     on('[data-core]', (e) => socket.emit(e.currentTarget.dataset.core));
@@ -737,7 +746,7 @@ const UI = (() => {
       const list = S.games.filter((x) => nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && x.id !== S.gameId);
       if (list.length) socket.emit('selectGame', list[Math.floor(Math.random() * list.length)].id);
     });
-    on('[data-leave]', () => { socket.emit('leave'); localStorage.removeItem('session'); S = null; renderHome(); });
+    on('[data-leave]', quitter);
     on('[data-invite]', () => {
       const url = `${location.origin}/?salon=${S.code}`;
       const text = `Rejoins ma Soirée Jeux ! Code : ${S.code}`;
@@ -757,6 +766,7 @@ const UI = (() => {
     emit: (ev, data) => socket.emit(ev, data),
     on: (ev, fn) => socket.on(ev, fn),
     couper: () => socket.disconnect(),
+    quitter: () => quitter(),
     // helpers pour les jeux
     esc, P, av, name, isHost, send, toast, hostButton, forceLink, scoreboard, podium, endFooter,
     header, gainsBlock, gainTotals, playerGrid, endScreen,

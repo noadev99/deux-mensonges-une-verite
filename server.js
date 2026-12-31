@@ -377,6 +377,8 @@ io.on('connection', (socket) => {
 
   // Écran partagé (télé / ordi) : il regarde le salon sans être un joueur
   let watching = null;
+  // qui commande le salon : l'hôte sur son téléphone, ou l'écran partagé avec ses propres boutons (choisir, lancer, quitter, rejouer)
+  const aux = () => (isHost() ? room : !player && watching && rooms.get(watching.code) === watching ? watching : null);
   // Mode télé : l'écran crée lui-même le salon (sans joueur), les téléphones le rejoignent avec le QR code
   // ─── Jeux en temps réel : la télé fait tourner le jeu, les téléphones sont des manettes ───
   // Manette → télé : uniquement les commandes (joystick + boutons), 30 fois par seconde au maximum.
@@ -505,7 +507,7 @@ io.on('connection', (socket) => {
   // L'hôte active / désactive les réponses à l'oral
   // Le joueur change son perso (depuis le salon)
   socket.on('setVoix', (v) => {
-    if (!room || !player || room.hostId !== player.id || !v) return;
+    const room = aux(); if (!room || !v) return;
     room.voix = { on: v.on !== false, st: v.st !== false, vol: Math.max(0, Math.min(1, Number(v.vol) || 0)) };
     broadcast(room, true);
   });
@@ -533,7 +535,7 @@ io.on('connection', (socket) => {
 
   // L'hôte choisit le jeu dans le salon
   socket.on('selectGame', (gameId) => {
-    if (!isHost() || room.phase !== 'lobby' || !GAMES[gameId]) return;
+    const room = aux(); if (!room || room.phase !== 'lobby' || !GAMES[gameId]) return;
     // jeu bloqué tant qu'il n'y a pas assez de joueurs (ou trop)
     const g = GAMES[gameId], n = playersFor(room, g);
     if (n < g.minPlayers) return err(`${g.name} : il faut au moins ${g.minPlayers} joueurs (vous êtes ${n})`);
@@ -544,7 +546,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('startGame', () => {
-    if (!isHost() || room.phase !== 'lobby') return;
+    const room = aux(); if (!room || room.phase !== 'lobby') return;
     const mod = GAMES[room.gameId];
     const n = playersFor(room, mod);
     if (n < mod.minPlayers) return err(`${mod.name} : il faut au moins ${mod.minPlayers} joueurs`);
@@ -577,7 +579,7 @@ io.on('connection', (socket) => {
     broadcast(room);
   });
   socket.on('marathonNext', () => {
-    if (!isHost() || !room.marathon || room.phase !== 'playing' || !room.gameEnded) return;
+    const room = aux(); if (!room || !room.marathon || room.phase !== 'playing' || !room.gameEnded) return;
     marathonNext(room);
     broadcast(room);
   });
@@ -590,7 +592,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('restartGame', () => {
-    if (!isHost() || room.phase !== 'playing' || (room.marathon && !room.marathon.done)) return;
+    const room = aux(); if (!room || room.phase !== 'playing' || (room.marathon && !room.marathon.done)) return;
     purgeGone(room);
     startGame(room);
     broadcast(room);
@@ -598,7 +600,7 @@ io.on('connection', (socket) => {
 
   // Retour au salon (changer de jeu)
   socket.on('toLobby', () => {
-    if (!isHost()) return;
+    const room = aux(); if (!room) return;
     if (room.marathon && !room.marathon.done) room.marathon = null; // quitter le jeu arrête la soirée enchaînée
     room.phase = 'lobby';
     room.game = null;
@@ -608,6 +610,10 @@ io.on('connection', (socket) => {
 
   // Toutes les actions de jeu passent par ici → module du jeu
   socket.on('action', ({ type, payload, v } = {}) => {
+    if (!player && type === 'next') {                       // l'écran partagé peut seulement démarrer après les règles et passer l'entraînement, au nom de l'hôte
+      const r = aux(), g = r?.phase === 'playing' && r.game, h = r?.hostId; if (!g || !h || !(g.phase === 'intro' || g.practice || g.phase === 'practice') || (v != null && v !== r.v)) return;
+      const res = GAMES[r.gameId].onAction(ctx(r), g, h, 'next', undefined, { isHost: true }); if (res?.error) return err(res.error); broadcast(r); return;
+    }
     if (!room || !player || room.phase !== 'playing' || !room.game) return;
     // « Suivant » cliqué sur un écran déjà dépassé (double-clic) : ignoré
     if ((type === 'next' || type === 'undo') && v != null && v !== room.v) return;

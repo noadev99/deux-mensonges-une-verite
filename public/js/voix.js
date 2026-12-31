@@ -94,7 +94,7 @@ window.VOIX = (() => {
     const R = reglage(), n = s.f && sons[s.f], a = audio(); let duree = s.d || Math.max(1.4, s.t.length / 15);
     if (n?.octets) decoder(n);
     if (R.on && n?.tampon && a?.state === 'running') {
-      if (!gain || gain.context !== a) { gain = a.createGain(); gain.connect(a.destination); }
+      if (!gain || gain.context !== a) { gain = a.createGain(); gain.connect(MANETTE.general?.() || a.destination); }
       const src = a.createBufferSource(), g = a.createGain(); src.buffer = n.tampon; duree = n.tampon.duration; gain.gain.value = R.vol * 1.15; g.gain.value = 1; src.connect(g).connect(gain); src.start(); d.src = src; d.g = g; baisser(true);
     } else if (R.on && !n?.tampon && a?.state === 'running') d.secours = secours(s, R);
     if (d.texte && R.st) sousTitre(s, duree);
@@ -107,7 +107,7 @@ window.VOIX = (() => {
   function secours(s, R) {
     try {
       const v = speechSynthesis.getVoices().filter((x) => /^fr/i.test(x.lang)); if (!v.length) return false;
-      const u = new SpeechSynthesisUtterance(s.t); u.lang = 'fr-FR'; u.voice = v[hache(s.p) % v.length]; u.volume = R.vol; u.rate = 1.1; speechSynthesis.speak(u); return true;
+      const u = new SpeechSynthesisUtterance(s.t); u.lang = 'fr-FR'; u.voice = v[hache(s.p) % v.length]; u.volume = R.vol * (window.COMMANDES?.volume() ?? 1); u.rate = 1.1; speechSynthesis.speak(u); return true;
     } catch (e) { return false; }
   }
   function fini(d) {
@@ -167,9 +167,9 @@ window.VOIX = (() => {
   // ═══ Réglages ═══
   // avec un grand écran, l'hôte règle la voix du grand écran ; sinon chacun règle son téléphone
   const peutRegler = () => !!S && !S.spectator && (!S.tv || S.hostId === S.you);
-  const valeurs = () => (S?.tv && !S.spectator ? { ...DEFAUT, ...S.voix } : local);
+  const valeurs = () => (S?.tv && !cadre ? { ...DEFAUT, ...S.voix } : local);
   function changer(m) {
-    if (S?.tv && !S.spectator) { S.voix = { ...valeurs(), ...m }; UI.emit('setVoix', S.voix); } else { local = { ...local, ...m }; try { localStorage.setItem(CLE, JSON.stringify(local)); } catch (e) { /* stockage bloqué */ } if (!local.on) arreter(); else preparer(S?.phase === 'playing' ? S.gameId : ''); if (!local.st) sousTitre(null); if (gain) gain.gain.value = local.vol * 1.15; }
+    if (S?.tv && !cadre) { S.voix = { ...valeurs(), ...m }; UI.emit('setVoix', S.voix); } else { local = { ...local, ...m }; try { localStorage.setItem(CLE, JSON.stringify(local)); } catch (e) { /* stockage bloqué */ } if (!local.on) arreter(); else preparer(S?.phase === 'playing' ? S.gameId : ''); if (!local.st) sousTitre(null); if (gain) gain.gain.value = local.vol * 1.15; }
     peindre();
   }
   const bouton = () => (peutRegler() ? `<button class="vx-btn" data-voix title="Voix et sous-titres" aria-label="Régler les voix">${valeurs().on ? '🗣️' : '🤐'}</button>` : '');
@@ -188,5 +188,5 @@ window.VOIX = (() => {
   }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-voix]') && !panneau) { e.stopPropagation(); ouvrir(); } }, true);
 
-  return { etat: (s) => { const a = S; etat(s); joueurs(a, s); rappeler(); }, dire, brancher, bouton, arreter, URGENT, NORMAL, AMBIANCE, _infos: () => ({ enCours, attente, sons, cat, ecart, reglage: reglage() }) };
+  return { etat: (s) => { const a = S; etat(s); joueurs(a, s); rappeler(); }, dire, brancher, bouton, arreter, reglages: () => (S && (S.spectator || peutRegler()) ? valeurs() : null), regler: changer, URGENT, NORMAL, AMBIANCE, _infos: () => ({ enCours, attente, sons, cat, ecart, reglage: reglage() }) };
 })();

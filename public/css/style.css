@@ -434,7 +434,8 @@ body.tvmode .tv-hidden { display: none; }
 /* ─── Écran partagé (télé / ordi) ─── */
 body.tv { font-size: 22px; padding: 28px 40px 40px; }
 body.tv #app, body.tv #app.wide { max-width: 1280px; }
-body.tv #app { pointer-events: none; }          /* l'écran ne se touche pas : tout se joue sur les téléphones */
+body.tv #app { pointer-events: none; }          /* on joue sur les téléphones ; seuls le choix du jeu et son lancement se cliquent ici */
+body.tv #app [data-pc-jeu], body.tv #app [data-pc-lancer] { pointer-events: auto; cursor: pointer; } body.tv #app [data-pc-jeu]:hover, body.tv #app [data-pc-jeu]:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
 body.tv input, body.tv textarea, body.tv .dock, body.tv [data-host-action], body.tv [data-edit],
 body.tv .dc-heart:not(.mine), body.tv .dm-inspi, body.tv .tv-hide { display: none !important; }
 body.tv .phase .t { font-size: 2.6rem; }
@@ -1993,3 +1994,17 @@ body.mnici .pad.mn-pad { top: 44dvh; grid-template-rows: auto auto 1fr minmax(17
 .mn-hote { left: 0; right: 50%; text-align: center; }
 .mn-titre.vote h1 { font-size: 5em; white-space: nowrap; } .mn-hud .mn-gens .av { width: 4.2em; height: 4.2em; }
 .mn-pad:has(+ .mn-hote) .pad-hint { display: none; }
+
+/* ═══ 🖱️ Commandes de l'ordinateur (public/js/commandes.js) ═══ */
+.cm-barre { position: fixed; z-index: 95; top: 12px; right: 14px; display: flex; gap: 8px; font-size: 16px; transition: opacity .25s; }
+.cm-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 44px; min-height: 44px; padding: 0 14px; font: 600 16px/1 var(--body); color: #fff; background: rgba(26, 15, 46, .9); border: 2px solid rgba(255, 255, 255, .34); border-radius: 12px; box-shadow: none; cursor: pointer; white-space: nowrap; }
+.cm-b i { font-style: normal; font-size: 18px; line-height: 1; } .cm-b:hover { background: #46297a; border-color: #fff; } .cm-b:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; } .cm-b.non { background: #b3263a; } .cm-b.non:hover { background: #d13449; } .cm-b.oui { background: var(--mustard); color: var(--ink); border-color: var(--ink); }
+.cm-barre.cote { top: 50%; right: auto; left: 0; transform: translateY(-50%); } .cm-onglet { padding: 0; min-height: 52px; border-left: 0; border-radius: 0 12px 12px 0; }
+/* pendant un jeu : une colonne sur le bord gauche, là où aucun jeu n'affiche son titre ni ses scores */
+body.tv .cm-barre { top: 50%; right: auto; left: 14px; flex-direction: column; align-items: flex-start; transform: translateY(-50%); } body.tv .cm-barre.bas { top: auto; bottom: 16px; left: 20px; flex-direction: row; transform: none; }
+body.cm-repos .cm-barre { opacity: 0; pointer-events: none; } body.cm-repos, body.cm-repos * { cursor: none !important; }
+.cm-voile { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgba(18, 9, 34, .66); font-size: 17px; }
+body .cm-fen { width: min(100%, 440px); margin: 0; padding: 20px 22px; } .cm-fen h2 { margin: 0 0 8px; } .cm-fen p { font-size: 1rem !important; } .cm-fen .vx-ligne { min-height: 46px; } .cm-fen .vx-ligne > .switch { width: 58px; } body.tv .cm-fen input { display: block !important; } .cm-fen .row { margin-top: 14px; } .cm-rouge { background: #b3263a; color: #fff; }
+.cm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .cm-actions .cm-b { flex: 1; } .cm-image { display: grid; gap: 8px; margin: 8px 0 14px; font-weight: 600; } .cm-image .chips { display: flex; flex-wrap: wrap; gap: 8px; } .cm-image .chipbtn { width: auto; padding: 8px 12px; } .cm-image small { font-weight: 400; } .cm-aide { margin: 10px 0 0; text-align: center; font-size: .85rem !important; }
+@media (hover: none), (pointer: coarse) { .cm-aide { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cm-barre { transition: none; } }
