@@ -29,7 +29,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); float s = max(dot(d
 }`;
 export function creerScene(canvas) {
   let soleil;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.08, 2000), camera2 = camera.clone(), vues = [{ camera, x: 0, y: 0, l: 0.5, h: 1 }, { camera: camera2, x: 0.5, y: 0, l: 0.5, h: 1 }], dir = new THREE.Vector3(0, 1, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.08, 2000), dir = new THREE.Vector3(0, 1, 0);
   const R = creerRendu(canvas, { nom: 'duel', style: STYLE, niveaux: NIVEAUX, surNiveau(Q) { if (soleil) if (soleil.shadow.mapSize.x !== Q.ombre && Q.ombre) { soleil.shadow.mapSize.set(Q.ombre, Q.ombre); soleil.shadow.map?.dispose(); soleil.shadow.map = null; } }, surTaille(l, h) { camera.aspect = l / h; } }), { renderer, Q } = R;
   const U = { haut: { value: new THREE.Color() }, milieu: { value: new THREE.Color() }, bas: { value: new THREE.Color() }, halo: { value: new THREE.Color() }, nuage: { value: new THREE.Color() }, dir: { value: dir }, t: { value: 0 }, nuages: { value: 0.5 }, etoiles: { value: 0 }, eclair: { value: 0 }, disque: { value: 1 } };
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), new THREE.ShaderMaterial({ uniforms: U, vertexShader: CIEL_V, fragmentShader: CIEL_F, side: THREE.BackSide, depthWrite: false })); ciel.frustumCulled = false; scene.add(ciel);
@@ -44,16 +44,14 @@ export function creerScene(canvas) {
     U.disque.value = 0; aPart.add(ciel); env?.dispose(); env = pmrem.fromScene(aPart, 0, 0.1, 2000); scene.add(ciel); U.disque.value = 1; scene.environment = env.texture; scene.environmentIntensity = A.env; return A;
   }
   return {
-    renderer, scene, camera, camera2, Q, dir, ambiance, moteur: R, regler: R.regler, demarrer: R.demarrer, surveiller: R.surveiller, get A() { return A; }, get niveau() { return R.niveau; },
+    renderer, scene, camera, Q, dir, ambiance, moteur: R, regler: R.regler, demarrer: R.demarrer, surveiller: R.surveiller, get A() { return A; }, get niveau() { return R.niveau; },
     foudre() { flash = 1; }, set calme(v) { calme = v; if (v) prochain = Math.max(prochain, 3); },
-    // deux : écran partagé, camera à gauche et camera2 à droite
-    cadre(deux) { R.taille(); const a = R.L / R.H || 16 / 9; camera.aspect = camera2.aspect = deux ? a / 2 : a; return a; },
-    dessiner(dt, centre, rayon, tonnerre, deux = false) {
+    dessiner(dt, centre, rayon, tonnerre) {
       U.t.value += dt; if (image++ % 45 === 0) habiller();
       if (nom === 'orage' || flash > 0) { if (nom === 'orage' && !calme) prochain -= dt; if (prochain < 0) { prochain = 5 + Math.random() * 9; flash = 1; tonnerre?.(); } flash = Math.max(0, flash - dt * 2.6); const f = flash > 0 ? flash * (0.55 + 0.45 * Math.sin(flash * 40)) : 0; U.eclair.value = f; amb.intensity = A.amb + f * 3; } else if (U.eclair.value) { U.eclair.value = 0; amb.intensity = A.amb; }
       const p = (rayon * 2) / Q.ombre, x = Math.round(centre.x / p) * p, z = Math.round(centre.z / p) * p; soleil.target.position.set(x, 0, z); soleil.position.set(x, 0, z).addScaledVector(dir, 60); soleil.target.updateMatrixWorld();
       if (oc.right !== rayon) { oc.left = oc.bottom = -rayon; oc.right = oc.top = rayon; oc.updateProjectionMatrix(); }
-      camera.updateProjectionMatrix(); camera2.updateProjectionMatrix(); if (deux) R.rendre(scene, vues, dt, { ombreCommune: true }); else R.rendre(scene, camera, dt, { soleil: dir });
+      camera.updateProjectionMatrix(); R.rendre(scene, camera, dt, { soleil: dir });
     },
     // Pendant le chargement : tout est dessiné une fois, même ce qui est caché (fumée, flamme, balles), avec et sans effets d'image.
     // Sinon la carte graphique prépare ces éléments au premier coup de feu, ou à la baisse de qualité, et l'image se fige.

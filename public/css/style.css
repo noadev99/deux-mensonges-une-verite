@@ -1568,7 +1568,6 @@ body.golfmode { overflow: hidden; overscroll-behavior: none; -webkit-user-select
 .dw-vignette { inset: 0; background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(20, 8, 2, .55) 115%); }
 .dw-bande { left: 0; right: 0; height: 0; background: #0b0603; transition: height .7s cubic-bezier(.3, 0, .2, 1); } .dw-bande.haut { top: 0; } .dw-bande.bas { bottom: 0; }
 .dw-hud.cinema .dw-bande { height: 9.5%; }
-.dw-coupe { left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: linear-gradient(90deg, #2a1509, #8a5526 50%, #2a1509); opacity: 0; } .dw-hud.partage .dw-coupe { opacity: 1; }
 .dw-eclair { inset: 0; background: #fff3d6; opacity: 0; } .dw-eclair.on { animation: dw-eclair .35s ease-out; } @keyframes dw-eclair { from { opacity: .85; } to { opacity: 0; } }
 .dw-plaque { top: 1.3em; width: 17em; padding: .5em .9em; display: grid; grid-template-columns: auto 1fr; column-gap: .7em; align-items: center; background: linear-gradient(#5b3620, #40240f); border: .16em solid #d9b06a; border-radius: .35em; box-shadow: 0 .25em 0 #1c0e05, 0 .5em 1.2em rgba(0, 0, 0, .45); opacity: 0; transition: opacity .4s, transform .5s, top .6s; z-index: 2; }
 .dw-plaque.g { left: 1.4em; transform: translateX(-120%); } .dw-plaque.d { right: 1.4em; transform: translateX(120%); }

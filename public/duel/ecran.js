@@ -14,9 +14,9 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export async function creerDuel({ scene: boite, joueur, sons, actif, quality, panneau, esc, moi = null }) {
   await Promise.race([document.fonts?.load('40px Rye').catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);   // les enseignes sont peintes avec cette police
   const M = creerScene(boite.querySelector('canvas')); M.demarrer(quality);
-  const vent = { temps: { value: 0 }, force: { value: 0.3 } }, rue = creerRue(vent), fx = creerEffets(M.scene, vent), cam = creerCamera(M.camera, M.camera2), ui = creerInterface(boite, { esc }), leurres = creerLeurres(M.scene);
+  const vent = { temps: { value: 0 }, force: { value: 0.3 } }, rue = creerRue(vent), fx = creerEffets(M.scene, vent), cam = creerCamera(M.camera), ui = creerInterface(boite, { esc }), leurres = creerLeurres(M.scene);
   M.scene.add(rue.groupe);
-  let g = null, raf = 0, avant = performance.now(), mort = false, cle = '', phase = '', rythme = 1, rythmeC = 1, feu = 0, armeA = 0, plan = 0, suite = [], fini = false, fume = 0, coeur = 0, sifflet = false, tire = false, detour = 0, partage = false;
+  let g = null, raf = 0, avant = performance.now(), mort = false, cle = '', phase = '', rythme = 1, rythmeC = 1, feu = 0, armeA = 0, plan = 0, suite = [], fini = false, fume = 0, coeur = 0, sifflet = false, tire = false, detour = 0;
   const acteurs = new Map(), centre = V(), v1 = V(), v2 = V(), X = V(1, 0, 0);
   const plusTard = (s, f) => suite.push({ t: s, f });
   const autre = (id) => acteurs.get(g.cur.pair.find((x) => x !== id));
@@ -120,10 +120,9 @@ export async function creerDuel({ scene: boite, joueur, sons, actif, quality, pa
     for (const a of acteurs.values()) a.cow.maj(dt, vent.force.value);
     suivreTirs(reel);
     if (fume > 0) { fume -= reel; for (const a of acteurs.values()) if (a.tir && a.tir.etat !== 'bras' && a.cow.mode !== 'mort' && Math.random() < reel * 14) fx.fumerolle(a.cow.bouche(v1)); }
-    rue.maj(T, dt); leurres.maj(dt, vent.force.value); fx.maj(dt, T, M.Q.poudre);
-    cam.o.partage = !moi && phase !== 'practice' && M.cadre(false) >= 1.2; const deux = cam.deux; if (deux !== partage) { partage = deux; ui.partage(deux); } M.cadre(deux); cam.maj(reel);
+    rue.maj(T, dt); leurres.maj(dt, vent.force.value); fx.maj(dt, T, M.Q.poudre); cam.maj(reel);
     if (phase === 'practice') ui.noms([...acteurs.values()].map((a) => { a.cow.groupe.getWorldPosition(v1); v1.y = 2.12; v1.project(M.camera); return { nom: a.j.nom, couleur: a.j.couleur, pret: g.ready.includes(a.id), x: (v1.x * 0.5 + 0.5) * 100, y: (0.5 - v1.y * 0.5) * 100 }; }));
-    M.dessiner(dt, centre.set(deux ? 0 : M.camera.position.x * 0.3, 0, -2), cam.nom === 'visage' || cam.nom === 'main' ? 11 : 17, () => sons.tonnerre?.(), deux);
+    M.dessiner(dt, centre.set(M.camera.position.x * 0.3, 0, -2), cam.nom === 'visage' || cam.nom === 'main' ? 11 : 17, () => sons.tonnerre?.());
     if (brut < 0.25 && document.visibilityState === 'visible') M.surveiller(brut);
   }
   function detruire() { if (mort) return; mort = true; cancelAnimationFrame(raf); vider(); temoin?.detruire(); leurres.detruire(); fx.detruire(); rue.detruire(); M.detruire(); boite.remove(); sons.fin?.(); document.removeEventListener('visibilitychange', relancer); }

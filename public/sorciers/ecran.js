@@ -33,13 +33,9 @@ export async function creerEcran({ scene: boite, regles, joueur, sons, actif, qu
   // ═══ Caméra de cinéma ═══
   const cam = { nom: '', t: 0, p: V(0, 3, 14), l: V(0, 2, 0), f: 40, vp: V(0, 3, 14), vl: V(0, 2, 0), vf: 40, raideur: 5, qui: null, x: 0, c: -1 };
   const large = (demi) => demi / (Math.tan((cam.vf * PI) / 360) * Math.max(0.4, M.camera.aspect)), etroit = () => M.camera.aspect < 0.95;
-  // écran partagé : deux personnes face à face sur une télé en largeur. Une seule personne (contre l'ordinateur, ou sur son téléphone) : une caméra derrière elle.
-  let deux = false; const cam2 = { p: V(), l: V(), f: 40 }, but2 = { p: V(), l: V() }, humain = (id) => !!id && !g?.cb?.[id];
-  const deuxVues = () => cam.nom === 'combat' && !moi && !!g?.c && humain(g.c.a) && humain(g.c.b) && M.cadre(deux) >= 1.2, soi = () => { const c = g?.c; if (!c) return null; const id = moi ? [c.a, c.b].find((x) => x === moi) : humain(c.a) !== humain(c.b) ? (humain(c.a) ? c.a : c.b) : null; return id ? acteurs.get(id) : null; };
-  const derriere = (a, p, l, demi) => { const c = a.cote, W = flux.img?.W[a.i], ch = W ? W[5] : 0, x = a.s.racine.position, r = demi ? 1 : 0.92; p.set(c * (DX + (3.75 - ch * 0.3) * r) + (x.x - c * DX) * 0.5, 2.35 + Math.sin(T * 0.31) * 0.04, 1.35 * r + x.z * 0.45); l.set(-c * 0.87, 1.36, x.z * 0.2); };
   function plan(nom, { qui = null, couper = false, raideur = 4.5, cote = -1 } = {}) { cam.nom = nom; cam.t = 0; cam.qui = qui; cam.raideur = raideur; cam.c = cote; cam.neuf = couper; }
   function filmer(dt) {
-    M.cadre(false); let partage = false; cam.t += dt; const t = cam.t, p = cam.vp, l = cam.vl, a = cam.qui, ax = a ? a.s.racine.position : v1.set(0, 0, 0), c = cam.c; cam.vf = 38;
+    cam.t += dt; const t = cam.t, p = cam.vp, l = cam.vl, a = cam.qui, ax = a ? a.s.racine.position : v1.set(0, 0, 0), c = cam.c; cam.vf = 38;
     if (cam.nom === 'seuil') { const k = T * 0.06; cam.vf = 48; p.set(Math.sin(k) * 5, 3.1 + Math.sin(k * 1.7) * 0.7, 12.5); l.set(Math.sin(k) * -1, 4.6, -6); }
     else if (cam.nom === 'tableau') { cam.vf = 52; p.set(-7 + t * 0.5, 5.4 - t * 0.12, 9); l.set(1.5 - t * 0.1, 4.4, -8); }
     else if (cam.nom === 'entree') { cam.vf = 34; p.set(ax.x + c * -2.3 + t * 0.08 * c, 0.95 + t * 0.09, ax.z + 4.3); l.set(ax.x + c * 0.25, 1.62, ax.z); }
@@ -50,13 +46,9 @@ export async function creerEcran({ scene: boite, regles, joueur, sons, actif, qu
     else if (cam.nom === 'vainqueur') { const k = 0.5 + t * 0.12; cam.vf = 32; p.set(ax.x - c * Math.cos(k) * 4.3, 1.0 + t * 0.06, Math.sin(k) * 4.3 + 0.4); l.set(ax.x, 1.95, 0); }
     else if (cam.nom === 'resultat') { cam.vf = 34; const w = etroit(); p.set(ax.x - c * 1.6 + (w ? 0 : 0.9), 1.5, w ? 6.6 : 5.4); l.set(ax.x + (w ? 0 : 1.35), w ? 0.9 : 1.75, 0); }
     else if (cam.nom === 'essai') { cam.vf = 40; const n = Math.max(2, acteurs.size); p.set(Math.sin(T * 0.2) * 0.4, 2.5, Math.max(7.5, large(Math.min(5.2, n * 0.85) + 0.9)) + 1); l.set(0, 1.55, 0); }
-    else if (deuxVues()) { cam.vf = 40; const [A, B] = duo(); derriere(A, p, l, true); derriere(B, but2.p, but2.l, true); partage = true; }
-    else if (cam.nom === 'combat' && soi()) { const e = M.camera.aspect; cam.vf = e < 0.95 ? 52 : 38; derriere(soi(), p, l, e < 1.2); }
     else { cam.vf = 36; const im = flux.img, ch = im ? Math.max(im.W[0][5], im.W[1][5]) : 0, y = etroit() ? 1.4 : 1.9; p.set(Math.sin(T * 0.23) * 0.5, 1.95 + Math.sin(T * 0.31) * 0.1, Math.max(8.8, large(4.95)) - ch * 0.55); l.set(Math.sin(T * 0.23) * 0.12, y, 0); }
-    if (partage !== deux) { deux = partage; cam.neuf = true; ui.partage(deux); } M.cadre(deux);
-    if (cam.neuf) { cam.p.copy(p); cam.l.copy(l); cam.f = cam.vf; cam.neuf = false; if (deux) { cam2.p.copy(but2.p); cam2.l.copy(but2.l); } } else { if (deux) { const k = 1 - Math.exp(-dt * cam.raideur); cam2.p.lerp(but2.p, k); cam2.l.lerp(but2.l, k); } const k = 1 - Math.exp(-dt * cam.raideur); cam.p.lerp(p, k); cam.l.lerp(l, k); cam.f += (cam.vf - cam.f) * k; }
-    const q = Math.min(0.3, F.secousse); if (deux) { const c = M.camera2; c.position.set(cam2.p.x + Math.sin(T * 61) * q * 0.4, cam2.p.y + Math.sin(T * 73 + 1) * q * 0.45, cam2.p.z + Math.sin(T * 47) * q * 0.3); c.fov = cam.f; c.lookAt(cam2.l.x, cam2.l.y + Math.sin(T * 67) * q * 0.3, cam2.l.z + Math.sin(T * 53 + 2) * q * 0.3); }
-    M.camera.position.set(cam.p.x + Math.sin(T * 61) * q * 0.55, Math.max(0.3, cam.p.y + Math.sin(T * 73 + 1) * q * 0.45), cam.p.z + Math.sin(T * 47) * q * 0.2); M.camera.fov = cam.f; M.camera.lookAt(cam.l.x + Math.sin(T * 53 + 2) * q * 0.3, cam.l.y + Math.sin(T * 67) * q * 0.3, cam.l.z); if (!etroit() || cam.nom === 'resultat') M.camera.rotation.z += Math.sin(T * 41) * q * 0.03;
+    if (cam.neuf) { cam.p.copy(p); cam.l.copy(l); cam.f = cam.vf; cam.neuf = false; } else { const k = 1 - Math.exp(-dt * cam.raideur); cam.p.lerp(p, k); cam.l.lerp(l, k); cam.f += (cam.vf - cam.f) * k; }
+    const q = Math.min(0.3, F.secousse); M.camera.position.set(cam.p.x + Math.sin(T * 61) * q * 0.55, Math.max(0.3, cam.p.y + Math.sin(T * 73 + 1) * q * 0.45), cam.p.z + Math.sin(T * 47) * q * 0.2); M.camera.fov = cam.f; M.camera.lookAt(cam.l.x + Math.sin(T * 53 + 2) * q * 0.3, cam.l.y + Math.sin(T * 67) * q * 0.3, cam.l.z); if (!etroit() || cam.nom === 'resultat') M.camera.rotation.z += Math.sin(T * 41) * q * 0.03;
   }
 
   // ═══ Événements du duel ═══
@@ -166,9 +158,9 @@ export async function creerEcran({ scene: boite, regles, joueur, sons, actif, qu
     A.U.vie.value += ((finale ? 1.9 : 1) - A.U.vie.value) * Math.min(1, dtE); if (finale && phase !== 'tableau') { tOrage -= dtE; if (tOrage < 0) { tOrage = 3 + Math.random() * 6; M.foudre(0.7 + Math.random() * 0.5, 0xa79aff); const x = (Math.random() - 0.5) * 40; F.foudre(v1.set(x, 26, -44), v2.set(x + (Math.random() - 0.5) * 9, 9, -43), { vie: 0.35, ecart: 1.8, n: 16, w: 0.7, branches: 0.4 }); } if (Math.random() < dtE * 26) { const an = Math.random() * 6.3, r = 5 + Math.random() * 2.6; F.feu.naitre(Math.cos(an) * r, 0.1, Math.sin(an) * r * 0.8 - 1, 0, 0.7 + Math.random(), 0, { type: 1, taille: 0.06, vie: 2.4, c: [2.4, 1.4, 0.4], remous: 1.4, frein: 0.1 }); } }
     if (fete > 0) { fete -= dtE; tFete -= dtE; const w = g?.c && acteurs.get(g.c.vainqueur); if (tFete < 0 && w) { tFete = 0.45; F.feter(w.s.pointe(v1), ['feu', 'glace', 'telekinesie', 'tornade', 'eclair'][Math.floor(Math.random() * 5)]); } }
     if (phase === 'practice' && !lecon() && g) { M.camera.updateMatrixWorld(); ui.noms(liste().map((a) => { v1.copy(a.s.racine.position).setY(2.75).project(M.camera); return { x: (v1.x * 0.5 + 0.5) * 100, y: (-v1.y * 0.5 + 0.5) * 100, nom: a.j.nom, couleur: a.j.couleur, pret: (g.ready || []).includes(a.id), sort: a.montre && T - a.tM < 1.6 ? a.montre : null }; })); }
-    filmer(dtE * (rythme < 0.5 ? 0.55 : 1)); if (!muet) M.dessiner(dtE, deux);
+    filmer(dtE * (rythme < 0.5 ? 0.55 : 1)); if (!muet) M.dessiner(dtE);
   }
   function detruire() { if (mort) return; mort = true; cancelAnimationFrame(raf); sons.arreter?.(); vider(); F.detruireTout(); A.detruire(); gs.dispose(); oublier(); M.detruire(); boite.remove(); }
   image();
-  return { maj, recevoir(m) { if (m.e) for (const x of m.e) { if (x.e === 'subite') subite = true; if (x.e === 'reprise' || x.e === 'manche') subite = false; } if (g?.c?.k != null && m.k !== g.c.k) return; flux.ajouter(m); }, baguette, detruire, get mort() { return mort; }, get deux() { return deux; }, stats, dessiner, M, A, F, cam, get acteurs() { return acteurs; }, get phase() { return phase; }, FACADE };
+  return { maj, recevoir(m) { if (m.e) for (const x of m.e) { if (x.e === 'subite') subite = true; if (x.e === 'reprise' || x.e === 'manche') subite = false; } if (g?.c?.k != null && m.k !== g.c.k) return; flux.ajouter(m); }, baguette, detruire, get mort() { return mort; }, stats, dessiner, M, A, F, cam, get acteurs() { return acteurs; }, get phase() { return phase; }, FACADE };
 }

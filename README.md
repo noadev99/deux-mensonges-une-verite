@@ -82,7 +82,7 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 
 ## 🎥 Deux caméras dans les jeux face à face
 
-Samouraïs, tennis, sorciers et cow-boys : quand deux personnes s'affrontent sur la télé, l'écran se partage en deux pendant l'action, avec une caméra derrière chacune ; le plein écran revient pour les entrées, les ralentis et le vainqueur. Contre l'ordinateur, ou sur son téléphone, une seule caméra reste derrière la personne (sauf chez les cow-boys sans télé : plan de côté). La scène a deux caméras (`camera`, `camera2`) et `dessiner(…, deux)` ; les ombres ne sont calculées qu'une fois. Un écran moins large que 1,2 fois sa hauteur garde une seule vue.
+Samouraïs et tennis : quand deux personnes s'affrontent sur la télé, l'écran se partage en deux pendant l'action, avec une caméra derrière chacune ; le plein écran revient pour les entrées, les ralentis et le vainqueur. Contre l'ordinateur, ou sur son téléphone, une seule caméra reste derrière la personne. Les cow-boys et les sorciers gardent volontairement une seule caméra, qui montre les deux adversaires de côté. La scène a deux caméras (`camera`, `camera2`) et `dessiner(…, deux)` ; les ombres ne sont calculées qu'une fois. Un écran moins large que 1,2 fois sa hauteur garde une seule vue.
 
 ## 🤠 Le Duel de cowboys (western 3D)
 

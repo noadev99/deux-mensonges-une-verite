@@ -1,13 +1,12 @@
 // 🤠 Affichage par-dessus la scène : bandes de cinéma, plaques des duellistes, signal, chronomètre, affiche du vainqueur.
 export function creerInterface(boite, { esc }) {
   const h = boite.querySelector('.dw-hud');
-  h.innerHTML = `<div class="dw-coupe"></div><div class="dw-bande haut"></div><div class="dw-bande bas"></div><div class="dw-vignette"></div><div class="dw-eclair"></div>
+  h.innerHTML = `<div class="dw-bande haut"></div><div class="dw-bande bas"></div><div class="dw-vignette"></div><div class="dw-eclair"></div>
     <div class="dw-plaque g"></div><div class="dw-plaque d"></div><div class="dw-titre"></div><div class="dw-mot"></div><div class="dw-bulle"></div><div class="dw-chrono"></div><div class="dw-pied"></div><div class="dw-noms"></div><div class="dw-panneau"></div>`;
   const q = (s) => h.querySelector(s), plG = q('.dw-plaque.g'), plD = q('.dw-plaque.d'), mot = q('.dw-mot'), titre = q('.dw-titre'), chrono = q('.dw-chrono'), pied = q('.dw-pied'), pan = q('.dw-panneau'), noms = q('.dw-noms'), bulle = q('.dw-bulle');
   const html = (e, v) => { if (e._v !== v) { e._v = v; e.innerHTML = v; } };
   let dernier = '';
   const U = {
-    partage(v) { h.classList.toggle('partage', v); },                       // un trait entre les deux moitiés de l'écran
     // cinema : bandes noires ; plaques : noms visibles
     decor({ cinema = false, plaques = false }) { h.classList.toggle('cinema', cinema); h.classList.toggle('plaques', plaques); },
     plaques(a, b, g) { for (const [e, j] of [[plG, a], [plD, b]]) html(e, `<span class="dw-tete" style="--c:${j.couleur}">${j.avatar}</span><span class="dw-nom">${esc(j.nom)}</span><span class="dw-etat ${j.pret && g.phase === 'place' ? 'ok' : ''}">${g.phase === 'place' ? (j.pret ? 'En position ✔' : 'Bras baissé…') : j.victoires ? '★'.repeat(Math.min(6, j.victoires)) : ''}</span>`); },
