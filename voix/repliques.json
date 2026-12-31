@@ -146,6 +146,16 @@
       "mene": [["La mène est terminée. Comptons les points.", "neutre"], ["On ramasse les boules, et on change de côté.", "neutre"], ["Belle mène. Un peu de poussière, beaucoup d'élégance.", "joie"], ["Eh bien, le cochonnet n'a pas eu une vie facile.", "moquerie"]],
       "end": [["La partie est finie. Les vaincus offrent le sirop.", "moquerie"], ["Quelle partie. Même les cigales se sont tues pour regarder.", "joie"]]
     } },
+    "casse": { "perso": "ombre", "evenements": {
+      "intro": [["Un diamant. Une nuit. Et une seule personne pour le garder.", "suspense"]],
+      "roles": [["Chacun à son poste. Que les lumières s'éteignent.", "suspense"], ["Une personne surveille. Les autres entrent. Sans bruit.", "suspense"], ["Le musée ferme ses portes. La nuit peut commencer.", "suspense"]],
+      "pris": [["Quelqu'un est en cage. Dépêchez-vous.", "stress"], ["Souriez, vous êtes filmés.", "moquerie"], ["Voilà ce qui arrive quand on oublie les caméras.", "moquerie"]],
+      "ouverte": [["Les serrures ont cédé. Le diamant n'attend plus que vous.", "suspense"], ["C'est ouvert. À la vitrine, vite.", "stress"]],
+      "vole": [["Le diamant est volé ! Fuyez !", "stress"], ["Alarme générale ! Une seule sortie est ouverte.", "stress"]],
+      "victoire": [["Envolés. Eux, et le diamant.", "joie"], ["Quel casse. Demain, toute la ville en parlera.", "enthousiasme"]],
+      "defaite": [["Le diamant dort encore dans son musée.", "deception"], ["Pas cette nuit. Le musée garde son trésor.", "deception"]],
+      "end": [["La nuit est finie. Rendez les gants, et les outils.", "moquerie"], ["Rentrez chez vous. Et n'en parlez à personne.", "moquerie"]]
+    } },
     "manoir": { "perso": "ombre", "evenements": {
       "intro": [["Entrez, je vous en prie. Et refermez la porte : quelqu'un a froid, ici.", "suspense"]],
       "roles": [["Regardez vos téléphones. Et surtout, ne laissez rien paraître.", "suspense"], ["Quelqu'un vient de changer de camp. Souriez, comme si de rien n'était.", "suspense"], ["Le manoir a fait son choix. Gardez-le pour vous.", "suspense"]],

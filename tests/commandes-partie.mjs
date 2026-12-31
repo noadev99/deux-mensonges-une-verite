@@ -1,9 +1,9 @@
 // Boutons de l'ordinateur : choisir, lancer, régler, quitter, rejouer, dans chaque jeu en 3D.
 //   node tests/commandes-partie.mjs [dossier de captures] [jeu,jeu…]
 import { chromium, devices } from 'playwright'; import { spawn } from 'child_process';
-const D = process.argv[2] || '', JEUX = (process.argv[3] || 'golf,bolides,duel,samourai,sorciers,petanque,tennis,manoir,braquage,funambule,drapeau,ring,demineur,etiquette,infiltres').split(','), PORT = 3560 + (process.pid % 30), U = `http://localhost:${PORT}`, w = (ms) => new Promise((r) => setTimeout(r, ms)); let ok = true; const dit = (c, t) => { if (!c) ok = false; console.log(c ? '✔' : '✘', t); };
+const D = process.argv[2] || '', JEUX = (process.argv[3] || 'golf,bolides,duel,samourai,sorciers,petanque,tennis,manoir,casse,braquage,funambule,drapeau,ring,demineur,etiquette,infiltres').split(','), PORT = 3560 + (process.pid % 30), U = `http://localhost:${PORT}`, w = (ms) => new Promise((r) => setTimeout(r, ms)); let ok = true; const dit = (c, t) => { if (!c) ok = false; console.log(c ? '✔' : '✘', t); };
 const srv = spawn('node', ['server.js'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, PORT }, stdio: 'ignore' }); for (let i = 0; i < 100; i++) { try { await fetch(`${U}/api/ping`); break; } catch { await w(150); } }
-const UI3D = new Set(['golf', 'bolides', 'funambule', 'drapeau', 'ring', 'demineur', 'manoir', 'braquage', 'petanque', 'tennis', 'duel', 'samourai', 'sorciers', 'etiquette', 'infiltres']);
+const UI3D = new Set(['golf', 'bolides', 'funambule', 'drapeau', 'ring', 'demineur', 'manoir', 'casse', 'braquage', 'petanque', 'tennis', 'duel', 'samourai', 'sorciers', 'etiquette', 'infiltres']);
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), err = [], ph = async (p, n) => { if (D) await p.screenshot({ path: `${D}/${n}.png`, timeout: 40000 }).catch(() => console.log('  (capture manquée)', n)); };
 try {
   const pc = await (await b.newContext({ viewport: { width: 1440, height: 810 } })).newPage(); pc.setDefaultTimeout(15000); pc.on('pageerror', (e) => err.push(e.stack?.slice(0, 300)));

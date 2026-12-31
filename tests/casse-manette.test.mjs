@@ -1,0 +1,12 @@
+// Le Casse du musée : la manette. Pencher le téléphone donne une direction et une vitesse, quelle que soit la façon de le tenir.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+const { ciel, angles, pencher } = await import('../public/casse/manette/inclinaison.js'), RAD = Math.PI / 180, lire = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+// téléphone tourné autour de sa largeur (a) puis de sa longueur (b)
+const mul = ([x, y, z, w], [a, b, c, d]) => [w * a + x * d + y * c - z * b, w * b - x * c + y * d + z * a, w * c + x * b - y * a + z * d, w * d - x * a - y * b - z * c], tour = (ax, a) => [...ax.map((v) => v * Math.sin(a / 2)), Math.cos(a / 2)];
+const pose = (incl, roulis = 0, cap = 0) => mul(mul(tour([0, 1, 0], cap * RAD), tour([1, 0, 0], (incl - 90) * RAD)), tour([0, 1, 0], roulis * RAD)), p = (repos, q) => pencher(angles(ciel(q)), angles(ciel(repos)));
+test('à la position de repos, et avec un léger tremblement, on ne bouge pas', () => { for (const r of [15, 45, 80]) for (const t of [-3, 0, 3]) assert.deepEqual(p(pose(r), pose(r + t)), { x: 0, y: 0 }); });
+test('avant, arrière, gauche, droite', () => { const r = pose(45); assert.ok(p(r, pose(30)).y < -0.5, 'avant'); assert.ok(p(r, pose(60)).y > 0.5, 'arrière'); const a = p(r, pose(45, 18)), b = p(r, pose(45, -18)); assert.ok(a.x * b.x < 0 && Math.abs(a.x) > 0.3, 'côtés'); assert.ok(a.x > 0, 'bord droit vers le bas = droite'); });
+test('plus on penche, plus on va vite, jamais au-delà du maximum', () => { const r = pose(45), v = [40, 36, 30, 26, 10].map((d) => -p(r, pose(d)).y); for (let i = 1; i < v.length; i++) assert.ok(v[i] >= v[i - 1]); assert.ok(v[0] < 0.15 && v.at(-1) <= 1.0001 && v[3] > 0.8); });
+test('tourner sur soi-même ne fait pas avancer', () => { for (const c of [20, 90, 200]) { const q = p(pose(45), pose(45, 0, c)); assert.ok(Math.hypot(q.x, q.y) < 1e-6); } });
+test('écran couché : le ciel tourne avec l\'écran', () => { const u = ciel(pose(45)), v = ciel(pose(45), 90); assert.ok(Math.abs(v[0] + u[1]) < 1e-9 && Math.abs(v[1] - u[0]) < 1e-9); });
+test('le jeu est déclaré partout', () => { assert.match(lire('public/index.html'), /games\/casse\.js/); assert.match(lire('public/js/icons.js'), /^ {4}casse: art/m); for (const m of [/\['casse', 'manoir'/, /casse: 'casse'/, /casse: \['\/casse\/manette/, /'manoir', 'casse'\]/]) assert.match(lire('public/js/core.js'), m); assert.match(lire('public/js/salle.js'), /'casse'/); });

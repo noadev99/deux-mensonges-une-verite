@@ -256,6 +256,11 @@ const ICONS = (() => {
       <path d="M14 56l4-9h20l4 9z" fill="#ffc23d"/><circle cx="28" cy="31" r="18" fill="#7a4be0"/><path d="M28 19l3.500 8 8.500.8-6.500 5.500 2 8.300-7.500-4.400-7.500 4.400 2-8.300-6.500-5.500 8.500-.8z" fill="#ffe3a0" stroke-width="2.500"/>
       <path d="M60 44L46 24" stroke-width="7"/><path d="M60 44L46 24" stroke="#c4622d" stroke-width="3"/><path d="M45 8l2 6 6 1-5 4 1 6-4-4-5 3 1-6-4-4 6-1z" fill="#ffc23d" stroke-width="2.500"/>`),
 
+    // 💎 le diamant sous verre, traversé par deux lasers
+    casse: art(`
+      <path d="M12 52h40v8H12z" fill="#3b4a78"/><path d="M17 45h30l3 7H14z" fill="#e8b84a"/><path d="M20 12h24l9 11-21 21-21-21z" fill="#bfe6ff"/><path d="M11 23h42M20 12l5 11 7 21 7-21 5-11M25 23l7-11 7 11" stroke-width="2.500"/>
+      <path d="M4 36L60 6" stroke-width="6"/><path d="M4 36L60 6" stroke="#ff4a3d" stroke-width="3"/>`),
+
     // 👻 le manoir dans la nuit, une fenêtre allumée et le fantôme
     manoir: art(`
       <circle cx="49" cy="14" r="9" fill="#ffe3a0"/><path d="M8 58V30l8-9V9h7v6l11-10 18 18v35z" fill="#3b4a78"/><path d="M15 34h8v9h-8zM37 26h7v9h-7z" fill="#ffc23d" stroke-width="2.500"/>
