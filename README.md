@@ -47,6 +47,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🎶 La Fredonnette — fredonner une chanson sans les paroles (tubes, comptines, musiques de films), le fredonneur désigne qui a trouvé | 2–16 |
 | 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; feintes imprévisibles de plus en plus nombreuses (tonnerre, cris, shérif, faux « FEU ! ») ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
 | ⚔️ Le Duel des samouraïs (manette) — tournoi au katana dans un jardin japonais en 3D ; le téléphone est le sabre : coup vertical, à gauche ou à droite, l'autre pare en refaisant le même geste au dernier moment ; feintes, parades parfaites, tableau à 4, 8 ou 16 (des rōnins complètent) | 1–16 |
+| 👻 Le Manoir (manette, 3D) — dans un manoir plongé dans le noir, les téléphones sont des lampes torches : allumez cinq bougies avant l'aube et délivrez ceux qui sont figés. L'un de vous dirige le fantôme en secret ; à la fin, on vote | 1–8 |
 | 🎪 Le Funambule — bataille en 3D au-dessus du vide : chacun a sa plateforme, sa bille et son canon tournant. On penche le téléphone pour garder sa bille, on appuie sur TIRER pour faire tomber celles des autres. Cinq armes, six dangers annoncés, robots, 3 arènes. Sur la télé ou directement sur les téléphones | 1–16 |
 | ⛳ Le Golf (manette, 3D) — le téléphone est le club : vrai swing détecté par les capteurs, 11 parcours en 3D de 3 trous (campagne, désert, neige, archipel, cerisiers, volcan, canyon, ville néon, Lune, bonbons, jungle), à choisir ou au hasard, practice avant de jouer | 1–4 |
 | 🖼️ L'Image cachée — 10 images à l'écran, tous ont la même sauf un qui n'a rien : démasquez-le | 3–12 |
@@ -114,6 +115,21 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
   5. lumière volumétrique : `BRUME` et `STYLE.rayons`, `moteur/scene.js`
   6. étalonnage : `STYLE.contraste`, `saturation`, `vignette`, `grain`, `moteur/scene.js`
 - **Tests** : `npm run test:samourai` (règles et gestes), `npm run test:samourai:partie -- android` ou `iphone` (tournoi avec téléphones simulés), `node tests/samourai-doigt.mjs` (sans télé, au doigt).
+
+## 👻 Le Manoir : qui est le fantôme ? (3D)
+
+- **Règles** : `public/manoir/regles.js` (lampes, spectre, bougies, figés, robots, personnage de camouflage du fantôme), menées par `games/manoir.js` ; le serveur décide de tout, 30 fois par seconde. Équilibre selon le nombre d'explorateurs : `EQUILIBRE`. Plan de la maison, meubles et cachettes : `plan.js`.
+- **Secret du rôle** : la télé ne reçoit jamais le nom du fantôme avant le verdict, ni la position du spectre tant qu'il n'est pas éclairé. Chaque téléphone reçoit un message privé au même rythme (`manoir-moi`). Des tests le vérifient.
+- **Écran partagé** : `ecran.js` (chef d'orchestre), `scene.js` (rendu), `decor.js` (maison et meubles), `matieres.js`, `lumieres.js` (lampes arrêtées par les murs), `spectre.js` (fantôme, fumée, poussière, flammes, glace), `sons.js` (bruits placés dans l'espace). Tout est fabriqué par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
+- **Téléphone** : `manette/lampe.js` (capteur ou doigt) et `manette/cadran.js` (le plan, dessiné pareil pour les deux rôles).
+- **Régler l'image**, dans l'ordre des six effets :
+  1. instances : `decor.js`
+  2. matières PBR (couleur, rugosité, relief) : `matieres.js`
+  3. reflets du sol et des miroirs : `scene.js` (`refleter`) et la fin de `matieres.js`
+  4. bloom : `STYLE.bloom`, `scene.js`
+  5. lumière volumétrique : `STYLE.volume`, `scene.js`
+  6. étalonnage : `STYLE.expo`, `STYLE.image`
+- **Tests** : `npm run test:manoir`, `node tests/manoir-partie.mjs android tv` (ou `iphone`, `sans`)
 
 ## 🎾 Le Tennis : Grand Chelem (3D)
 
@@ -183,7 +199,7 @@ L'écran calcule la course, le serveur garde salons, joueurs, points et classeme
 Tests : `npm run test:kart` (circuits, physique, volant, règles ; rapide), `npm run test:kart:partie -- parc 2` (une vraie course dans Chrome avec des téléphones simulés).
 
 ## 🗣️ Les voix des personnages
-Dix personnages présentent, arbitrent et commentent les 36 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
+Dix personnages présentent, arbitrent et commentent les 37 jeux. Les voix sont enregistrées à l'avance avec un modèle libre (Qwen3-TTS, Apache 2.0) : aucun coût, aucun service extérieur pendant une partie. Pour changer un texte ou en ajouter : `voix/repliques.json`, puis `./outils/voix/generer.sh`. Détails, règles et licences : [voix/README.md](voix/README.md).
 
 ## 🔊 Les bruitages
 

@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const PUBLIC = path.join(__dirname, 'public');
-const DOSSIERS_3D = ['golf', 'kart', 'moteur', 'salle', 'rondins', 'prix', 'plage', 'funambule', 'demineur', 'duel', 'samourai', 'sorciers', 'petanque', 'tennis', 'braquage', 'infiltres', 'plateau'];
+const DOSSIERS_3D = ['golf', 'kart', 'moteur', 'salle', 'rondins', 'prix', 'plage', 'funambule', 'demineur', 'duel', 'samourai', 'sorciers', 'petanque', 'tennis', 'manoir', 'braquage', 'infiltres', 'plateau'];
 
 function fichiers(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))

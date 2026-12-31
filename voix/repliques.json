@@ -146,6 +146,17 @@
       "mene": [["La mène est terminée. Comptons les points.", "neutre"], ["On ramasse les boules, et on change de côté.", "neutre"], ["Belle mène. Un peu de poussière, beaucoup d'élégance.", "joie"], ["Eh bien, le cochonnet n'a pas eu une vie facile.", "moquerie"]],
       "end": [["La partie est finie. Les vaincus offrent le sirop.", "moquerie"], ["Quelle partie. Même les cigales se sont tues pour regarder.", "joie"]]
     } },
+    "manoir": { "perso": "ombre", "evenements": {
+      "intro": [["Entrez, je vous en prie. Et refermez la porte : quelqu'un a froid, ici.", "suspense"]],
+      "roles": [["Regardez vos téléphones. Et surtout, ne laissez rien paraître.", "suspense"], ["Quelqu'un vient de changer de camp. Souriez, comme si de rien n'était.", "suspense"], ["Le manoir a fait son choix. Gardez-le pour vous.", "suspense"]],
+      "derniere": [["L'aube approche. Il ne reste presque plus de temps.", "stress"], ["Encore quelques instants. Ne restez pas seuls.", "stress"]],
+      "aube": [["Le manoir vous laisse partir. Cette fois.", "neutre"], ["La lumière est revenue. Mais lequel d'entre vous l'a combattue ?", "suspense"]],
+      "defaite": [["Plus personne ne bouge. Le silence est revenu.", "deception"], ["Le froid a gagné. Le manoir garde ses invités.", "deception"]],
+      "vote": [["L'un de vous a menti toute la nuit. Désignez-le.", "suspense"], ["Regardez-vous bien. Puis votez, en secret.", "suspense"]],
+      "verdict": [["Les votes sont tombés. Voyons de qui vous vous méfiez.", "suspense"]],
+      "revelation": [["Le voilà, sous son vrai visage.", "suspense"], ["Il était parmi vous depuis le début.", "suspense"]],
+      "end": [["Reprenez vos manteaux. Le manoir vous attendra.", "neutre"], ["La visite est terminée. Comptez-vous bien avant de partir.", "moquerie"]]
+    } },
     "sorciers": { "perso": "ombre", "evenements": {
       "intro": [["Bienvenue à l'académie. Ce soir, la magie va choisir son maître.", "suspense"]],
       "tableau": [["Deux noms viennent de s'inscrire dans le grimoire.", "suspense"], ["Que les prochains sorciers descendent dans l'arène.", "suspense"], ["Les bougies tremblent. Un nouveau duel approche.", "suspense"]],

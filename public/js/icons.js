@@ -256,6 +256,11 @@ const ICONS = (() => {
       <path d="M14 56l4-9h20l4 9z" fill="#ffc23d"/><circle cx="28" cy="31" r="18" fill="#7a4be0"/><path d="M28 19l3.500 8 8.500.8-6.500 5.500 2 8.300-7.500-4.400-7.500 4.400 2-8.300-6.500-5.500 8.500-.8z" fill="#ffe3a0" stroke-width="2.500"/>
       <path d="M60 44L46 24" stroke-width="7"/><path d="M60 44L46 24" stroke="#c4622d" stroke-width="3"/><path d="M45 8l2 6 6 1-5 4 1 6-4-4-5 3 1-6-4-4 6-1z" fill="#ffc23d" stroke-width="2.500"/>`),
 
+    // 👻 le manoir dans la nuit, une fenêtre allumée et le fantôme
+    manoir: art(`
+      <circle cx="49" cy="14" r="9" fill="#ffe3a0"/><path d="M8 58V30l8-9V9h7v6l11-10 18 18v35z" fill="#3b4a78"/><path d="M15 34h8v9h-8zM37 26h7v9h-7z" fill="#ffc23d" stroke-width="2.500"/>
+      <path d="M25 60V46q0-11 10-11t10 11v14l-5-4-5 4-5-4z" fill="#fff"/><path d="M31.500 46v2M38.500 46v2" stroke-width="4"/>`),
+
     // 🎾 raquette et balle
     tennis: art(`
       <path d="M31 38l-19 20" stroke-width="7"/><path d="M31 38l-19 20" stroke="#d8433a" stroke-width="3"/><ellipse cx="39" cy="24" rx="16" ry="20" transform="rotate(42 39 24)" fill="#fdf6e6"/><path d="M27 16l24 20M33 9l22 19M24 25l19 16M50 10L27 35M56 17L35 41" stroke-width="1.800"/>

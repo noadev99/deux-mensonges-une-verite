@@ -34,6 +34,7 @@ const list = [
   require('./sorciers'),
   require('./petanque'),
   require('./tennis'),
+  require('./manoir'),
   require('./braquage'),
   require('./funambule'),
   require('./golf'),
