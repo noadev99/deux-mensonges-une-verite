@@ -1,6 +1,8 @@
 // 💪 Le bras du joueur. Calcul pur (aucun accès au navigateur) : testé avec des mouvements simulés.
 // On tient le téléphone comme une boule ; il ne quitte jamais la main. Un lancer est un cycle de quatre étapes, toutes obligatoires :
-// Avant cela, on vise : téléphone tourné à gauche ou à droite. POSER LE POUCE VERROUILLE la direction ; plus aucun mouvement ne la change jusqu'au départ. Lever le pouce la libère.
+// Avant cela, dans cet ordre, comme au golf :
+//   a. le bras pend, immobile un instant : il se VERROUILLE EN BAS tout seul (« enBas »)     b. on vise, téléphone tourné à gauche ou à droite, bras toujours en bas
+//   c. APPUYER sur le bouton verrouille la direction, et le bras peut reculer tout de suite ; plus aucun mouvement ne change la visée jusqu'au départ. Lever le pouce la libère.
 //   1. préparation (« pret ») : le bras est calme un court instant        2. armement (« arme ») : il recule, assez loin et assez longtemps
 //   3. lancer (« avant »)     : il revient vite dans l'autre sens          4. libération : la boule part au sommet de vitesse du geste vers l'avant
 // PUISSANCE, comme au golf : la jauge suit l'angle du bras en arrière, à la montée comme à la descente. Dès que le bras part vers l'avant, elle se bloque : balancer plus fort n'ajoute rien.
@@ -21,15 +23,17 @@ export const REGLAGES = {
   attente: 15, pouce: 0.35, repos: 0.45,        // bras gardé en arrière, pouce levé pendant le geste, pause après un lancer
   lacet: 0.4, maxLacet: 12, viseMini: 4,       // visée : degrés de direction par degré tourné, écart maximal, rotation plus lente ignorée (tremblement)
   avantPouce: 0.12, aplomb: 22,                // le verrou prend la direction d'avant l'appui, qui fait bouger le téléphone ; bras considéré comme pendant à moins de tant de degrés
+  poser: 0.35, tremble: 16,                    // bras verrouillé en bas : immobile aussi longtemps, à moins de tant de degrés par seconde
+  bas: 30, quitte: 42, adopte: [46, 1.4],      //    écart permis avec la position de l'étalonnage, écart qui déverrouille ; tenu un peu autrement mais longtemps immobile : cette position est adoptée
   nEtalon: 3,
 };
 export const LIMITES = { sens: [0.5, 2], gain: [0.6, 1.6] };
 // surLancer / surEssai({ j, w, m, d, e, l, t }) : j jauge de 0 à 1, w vitesse du bras (°/s), m vitesse de la main (m/s, null sans mesure), d écart de direction (rad), e effet, l hauteur en plus (°), t instant
-// surRefus({ raison }) : un mouvement a été reconnu mais refusé — « doux », « secousse », « court », « travers », « sans-recul »
+// surRefus({ raison }) : un mouvement a été reconnu mais refusé — « doux », « secousse », « court », « travers », « sans-recul », « bras-haut » (bouton appuyé avant que le bras soit en bas)
 export function creerBras({ surLancer = () => {}, surEssai = () => {}, surEtat = () => {}, surEtalon = () => {}, surRefus = () => {} } = {}) {
-  const K = REGLAGES, B = { etat: 'attente', axe: null, ref: 0, refM: 0, sens: 1, gain: 1, angle: 0, vitesse: 0, avant: 0, main: 0, direction: 0, tenu: false, nEtalon: 0, puissance: null, refus: null, amplitude: 0, seuil: 0, axeGeste: null };
+  const K = REGLAGES, B = { etat: 'attente', axe: null, ref: 0, refM: 0, sens: 1, gain: 1, angle: 0, vitesse: 0, avant: 0, main: 0, direction: 0, tenu: false, enBas: false, nEtalon: 0, puissance: null, refus: null, amplitude: 0, seuil: 0, axeGeste: null };
   const J = creerJauge(); let hPose = null, demi = false, bloquee = null;
-  let f = null, calme = 0, V = [0, 0, 0], tV = 0, pV = 0, ang = 0, mini = 0, tRecul = 0, tAvant = 0, pic = 0, tot = 0, droit = 0, hist = [], tors = 0, W = [0, 0, 0], F = null, vm = [0, 0, 0], picM = 0, repos = 0, tenuA = -1e9, T = 0, histD = [], aplomb = null, tArme = 0, essais = [], E = null, garde = 0, immo = 0, rI = [0, 0, 0], tI = 0, sI = [0, 0, 0], pI = null;
+  let f = null, calme = 0, V = [0, 0, 0], tV = 0, pV = 0, ang = 0, mini = 0, tRecul = 0, tAvant = 0, pic = 0, tot = 0, droit = 0, hist = [], tors = 0, W = [0, 0, 0], F = null, vm = [0, 0, 0], picM = 0, repos = 0, tenuA = -1e9, T = 0, histD = [], aplomb = null, tArme = 0, essais = [], E = null, garde = 0, immo = 0, rI = [0, 0, 0], tI = 0, sI = [0, 0, 0], pI = null, pose = 0, leve = 0;
   const vers = (e) => { if (e !== B.etat) { B.etat = e; surEtat(e); } }, refuser = (raison) => { B.refus = { raison, t: T }; surRefus({ raison }); };
   const avantRemis = () => { tAvant = pic = tot = droit = tors = picM = 0; W = [0, 0, 0]; hist = []; bloquee = null; };
   const remise = () => { V = [0, 0, 0]; tV = pV = ang = mini = tRecul = tArme = 0; vm = [0, 0, 0]; B.angle = B.avant = B.main = B.amplitude = 0; F = null; hPose = null; demi = false; J.remise(); B.puissance = null; avantRemis(); };
@@ -40,13 +44,24 @@ export function creerBras({ surLancer = () => {}, surEssai = () => {}, surEtat =
   B.memoire = () => (B.axe ? { version: VERSION, axe: B.axe, ref: B.ref, refM: B.refM, sens: B.sens, gain: B.gain, aplomb } : null);
   // sens : sensibilité de la détection (plus grand = un geste plus doux suffit) · gain : force donnée par un même geste
   B.regler = (o = {}) => { for (const k of ['sens', 'gain']) if (Number.isFinite(o[k])) B[k] = borne(o[k], ...LIMITES[k]); };
-  B.etalonner = () => { B.axe = aplomb = null; B.ref = B.refM = 0; essais = []; B.nEtalon = 0; E = null; calme = 0; remise(); vers('etalon'); };
-  B.tenir = (v) => { if (v === B.tenu) return; B.tenu = v; if (!v) tenuA = T; else { if (!['arme', 'avant'].includes(B.etat)) { const h = histD.find((x) => T - x[0] <= K.avantPouce); if (h) B.direction = h[1]; if (B.axe && repos <= 0) { remise(); calme = Math.min(calme, 0.06); vers('repos'); } } } histD = []; surEtat(B.etat); };
+  B.etalonner = () => { B.axe = aplomb = null; B.ref = B.refM = 0; essais = []; B.nEtalon = 0; B.enBas = false; E = null; calme = 0; remise(); vers('etalon'); };
+  // appuyer ne compte que bras verrouillé en bas ; le geste est alors prêt à l'instant même
+  B.tenir = (v) => {
+    if (v === B.tenu) return; if (v && B.axe && !B.enBas) return refuser('bras-haut'); B.tenu = v; if (!v) tenuA = T;
+    else if (!['arme', 'avant'].includes(B.etat)) { const h = histD.find((x) => T - x[0] <= K.avantPouce); if (h) B.direction = h[1]; if (B.axe && repos <= 0) { const p = immobile(B.vitesse) ? unit(pes) : null, ok = B.vitesse < K.calme; remise(); hPose = p; vers(ok ? 'pret' : 'repos'); } }
+    histD = []; surEtat(B.etat);
+  };
+  // le bras pend-il, immobile ? tourner le téléphone sur place ne change pas la pesanteur : viser ne déverrouille donc rien
+  function surveiller(v, dt) {
+    if (B.tenu || ['arme', 'avant', 'fini', 'etalon'].includes(B.etat)) { pose = leve = 0; return; } const net = !pes || Math.abs(Math.hypot(...pes) - 9.81) < 0.8, ec = pes && aplomb ? Math.acos(borne(dot(unit(pes), aplomb), -1, 1)) / RAD : 0;
+    if (B.enBas) { leve = net && ec > K.quitte ? leve + dt : 0; if (leve > 0.2) { B.enBas = false; pose = leve = 0; surEtat(B.etat); } return; }
+    pose = v < K.tremble && net ? pose + dt : 0; if (pose < K.poser || (ec > K.bas && (ec > K.adopte[0] || pose < K.adopte[1]))) return; if (ec > K.bas) aplomb = unit(pes); B.enBas = true; pose = leve = 0; histD = []; surEtat(B.etat);
+  }
   B.recentrer = () => { histD = []; B.direction = 0; };
   B.decaler = (deg) => { if (!B.tenu) { B.direction = borne(B.direction - deg, -K.maxLacet, K.maxLacet); histD = []; } };
   // visée : seule une rotation franche autour de la verticale compte ; lever ou baisser le bras ne déplace pas la ligne
-  function viser(q, w, v, dt) { if (B.tenu || T - tenuA < K.pouce || ['arme', 'avant', 'fini'].includes(B.etat)) return; const y = tourne(q, w)[1] / RAD; if (Math.abs(y) > K.viseMini && Math.abs(y) > v * 0.6 && v < 200) B.direction = borne(B.direction + y * K.lacet * dt, -K.maxLacet, K.maxLacet); histD.push([T, B.direction]); while (histD.length > 2 && T - histD[0][0] > 0.4) histD.shift(); }
-  B.apres = () => { remise(); B.recentrer(); repos = 0; calme = 0; vers(B.axe ? 'repos' : 'etalon'); };
+  function viser(q, w, v, dt) { if (B.tenu || !B.enBas || T - tenuA < K.pouce || ['arme', 'avant', 'fini'].includes(B.etat)) return; const y = tourne(q, w)[1] / RAD; if (Math.abs(y) > K.viseMini && Math.abs(y) > v * 0.6 && v < 200) B.direction = borne(B.direction + y * K.lacet * dt, -K.maxLacet, K.maxLacet); histD.push([T, B.direction]); while (histD.length > 2 && T - histD[0][0] > 0.4) histD.shift(); }
+  B.apres = () => { remise(); B.recentrer(); B.enBas = false; pose = leve = 0; repos = 0; calme = 0; vers(B.axe ? 'repos' : 'etalon'); };
 
   // ─── Filtre : un pic isolé (choc, vibration) est ramené entre ses voisins, puis léger lissage ───
   let brut = null; function filtrer(w, dt) { if (!f) { f = [...w]; brut = [...w]; return f; } const saut = 2.5 + 60 * dt; const s = w.map((x, i) => borne(x, brut[i] - saut, brut[i] + saut)); brut = s; const k = dt / (dt + K.filtre); f = f.map((x, i) => x + (s[i] - x) * k); return f; }
@@ -76,7 +91,8 @@ export function creerBras({ surLancer = () => {}, surEssai = () => {}, surEtat =
   B.maj = (q, w0, dt, t, haut = null) => {
     if (!q) return; T += dt; const w = filtrer(w0, dt), v = Math.hypot(...w) / RAD; B.vitesse = v; calme = v < K.calme ? calme + dt : 0; tI += dt; rI = rI.map((x, i) => x + (w[i] * dt) / RAD); if (haut) sI = sI.map((x, i) => x + haut[i] * dt); if (Math.hypot(...rI) > K.immobile) { rI = [0, 0, 0]; sI = [0, 0, 0]; tI = immo = 0; pI = null; } else if (tI > 0.4) { immo += tI; const h = haut && Math.abs(Math.hypot(...sI) / tI - 9.81) < 0.6 ? unit(sI) : null; if (B.etat === 'pret' && immo > 0.25 && Math.hypot(...V) < 12) hPose = pI; pI = immo > 0.6 ? h : null; rI = [0, 0, 0]; sI = [0, 0, 0]; tI = 0; }     // pesanteur au repos : ni la première mesure (fin du geste d'avant), ni la dernière (un geste part peut-être) ; sans elle, le gyroscope suffit
     peser(haut, dt); deplacer(q, haut, dt, calme > 0.12); B.main = Math.hypot(...vm);
-    if (B.etat === 'etalon') return etalonner(w, v, dt); if (!B.axe) return; if (B.etat === 'attente') vers('repos'); if (repos > 0) { repos -= dt; calme = 0; return; } viser(q, w, v, dt); const seuil = B.seuil = Math.max(K.mini, B.ref * K.seuil) / B.sens;
+    if (B.etat === 'etalon') return etalonner(w, v, dt); if (!B.axe) return; if (B.etat === 'attente') vers('repos'); if (repos > 0) { repos -= dt; calme = 0; return; } surveiller(v, dt); viser(q, w, v, dt); if (!B.tenu && !B.enBas && !['arme', 'avant', 'fini'].includes(B.etat)) { if (B.etat !== 'repos') { remise(); vers('repos'); } return; }     // lever ou baisser le bras pour regarder son téléphone n'est pas un geste
+    const seuil = B.seuil = Math.max(K.mini, B.ref * K.seuil) / B.sens;
     // 1 ─ préparation
     if (B.etat === 'fini' || B.etat === 'repos') { B.angle *= 1 - Math.min(1, dt * 6); if (calme > K.calmePret) { remise(); vers('pret'); } return; }
     if (B.etat === 'pret') {
@@ -107,6 +123,6 @@ export function creerBras({ surLancer = () => {}, surEssai = () => {}, surEtat =
     liberer(t);
   };
   // 🩺 pour l'espace de test et le diagnostic
-  B.diag = () => ({ etat: B.etat, tenu: B.tenu, angle: B.angle, vitesse: B.vitesse, avant: B.avant, seuil: B.seuil, main: B.main, amplitude: B.amplitude, puissance: B.puissance, calme, ref: B.ref, refM: B.refM, sens: B.sens, gain: B.gain, axe: B.axe, axeGeste: F, refus: B.refus && T - B.refus.t < 4 ? B.refus.raison : null });
+  B.diag = () => ({ etat: B.etat, tenu: B.tenu, enBas: B.enBas, angle: B.angle, vitesse: B.vitesse, avant: B.avant, seuil: B.seuil, main: B.main, amplitude: B.amplitude, puissance: B.puissance, calme, ref: B.ref, refM: B.refM, sens: B.sens, gain: B.gain, axe: B.axe, axeGeste: F, refus: B.refus && T - B.refus.t < 4 ? B.refus.raison : null });
   return B;
 }

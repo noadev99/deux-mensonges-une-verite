@@ -447,7 +447,7 @@ io.on('connection', (socket) => {
     const f = room.game?.phase, essai = f === 'practice'; if (!essai && !(['viser', 'cochonnet'].includes(f) && room.game.tour?.j === player.id)) return;
     const now = Date.now(), cibles = room.screens.size ? [...room.screens] : [...room.players.values()].filter((p) => p !== player && p.connected && p.socketId).map((p) => p.socketId), n = (v, m) => Math.max(-m, Math.min(m, Number(v) || 0)), mot = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null), g = essai && c.g ? { s: mot(c.g.s), v: n(c.g.v, 14), c: n(c.g.c, 0.5) } : null;
     if (g) { if (now - lastEssai < 700) return; lastEssai = now; } else if (now - lastBoule < (room.screens.size ? 25 : Math.max(40, 12 * cibles.length))) return;
-    lastBoule = now; const msg = { p: player.id, a: n(c.a, 1.7), v: n(c.v, 14), d: n(c.d, 0.35), s: mot(c.s), cible: mot(c.cible), k: c.k == null ? null : n(c.k, 1), i: c.i == null ? null : n(c.i, 1), m: c.m == null ? null : n(c.m, 1), o: c.o ? 1 : 0, g };
+    lastBoule = now; const msg = { p: player.id, a: n(c.a, 1.7), v: n(c.v, 14), d: n(c.d, 0.35), s: mot(c.s), cible: mot(c.cible), k: c.k == null ? null : n(c.k, 1), i: c.i == null ? null : n(c.i, 1), m: c.m == null ? null : n(c.m, 1), o: [1, 2, 3].includes(c.o) ? c.o : 0, g };
     for (const sid of cibles) (g ? io.to(sid) : io.to(sid).volatile).emit('boule', msg);
   });
   // 🎾 Tennis : raquette en direct (q : orientation du téléphone, h : déplacement de la main), pour qu'elle suive tous les mouvements

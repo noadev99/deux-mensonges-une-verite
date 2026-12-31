@@ -2,13 +2,17 @@
 import { LIMITES, REGLAGES } from './geste.js';
 const RAD = Math.PI / 180, fr = (v, n = 1) => v.toFixed(n).replace('.', ','), CX = ['#ff8a6b', '#8fe07a', '#7cc4ff'];
 export const DEV = (() => { try { const p = new URLSearchParams(location.search).get('dev'); if (p != null) localStorage.setItem('petanque-dev', p === '0' ? '' : '1'); return localStorage.getItem('petanque-dev') === '1'; } catch (e) { return false; } })();
-export const REFUS = { doux: ['Trop doux', 'Balance le bras un peu plus vite'], secousse: ['Secousse ignorée', 'Il faut un vrai balancement du bras'], court: ['Geste trop court', 'Recule davantage, puis lance'], travers: ['Geste de travers', 'Balance bien d\'arrière en avant'], 'sans-recul': ['Recule d\'abord le bras', 'Puis lance vers l\'avant'] };
+export const REFUS = { doux: ['Trop doux', 'Balance le bras un peu plus vite'], secousse: ['Secousse ignorée', 'Il faut un vrai balancement du bras'], court: ['Geste trop court', 'Recule davantage, puis lance'], travers: ['Geste de travers', 'Balance bien d\'arrière en avant'], 'sans-recul': ['Recule d\'abord le bras', 'Puis lance vers l\'avant'], 'bras-haut': ['Baisse d\'abord le bras', 'Quand il est verrouillé en bas, vise, puis appuie'] };
 export const ETAPES = [['pret', 'Prêt'], ['arme', 'Recul'], ['avant', 'Lancer'], ['fini', 'Parti']];
 export const cycle = '<div class="pt-cycle" aria-hidden="true">' + ETAPES.map(([k, t]) => `<i data-k="${k}">${t}</i>`).join('') + '</div>';
 export const peindreCycle = (z, e) => { const n = ETAPES.findIndex((x) => x[0] === e); z?.querySelectorAll('.pt-cycle i').forEach((b, i) => { b.classList.toggle('on', i <= n); b.classList.toggle('ici', i === n); }); };
+// pendant la partie, le téléphone montre les quatre temps du joueur : bras en bas, viser, armer, lancer
+const TEMPS = ['Bras en bas', 'Viser', 'Armer', 'Lancer'];
+export const cycleJeu = '<div class="pt-cycle" aria-hidden="true">' + TEMPS.map((t) => `<i>${t}</i>`).join('') + '</div>';
+export const peindreTemps = (z, n) => z?.querySelectorAll('.pt-cycle i').forEach((b, i) => { b.classList.toggle('on', i <= n); b.classList.toggle('ici', i === n); });
 export function diagnostic(man) {
   const d = man.bras.diag(), v = (x, n = 0) => (x == null ? '–' : fr(x, n)), a = (x) => (x ? x.map((y) => fr(y, 2)).join(' ') : '–');
-  return `étape ${d.etat}${d.tenu ? ' + pouce' : ''} · ${v(man.capteurs.hz)} Hz · axes ${man.capteurs.axes.mode}${man.capteurs.gyro ? '' : ' · sans gyroscope'}\nangle ${v(d.angle)}° · amplitude ${v(d.amplitude)}° · calme ${v(d.calme, 2)} s\nbras ${v(d.vitesse)}°/s · vers l'avant ${v(d.avant)}°/s · seuil ${v(d.seuil)}°/s\nmain ${v(d.main, 1)} m/s · puissance ${v(d.puissance, 2)} · refus ${d.refus || '–'}\nétalon ${v(d.ref)}°/s, ${v(d.refM, 1)} m/s · sensibilité ${v(d.sens, 2)} · gain ${v(d.gain, 2)}\naxe ${a(d.axe)} · ce geste ${a(d.axeGeste)}`;
+  return `étape ${d.etat}${d.enBas ? ' · bras en bas' : ''}${d.tenu ? ' + pouce' : ''} · ${v(man.capteurs.hz)} Hz · axes ${man.capteurs.axes.mode}${man.capteurs.gyro ? '' : ' · sans gyroscope'}\nangle ${v(d.angle)}° · amplitude ${v(d.amplitude)}° · calme ${v(d.calme, 2)} s\nbras ${v(d.vitesse)}°/s · vers l'avant ${v(d.avant)}°/s · seuil ${v(d.seuil)}°/s\nmain ${v(d.main, 1)} m/s · puissance ${v(d.puissance, 2)} · refus ${d.refus || '–'}\nétalon ${v(d.ref)}°/s, ${v(d.refM, 1)} m/s · sensibilité ${v(d.sens, 2)} · gain ${v(d.gain, 2)}\naxe ${a(d.axe)} · ce geste ${a(d.axeGeste)}`;
 }
 export function creerAtelier({ regles: B, pan, dire = () => {}, toucher = () => {}, vib = () => {}, surFin = () => {} }) {
   const man = pan.man, bras = man.bras, boite = document.createElement('div'); boite.className = 'pt-atelier pt-tel'; boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-label', 'Réglage et test du lancer');

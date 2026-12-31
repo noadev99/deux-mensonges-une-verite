@@ -22,7 +22,7 @@ function habiller() {
 }
 // ═══ Le bras ═══
 const dire = (t) => { const e = $('#dire'); e.textContent = t; e.className = 'on'; clearTimeout(dire.t); dire.t = setTimeout(() => { e.className = ''; }, 3200); };
-const pan = creerPanneau({ regles: B, agir: { dire, toucher: audio, vib: (p) => navigator.vibrate?.(p), change: () => {}, bras: (m) => { if (corps.contains('viser')) ecran?.bras({ p: g?.phase === 'practice' ? 'j0' : quiJoue(), ...m }); },
+const pan = creerPanneau({ regles: B, agir: { dire, toucher: audio, vib: (p) => navigator.vibrate?.(p), change: () => {}, signal: () => { if (!audio() || muet) return; const o = actx.createOscillator(), v = actx.createGain(), t = actx.currentTime; o.type = 'triangle'; o.frequency.value = 880; v.gain.setValueAtTime(0.2, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(v); v.connect(bus); o.start(t); o.stop(t + 0.12); }, bras: (m) => { if (corps.contains('viser')) ecran?.bras({ p: g?.phase === 'practice' ? 'j0' : quiJoue(), ...m }); },
   lancer: (c, l) => { if (g?.phase !== 'practice') return agir(quiJoue(), 'lancer', { n: g.tour?.n, ...c }); const r = jugerEssai(B, l); ecran.bras({ p: 'j0', a: 0, g: r.g }); $('#resultat').textContent = 'Elle roule…'; setTimeout(() => { if (g?.phase !== 'practice') return; $('#resultat').textContent = r.texte; nEssai++; pousser(); }, Math.min(5200, r.duree * 1000 + 300)); } } });
 if (!tel) pan.man.auDoigt(true); function panneau() { const z = $('#zone'); if (!z.firstChild) { z.innerHTML = pan.html(); pan.lier(z); } }
 function pousser() {
