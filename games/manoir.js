@@ -37,11 +37,11 @@ function tourner(ctx, g, S) {
   g.sim = S; g.lieux = S.bougies.map((q) => ({ x: q.x, z: q.z, y: q.y, p: q.p })); let avant = Date.now(), retard = 0, tic = 0;
   ctx.boucle(33, () => {
     if (g.sim !== S || g.phase !== 'play') return 'stop';
-    const now = Date.now(); retard = Math.min(0.25, retard + (now - avant) / 1000); avant = now; while (retard >= B.DT) { S.avancer(); retard -= B.DT; }
+    const now = Date.now(); retard = Math.min(0.25, retard + (now - avant) / 1000); avant = now; let pas = 0; while (retard >= B.DT) { S.avancer(); retard -= B.DT; pas++; }
     const e = S.S.evts.splice(0); if (e.length) { ctx.flux('manoir', { k: g.startedAt, e }); for (const x of e) if (x.e === 'gele' || x.e === 'delivre') ctx.buzz(g.tous[x.i], x.e === 'gele' ? [120, 60, 120] : [60, 40, 60]); }
     if (S.S.fini) { aube(ctx, g); return 'etat'; }
-    // une image du manoir : 15 à 20 par seconde. Les messages privés partent tous en même temps, pour ne rien trahir.
-    if (tic++ % 2 === 0) { ctx.flux('manoir', { k: g.startedAt, i: S.image() }, true); for (const id of g.players) ctx.prive(id, 'manoir-moi', { k: g.startedAt, ...S.prive(id) }); }
+    // une image du manoir à chaque pas (30 par seconde) : les gestes se voient tout de suite. Les messages privés partent tous en même temps, pour ne rien trahir.
+    if (pas) ctx.flux('manoir', { k: g.startedAt, i: S.image() }, true); if (tic++ % 2 === 0) { for (const id of g.players) ctx.prive(id, 'manoir-moi', { k: g.startedAt, ...S.prive(id) }); }
     return '';
   });
 }

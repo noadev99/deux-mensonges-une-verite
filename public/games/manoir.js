@@ -20,13 +20,13 @@
     if (enCharge || erreur3d || (jeu && !jeu.mort)) return; enCharge = true; const tel = ici(), boite = document.createElement('div'); boite.className = `mn-ecran ${tel ? 'ici' : ''}`; boite.innerHTML = '<canvas></canvas><div class="mn-hud"></div><div class="mn-charge"><b>Le Manoir</b><span>La porte s\'entrouvre…</span></div>'; document.body.append(boite);
     try {
       const [{ creerManoir3D }, { creerSons, ENREGISTRES }] = await Promise.all([import('/manoir/ecran.js'), import('/manoir/sons.js')]), q = new URLSearchParams(location.search).get('qualite'); if (!bruits) { bruits = creerSons(MANETTE); MANETTE.charger(ENREGISTRES); }
-      jeu = await creerManoir3D({ scene: boite, sons: SONS, actif: enPartie, tel, quality: q == null ? (tel ? 0 : undefined) : Number(q), joueur: qui, esc, etat: jeuEtat }); window.__manoir = jeu;
+      jeu = await creerManoir3D({ scene: boite, sons: SONS, actif: enPartie, tel, quality: q == null ? undefined : Number(q), joueur: qui, esc, etat: jeuEtat }); window.__manoir = jeu;
       if (enPartie()) { jeu.maj(UI.state.game, recu); for (const m of attente) jeu.recevoir(m); } else jeu.detruire(); attente = [];
       requestAnimationFrame(() => boite.querySelector('.mn-charge')?.classList.add('fini')); setTimeout(() => boite.querySelector('.mn-charge')?.remove(), 1200);
     } catch (e) { console.error(e); boite.remove(); jeu = null; erreur3d = true; UI.toast('La 3D ne démarre pas sur cet appareil : branche un autre écran 📺'); }
     enCharge = false; vue();
   }
-  UI.on('manoir', (m) => { if (jeu && !jeu.mort) jeu.recevoir(m); else if (enCharge) { attente.push(m); if (attente.length > 80) attente.shift(); } });
+  UI.on('manoir', (m) => { if (jeu && !jeu.mort) jeu.recevoir(m); else if (enCharge) { m.recu = performance.now() / 1000; attente.push(m); if (attente.length > 80) attente.shift(); } });
   function vue() { const v = ici() && enPartie(); document.body.classList.toggle('mnici', v); if (enPartie()) { if (jeu && !jeu.mort) jeu.maj(UI.state.game, recu); else ecran(); } }
 
   // ═══ Le téléphone ═══

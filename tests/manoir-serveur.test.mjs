@@ -26,3 +26,7 @@ test('téléphone coupé : l\'ordinateur prend le relais, puis rend la main ; le
   if (t.g.phase === 'play') t.agir('j0', 'next'); t.passer(12, 'vote'); p.connected = false; for (const j of t.joueurs) if (j.connected) t.agir(j.id, 'vote', { pour: t.g.suspects.find((s) => s !== j.id) }); assert.equal(t.g.phase, 'verdict');
 }));
 test('entraînement : un spectre inoffensif et un mannequin figé à délivrer', jouer((T) => { const t = T(1); t.agir('j0', 'next'); t.passer(40, 'fin'); assert.equal(t.g.phase, 'play'); const S = t.g.sim; assert.equal(S.parId.get('j0').gele, 0); const o = S.parId.get('robot-0'); assert.equal(o.gele, 1); assert.ok(!S.S.fini); }));
+test('fluidité : environ 30 images par seconde vers la télé, jamais deux fois la même, et des messages légers', jouer((T) => {
+  const t = T(8, { manches: '1' }); t.agir('j0', 'next'); t.agir('j0', 'next'); t.passer(12, 'play'); t.S.flux.length = 0; t.passer(4, 'fin'); const l = t.S.flux.filter((m) => m.i); assert.ok(l.length >= 112 && l.length <= 121, `${l.length} images en 4 s`);
+  for (let i = 1; i < l.length; i++) assert.ok(l[i].i.t > l[i - 1].i.t && l[i].i.t - l[i - 1].i.t < 0.07); assert.ok(JSON.stringify(l.at(-1)).length < 900, 'message léger');
+}));

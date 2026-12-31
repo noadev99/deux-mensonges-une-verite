@@ -198,7 +198,7 @@
 
     // ═══ Ce qui sort d'ici ═══
     // public : personnages, bougies, portes claquées, et le spectre seulement s'il est éclairé
-    const image = () => ({ t: r2(S.t), J: J.map((j) => [r2(j.x), r2(j.z), r2(j.cap), r2(j.la), (j.on ? 1 : 0) | (j.gele ? 2 : 0) | (j.cache > 0 ? 4 : 0) | (j.immun > 0 ? 8 : 0) | (j.appel > 0 ? 16 : 0) | (j.off > 0 ? 32 : 0), r2(j.bat), r2(j.prog), r2(j.vit)]), C: bougies.map((q) => [q.etat, r2(q.prog), q.vue || q.etat === 2 ? 1 : 0]), P: [...S.portes.keys()], F: spectral && F.absent <= 0 && F.vu > 0.02 ? [r2(F.x), r2(F.z), r2(F.cap), r2(F.vu), r2(F.lum / REGLES.fantome.chasse)] : 0 });
+    const image = () => ({ t: Math.round(S.t * 1000) / 1000, J: J.map((j) => [r2(j.x), r2(j.z), r2(j.cap), r2(j.la), (j.on ? 1 : 0) | (j.gele ? 2 : 0) | (j.cache > 0 ? 4 : 0) | (j.immun > 0 ? 8 : 0) | (j.appel > 0 ? 16 : 0) | (j.off > 0 ? 32 : 0), r2(j.bat), r2(j.prog), r2(j.vit)]), C: bougies.map((q) => [q.etat, r2(q.prog), q.vue || q.etat === 2 ? 1 : 0]), P: [...S.portes.keys()], F: spectral && F.absent <= 0 && F.vu > 0.02 ? [r2(F.x), r2(F.z), r2(F.cap), r2(F.vu), r2(F.lum / REGLES.fantome.chasse)] : 0 });
     // privé : même forme pour tout le monde (r : 0 explorateur, 1 fantôme)
     function prive(id) {
       const j = parId.get(id); if (!j) return null; const f = j === F.j, o = f ? F : j, liste = bougies.map((q) => (q.vue || q.etat === 2 || f ? [r2(q.x), r2(q.z), q.etat, r2(q.prog)] : 0));

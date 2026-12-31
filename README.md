@@ -120,15 +120,16 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 
 - **Règles** : `public/manoir/regles.js` (lampes, spectre, bougies, figés, robots, personnage de camouflage du fantôme), menées par `games/manoir.js` ; le serveur décide de tout, 30 fois par seconde. Équilibre selon le nombre d'explorateurs : `EQUILIBRE`. Plan de la maison, meubles et cachettes : `plan.js`.
 - **Secret du rôle** : la télé ne reçoit jamais le nom du fantôme avant le verdict, ni la position du spectre tant qu'il n'est pas éclairé. Chaque téléphone reçoit un message privé au même rythme (`manoir-moi`). Des tests le vérifient.
-- **Écran partagé** : `ecran.js` (chef d'orchestre), `scene.js` (rendu), `decor.js` (maison et meubles), `matieres.js`, `lumieres.js` (lampes arrêtées par les murs), `spectre.js` (fantôme, fumée, poussière, flammes, glace), `sons.js` (bruits placés dans l'espace). Tout est fabriqué par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
+- **Écran partagé** : `ecran.js` (chef d'orchestre), `scene.js` (rendu), `surfaces.js` (la maison, dessinée une fois puis gardée en mémoire ; seules les lumières et les personnages sont recalculés), `decor.js` (maison et meubles), `matieres.js`, `lumieres.js` (lampes arrêtées par les murs), `spectre.js` (fantôme, fumée, poussière, flammes, glace), `sons.js` (bruits placés dans l'espace). Tout est fabriqué par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
 - **Téléphone** : un joystick, un gros bouton, un petit, et une phrase qui dit quoi faire (`consigne`, `lecon`). `manette/lampe.js` : la lampe éclaire devant soi en marchant ; à l'arrêt, tourner le téléphone la dirige et `manette/cadran.js` (le plan, dessiné pareil pour les deux rôles).
 - **Régler l'image**, dans l'ordre des six effets :
   1. instances : `decor.js`
   2. matières PBR (couleur, rugosité, relief) : `matieres.js`
-  3. reflets du sol et des miroirs : `scene.js` (`refleter`) et la fin de `matieres.js`
+  3. reflets du sol et des miroirs : `scene.js` (`refleter`) et `surfaces.js` (`F_FOND`)
   4. bloom : `STYLE.bloom`, `scene.js`
   5. lumière volumétrique : `STYLE.volume`, `scene.js`
   6. étalonnage : `STYLE.expo`, `STYLE.image`
+- **Fluidité** : positions envoyées 30 fois par seconde ; la marge d'attente s'adapte au réseau (`recevoir` dans `ecran.js`, 50 à 300 ms). Qualité choisie au départ, puis baissée si l'image traîne (`NIVEAUX` et `surveiller` dans `scene.js`). Pendant la nuit, la caméra doit rester immobile : sinon la maison est redessinée à chaque image.
 - **Tests** : `npm run test:manoir`, `node tests/manoir-partie.mjs android tv` (ou `iphone`, `sans`)
 
 ## 🎾 Le Tennis : Grand Chelem (3D)
