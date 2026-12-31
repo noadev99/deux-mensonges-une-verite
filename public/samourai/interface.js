@@ -1,11 +1,15 @@
 // ⚔️ Affichage par-dessus la scène : noms, rôles, manches, chronomètre, compte à rebours, arbre du tournoi, annonces.
 export function creerInterface(boite, { esc }) {
   const h = boite.querySelector('.sm-hud');
-  h.innerHTML = `<div class="sm-bande haut"></div><div class="sm-bande bas"></div><div class="sm-voile"></div><div class="sm-plaque g"></div><div class="sm-plaque d"></div><div class="sm-centre"><b class="sm-tour"></b><span class="sm-chrono"></span></div>
+  h.innerHTML = `<div class="sm-bande haut"></div><div class="sm-bande bas"></div><div class="sm-voile"></div><div class="sm-menace g"></div><div class="sm-menace d"></div><div class="sm-coupe"></div><div class="sm-plaque g"></div><div class="sm-plaque d"></div><div class="sm-centre"><b class="sm-tour"></b><span class="sm-chrono"></span></div>
     <div class="sm-annonce"></div><div class="sm-compte"></div><div class="sm-mot"></div><div class="sm-aide"></div><div class="sm-noms"></div><div class="sm-arbre"></div><div class="sm-panneau"></div>`;
   const q = (s) => h.querySelector(s), html = (e, v) => { if (e._v !== v) { e._v = v; e.innerHTML = v; } }, pl = [q('.sm-plaque.g'), q('.sm-plaque.d')], mot = q('.sm-mot'), compte = q('.sm-compte'), annonce = q('.sm-annonce'), arbre = q('.sm-arbre'), pan = q('.sm-panneau');
-  let dm = '', dc = '';
+  let dm = '', dc = ''; const men = [q('.sm-menace.g'), q('.sm-menace.d')];
   return {
+    // écran partagé : la moitié gauche est au combattant de gauche, la droite à l'autre
+    partage(v) { h.classList.toggle('partage', !!v); },
+    // d'où vient la lame, sur la vue de celui qui défend. couvert : sa garde est du bon côté
+    menace(i, dir = '', couvert = false) { men.forEach((e, k) => { const d = k === i ? dir || '' : ''; if (e.dataset.d !== d) e.dataset.d = d; e.classList.toggle('ok', !!d && couvert); }); },
     decor({ cinema = false, plaques = false, voile = false }) { h.classList.toggle('cinema', cinema); h.classList.toggle('plaques', plaques); h.classList.toggle('voile', voile); },
     // j : { nom, couleur, avatar, pts, but, role: 'attaque' | 'defense' | null, note }
     plaques(l) { l.forEach((j, i) => { html(pl[i], `<i class="sm-sceau" style="--c:${j.couleur}">${j.avatar}</i><span class="sm-nom">${esc(j.nom)}</span><span class="sm-manches" aria-label="${j.pts} sur ${j.but}">${Array.from({ length: j.but }, (_, k) => `<i class="${k < j.pts ? 'on' : ''}"></i>`).join('')}</span><span class="sm-role ${j.role || ''}">${j.note ? esc(j.note) : j.role === 'attaque' ? '攻 Attaque' : j.role === 'defense' ? '守 Défense' : ''}</span>`); pl[i].classList.toggle('attaque', j.role === 'attaque'); }); },

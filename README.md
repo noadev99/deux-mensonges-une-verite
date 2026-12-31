@@ -46,7 +46,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🧳 La Valise — « Dans ma valise, je mets… » : réciter la liste à voix haute et ajouter un objet ; le joueur suivant arbitre (lui seul voit la liste), 2 cœurs | 2–12 |
 | 🎶 La Fredonnette — fredonner une chanson sans les paroles (tubes, comptines, musiques de films), le fredonneur désigne qui a trouvé | 2–16 |
 | 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; feintes imprévisibles de plus en plus nombreuses (tonnerre, cris, shérif, faux « FEU ! ») ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
-| ⚔️ Le Duel des samouraïs (manette) — tournoi au katana dans un jardin japonais en 3D ; le téléphone est le sabre : coup vertical, à gauche ou à droite, l'autre pare en refaisant le même geste au dernier moment ; feintes, parades parfaites, tableau à 4, 8 ou 16 (des rōnins complètent) | 1–16 |
+| ⚔️ Le Duel des samouraïs (manette) — tournoi au katana dans un jardin japonais en 3D ; le téléphone est le sabre : coup vertical, à gauche ou à droite ; l'autre pare en tenant son téléphone du côté d'où vient la lame (haut, gauche, droite) ; feintes, parades parfaites, tableau à 4, 8 ou 16 (des rōnins complètent) | 1–16 |
 | 💎 Le Casse du musée (manette, 3D) — de nuit, une équipe veut le diamant du musée : on penche son téléphone pour avancer, on évite les lasers, on fait le moins de bruit possible. L'un de vous est le gardien : son téléphone affiche les vraies images des caméras, le plan des bruits et quatre commandes | 1–8 |
 | 👻 Le Manoir (manette, 3D) — dans un manoir plongé dans le noir, les téléphones sont des lampes torches : allumez cinq bougies avant l'aube et délivrez ceux qui sont figés. L'un de vous dirige le fantôme en secret ; à la fin, on vote | 1–8 |
 | 🎪 Le Funambule — bataille en 3D au-dessus du vide : chacun a sa plateforme, sa bille et son canon tournant. On penche le téléphone pour garder sa bille, on appuie sur TIRER pour faire tomber celles des autres. Cinq armes, six dangers annoncés, robots, 3 arènes. Sur la télé ou directement sur les téléphones | 1–16 |
@@ -80,6 +80,10 @@ Ajouter un jeu : voir [games/README.md](games/README.md).
 Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne = une entrée, rangée sous un titre `# NOM`
 (les `|` séparent les champs, par ex. `Question ?|Réponse`). Les doublons sont retirés automatiquement.
 
+## 🎥 Deux caméras dans les jeux face à face
+
+Samouraïs, tennis, sorciers et cow-boys : quand deux personnes s'affrontent sur la télé, l'écran se partage en deux pendant l'action, avec une caméra derrière chacune ; le plein écran revient pour les entrées, les ralentis et le vainqueur. Contre l'ordinateur, ou sur son téléphone, une seule caméra reste derrière la personne (sauf chez les cow-boys sans télé : plan de côté). La scène a deux caméras (`camera`, `camera2`) et `dessiner(…, deux)` ; les ombres ne sont calculées qu'une fois. Un écran moins large que 1,2 fois sa hauteur garde une seule vue.
+
 ## 🤠 Le Duel de cowboys (western 3D)
 
 - **Écran partagé** : `public/duel/ecran.js` (chef d'orchestre), `moteur/` (rue, ciel, caméra, effets), `personnage/cowboy.js`. Tout est modélisé par le code avec Three.js, sans fichier 3D à charger. L'écran allège l'image tout seul s'il rame ; `?qualite=0` à `3` force un niveau. Sans 3D possible, un affichage simple prend le relais. Sans télé, chaque téléphone affiche lui-même la scène, au-dessus de sa manette (bouton « Sans 3D » pour l'enlever).
@@ -107,7 +111,7 @@ Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne =
 
 - **Écran partagé** : `public/samourai/ecran.js` (chef d'orchestre), `moteur/` (scène, jardin, caméra, effets), `personnage/` (samouraï, katana), `interface.js`. Tout est modélisé et peint par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
 - **Téléphone** : `manette/geste.js` reconnaît les coups (gyroscope et gravité, dans le repère du joueur) ; seuils dans `REGLAGES`, sensibilité réglable par chacun. Sans capteur : glisser ou toucher une flèche.
-- **Règles** : `games/samourai.js`. Une attaque dure environ une seconde ; la parade compte de 450 ms avant le contact à 60 ms après, parfaite dans les 170 dernières. L'attaquant peut changer de direction ou retenir son coup (bouton FEINTE) : rien ne l'annonce aux autres téléphones.
+- **Règles** : `games/samourai.js`. Une attaque dure environ une seconde. La garde suit le téléphone sans arrêt (haut, gauche, droite) : la parade réussit si la garde est du bon côté quand la lame arrive, et elle est parfaite si on s'y est placé dans les 200 dernières millisecondes. Réglages : `T` dans `games/samourai.js`, `GARDE` dans `public/samourai/manette/geste.js`. L'attaquant peut changer de direction ou retenir son coup (bouton FEINTE) : rien ne l'annonce aux autres téléphones.
 - **Régler l'image** :
   1. instances (fleurs, pétales, herbe) : `QUANTITES`, `moteur/jardin.js`
   2. matières PBR : `normalScale` dans `moteur/jardin.js` (sol), `bumpScale` dans `personnage/samourai.js` (armures)

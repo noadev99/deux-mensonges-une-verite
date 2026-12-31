@@ -4,7 +4,8 @@
 //   entree  : les deux samouraïs avancent ; chacun se met en garde avec son téléphone
 //   compte  : 3, 2, 1, DUEL !
 //   combat  : l'un attaque, l'autre pare. L'attaque a deux temps : l'ARMÉ (la lame se prépare, l'attaquant peut
-//             encore changer de direction ou retenir son coup), puis la FRAPPE. Le défenseur refait le même geste, au bon moment.
+//             encore changer de direction ou retenir son coup), puis la FRAPPE. Le défenseur place sa GARDE du côté d'où vient la lame :
+//             en haut, à sa gauche ou à sa droite. Son téléphone est suivi en continu ; seule compte sa position à l'instant du contact.
 //   manche  : un coup est passé ; final : dernier coup du duel, au ralenti
 // Une parade inverse les rôles, et chaque échange est plus rapide que le précédent : un duel ne peut pas s'éterniser.
 // Le serveur est seul arbitre. Les gestes sont datés par le téléphone, à l'heure du serveur, pour que le réseau ne compte pas.
@@ -18,8 +19,7 @@ const T = {
   D0: 1050, D_PAS: 70, D_MIN: 640,        // durée d'une attaque, de l'armé à l'impact ; elle raccourcit à chaque échange
   ENGAGE: 0.5,                             // au-delà de cette part, la lame est partie : plus de changement possible
   DETOUR: 0.62,                            // après un changement de direction, il reste cette part avant l'impact
-  TENUE: 450, RETARD: 60, PARFAIT: 170,    // une parade tient 450 ms ; elle est parfaite si elle arrive juste avant l'impact
-  REPOS: 380,                              // entre deux parades : parer dans le vide laisse à découvert
+  SOUPLE: 60, RETARD: 90, PARFAIT: 200,    // la garde doit être en place au contact, à quelques centièmes près ; parfaite si elle vient d'y arriver
   ATTENTE: 200,                            // après l'impact, on attend un geste retardé par le réseau
   HESITE: 8000, PAREE: 1050, PARFAITE: 1900, MANCHE: 4200, FINAL: 11500, CHRONO: 90000, RETOUR: 20000,
 };
@@ -82,7 +82,7 @@ function prochain(ctx, g) {
   }
   const k = g.arbre[g.r][g.m], finale = g.r === g.arbre.length - 1;
   g.nDuel++;
-  g.c = { a: k.a, b: k.b, pts: { [k.a]: 0, [k.b]: 0 }, but: finale ? 3 : 2, finale, manche: 1, att: null, def: null, echange: 0, vite: 1, etape: 'garde', coup: null, parade: null, dernier: {}, issue: null, vainqueur: null, prets: {}, reste: T.CHRONO, subite: false, gains: null };
+  g.c = { a: k.a, b: k.b, pts: { [k.a]: 0, [k.b]: 0 }, but: finale ? 3 : 2, finale, manche: 1, att: null, def: null, echange: 0, vite: 1, etape: 'garde', coup: null, parade: null, tenues: {}, issue: null, vainqueur: null, prets: {}, reste: T.CHRONO, subite: false, gains: null };
   const tok = ++g.tok; g.phase = 'tableau';
   ctx.schedule(T.TABLEAU, () => { if (g.tok === tok && g.phase === 'tableau') entrer(ctx, g); });
 }
@@ -103,10 +103,11 @@ function compter(ctx, g) {
 const roles = (c, att) => { c.att = att; c.def = att === c.a ? c.b : c.a; };
 
 // ─── Combat ───
-const duree = (c) => Math.round(Math.max(T.D_MIN, T.D0 - T.D_PAS * c.echange) * c.vite * (c.finale ? 0.95 : 1) * (c.subite ? 0.9 : 1));
+// en mort subite, chaque échange va encore plus vite : une bonne garde ne peut pas durer toujours
+const duree = (c) => Math.round(Math.max(T.D_MIN - (c.subite ? Math.min(220, c.echange * 20) : 0), T.D0 - T.D_PAS * c.echange) * c.vite * (c.finale ? 0.95 : 1) * (c.subite ? 0.9 : 1));
 const pause = (c) => { if (c.tourne) { c.reste = Math.max(0, c.reste - (Date.now() - c.tourne)); c.tourne = 0; } };
 function garde(ctx, g, delai) {
-  const c = g.c; g.phase = 'combat'; c.etape = 'garde'; c.coup = null; c.issue = null; c.pretAt = Date.now() + delai;
+  const c = g.c; g.phase = 'combat'; c.etape = 'garde'; c.coup = null; c.issue = null; c.pretAt = Date.now() + delai; baisser(g);
   if (!c.tourne) c.tourne = Date.now() + delai;
   const tok = ++g.tok;
   // le temps est écoulé : le meneur gagne ; à égalité, le prochain coup décide
@@ -148,21 +149,24 @@ function retirer(ctx, g) {
   if (estIa(g, c.att)) iaAttaque(ctx, g, tok, 120, true);
 }
 
+// ─── La garde : pour chaque combattant, les dernières positions de son sabre et l'heure où il y est arrivé (dir null : au repos) ───
+const tenir = (c, id, dir, at) => { const l = (c.tenues[id] = c.tenues[id] || []), d = l[l.length - 1]; if (d && d.dir === dir) return; l.push({ dir, at: d ? Math.max(d.at, at) : at }); if (l.length > 8) l.shift(); };
+const tenue = (c, id, t = Date.now()) => { const l = c.tenues[id] || []; for (let i = l.length - 1; i >= 0; i--) if (l[i].at <= t) return l[i].dir; return null; };
+// les rōnins baissent leur garde entre deux échanges
+const baisser = (g) => { for (const id of [g.c.a, g.c.b]) if (estIa(g, id)) tenir(g.c, id, null, Date.now()); };
+// la garde du défenseur couvrait-elle le bon côté au moment du contact ?
 function bonneParade(c) {
-  const k = c.coup; if (!k) return null;
-  return (c.gestes || []).find((x) => x.dir === k.dir && x.at <= k.impact + T.RETARD && x.at >= k.impact - T.TENUE) || null;
+  const k = c.coup, l = c.tenues[c.def] || []; if (!k) return null;
+  return l.find((x, i) => x.dir === k.dir && x.at <= k.impact + T.RETARD && (l[i + 1]?.at ?? Infinity) >= k.impact - T.SOUPLE) || null;
 }
 function defendre(ctx, g, dir, at) {
-  const c = g.c; c.gestes = c.gestes || [];
-  if (at - (c.dernier[c.def] || 0) < T.REPOS) return { quiet: true };    // encore dans son geste précédent
-  c.dernier[c.def] = at;
-  c.gestes.push({ dir, at }); if (c.gestes.length > 6) c.gestes.shift();
-  c.parade = { n: ++g.nc, dir, at };
-  if (c.etape === 'coup' && !c.coup.secret && Date.now() >= c.coup.impact && bonneParade(c)) impact(ctx, g);
+  const c = g.c; tenir(c, c.def, dir, at); c.parade = { n: ++g.nc, dir, at };
+  if (c.etape === 'coup' && !c.coup.secret && Date.now() >= c.coup.impact && bonneParade(c)) { impact(ctx, g); return; }
+  if (!estIa(g, c.def)) return { quiet: true };                          // la position d'une personne arrive déjà aux écrans en direct
 }
 function impact(ctx, g) {
   const c = g.c, k = c.coup, p = bonneParade(c), st = g.stats; if (g.phase !== 'combat' || c.etape !== 'coup') return;
-  c.etape = 'impact'; const tok = ++g.tok; c.gestes = [];
+  c.etape = 'impact'; const tok = ++g.tok;
   if (p) {
     const parfaite = p.at >= k.impact - T.PARFAIT;
     c.issue = { type: parfaite ? 'parfaite' : 'paree', dir: k.dir, qui: c.def, n: ++g.nc, ecart: Math.round(k.impact - p.at) };
@@ -173,7 +177,7 @@ function impact(ctx, g) {
     return;
   }
   c.pts[c.att]++; pause(c);
-  const rate = c.parade && c.parade.at > k.at - 900 ? (c.parade.dir !== k.dir ? 'direction' : 'temps') : 'rien';
+  const g0 = tenue(c, c.def, k.impact), tard = (c.tenues[c.def] || []).some((x) => x.dir === k.dir && x.at > k.at), rate = tard ? 'temps' : g0 ? 'direction' : 'rien';
   const feinte = !!k.avant || (c.derniereFeinte && k.at - c.derniereFeinte < 1500);
   if (st[c.att]) { st[c.att].touches++; if (feinte) st[c.att].feintes++; }
   c.issue = { type: 'touche', dir: k.dir, qui: c.att, n: ++g.nc, rate, feinte: !!feinte };
@@ -182,7 +186,7 @@ function impact(ctx, g) {
   ctx.schedule(T.MANCHE, () => { if (g.tok === tok) reprendre(ctx, g); });
 }
 // manche suivante : celui qui vient d'être touché attaque
-function reprendre(ctx, g) { const c = g.c; c.manche++; c.echange = 0; c.vite = 1; c.gestes = []; c.parade = null; c.dernier = {}; roles(c, c.def); garde(ctx, g, T.REPRISE); }
+function reprendre(ctx, g) { const c = g.c; c.manche++; c.echange = 0; c.vite = 1; c.parade = null; roles(c, c.def); garde(ctx, g, T.REPRISE); }
 
 function gagner(ctx, g, id, raison) {
   const c = g.c; g.phase = 'final'; c.etape = 'impact'; c.vainqueur = id; c.raison = raison; c.gains = {}; pause(c);
@@ -213,7 +217,7 @@ function finir(ctx, g) {
 const force = (g) => Math.min(1, 0.35 + g.r * 0.18 + (g.arbre.length < 3 ? 0.1 : 0));
 function iaAttaque(ctx, g, tok, delai, suite = false) {
   const f = force(g), t = delai + (suite ? 120 + Math.random() * 500 : 900 + Math.random() * 2600);
-  ctx.schedule(t, () => { if (g.tok !== tok || g.phase !== 'combat' || g.c.etape !== 'garde') return; attaquer(ctx, g, suivante(null, DIRS), !suite && Math.random() < 0.18 + f * 0.25); const k = g.c.coup, t2 = g.tok; if (!k.secret && Math.random() < 0.1 + f * 0.22) ctx.schedule(k.d * 0.36, () => { if (g.tok === t2 && !k.avant) detourner(ctx, g, autreDir(k.dir), false); }); });
+  ctx.schedule(t, () => { if (g.tok !== tok || g.phase !== 'combat' || g.c.etape !== 'garde') return; const d = tenue(g.c, g.c.def); attaquer(ctx, g, d && Math.random() < 0.35 + f * 0.4 ? autreDir(d) : suivante(null, DIRS), !suite && Math.random() < 0.18 + f * 0.25); const k = g.c.coup, t2 = g.tok; if (!k.secret && Math.random() < 0.1 + f * 0.22) ctx.schedule(k.d * 0.36, () => { if (g.tok === t2 && !k.avant) detourner(ctx, g, autreDir(k.dir), false); }); });
 }
 function iaDefend(ctx, g) {
   const c = g.c, k = c.coup, f = force(g), n = k.n2 || k.n, t = Date.now(), trompe = k.avant ? 0.5 : 1;
@@ -241,11 +245,18 @@ function onAction(ctx, g, pid, type, payload, { isHost }) {
   }
   const c = g.c; if (!c || (pid !== c.a && pid !== c.b)) return { quiet: true };
   if (type === 'pret' && g.phase === 'entree') { if (!!c.prets[pid] === !!payload) return { quiet: true }; c.prets[pid] = !!payload; essayer(ctx, g); return; }
+  // position de la garde, envoyée à chaque changement ; elle compte même avant d'être défenseur, car on peut déjà être au bon endroit
+  if (type === 'garde') {
+    const dir = payload?.dir ?? null, now = Date.now(); if (dir !== null && !DIRS.includes(dir)) return { quiet: true };
+    const at = Number.isFinite(payload?.at) ? Math.max(now - 400, Math.min(now, payload.at)) : now;
+    if (g.phase === 'combat' && !g.absent && pid === c.def && c.etape !== 'impact') return defendre(ctx, g, dir, at);
+    tenir(c, pid, dir, at); return { quiet: true };
+  }
   if (type === 'geste') {
     if (g.phase !== 'combat' || g.absent) return { quiet: true };
     const dir = payload?.dir, now = Date.now(); if (!DIRS.includes(dir)) return { quiet: true };
     const at = Number.isFinite(payload.at) ? Math.max(now - 400, Math.min(now, payload.at)) : now;
-    if (pid === c.def) return c.etape === 'impact' ? { quiet: true } : defendre(ctx, g, dir, at);
+    if (pid === c.def) return { quiet: true };
     if (c.etape === 'garde') { if (now < c.pretAt) return { quiet: true }; return attaquer(ctx, g, dir, payload.feinte); }
     if (c.etape === 'coup' && !c.coup.avant && dir !== c.coup.dir && at <= c.coup.engage + 40) return detourner(ctx, g, dir, payload.feinte);
     return { quiet: true };
@@ -265,7 +276,7 @@ function onPlayersChanged(ctx, g) {
   if (parti && !g.absent) {                                   // téléphone endormi ou page rechargée : on arrête le combat et on lui laisse le temps de revenir
     g.absent = parti; pause(c); c.coup = null; c.etape = 'garde'; const tok = ++g.tok;
     ctx.schedule(T.RETOUR, () => { if (g.tok === tok && g.absent) forfait(ctx, g); });
-  } else if (!parti && g.absent) { g.absent = null; c.gestes = []; c.parade = null; c.echange = 0; entrer(ctx, g); }
+  } else if (!parti && g.absent) { g.absent = null; c.tenues = {}; c.parade = null; c.echange = 0; entrer(ctx, g); }
 }
 
 function stateFor(ctx, g, pid) {
@@ -288,7 +299,7 @@ function stateFor(ctx, g, pid) {
 module.exports = {
   id: 'samourai', color: '#b3362b', name: 'Le Duel des samouraïs', emoji: '⚔️',
   tagline: 'Sous les cerisiers en fleurs, ton téléphone est un katana : frappe, feinte, et pare du bon côté.',
-  description: 'Tournoi de sabre en 3D : l\'attaquant frappe de haut en bas, à gauche ou à droite avec un vrai geste, l\'autre refait le même geste au bon moment pour parer. Feintes, parades parfaites, élimination directe jusqu\'à la finale. Seul, tu affrontes des rōnins.',
+  description: 'Tournoi de sabre en 3D : l\'attaquant frappe de haut en bas, à gauche ou à droite avec un vrai geste, l\'autre place son sabre du côté d\'où vient la lame. À deux joueurs, l\'écran se partage : chacun voit le duel derrière son samouraï. Feintes, parades parfaites, élimination directe jusqu\'à la finale. Seul, tu affrontes des rōnins.',
   minPlayers: 1, maxPlayers: 16, duration: '10 min',
   options: [
     { key: 'taille', label: 'Tournoi', default: 'auto', choices: [
@@ -303,5 +314,5 @@ module.exports = {
       { value: 'aube', label: 'Brume 🌫️', hint: 'Lumière dorée dans une brume épaisse.' }] },
   ],
   create, onAction, onPlayersChanged, stateFor,
-  _test: { T, PTS, DIRS, places, bonneParade, duree },
+  _test: { T, PTS, DIRS, places, bonneParade, duree, tenue },
 };

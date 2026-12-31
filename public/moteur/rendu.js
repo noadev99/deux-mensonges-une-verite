@@ -82,15 +82,17 @@ export function creerRendu(canvas, { style = {}, niveaux = [], surNiveau, surTai
   }
   const soleilEcran = new THREE.Vector3();
   // vues : [{ camera, x, y, l, h }] entre 0 et 1 (écran partagé), ou une seule caméra. soleil : direction du soleil, pour les rayons.
-  function rendre(scene, vues, dt = 0.016, { soleil = null, avant = null } = {}) {
+  // ombreCommune : les ombres sont calculées une seule fois pour toutes les vues (à utiliser si « avant » ne déplace pas la lumière)
+  function rendre(scene, vues, dt = 0.016, { soleil = null, avant = null, ombreCommune = false } = {}) {
     taille(); t = (t + dt) % 100; const seule = !Array.isArray(vues), l = seule ? [{ camera: vues, x: 0, y: 0, l: 1, h: 1 }] : vues, r = renderer.getPixelRatio();
-    renderer.info.autoReset = false; renderer.info.reset();
+    renderer.info.autoReset = false; renderer.info.reset(); const ombres = renderer.shadowMap.autoUpdate;
     for (const v of l) {
+      if (ombreCommune && v !== l[0]) renderer.shadowMap.autoUpdate = false;
       const x = Math.round(v.x * L), w = Math.round((v.x + v.l) * L) - x, h = Math.round(v.h * H), y = H - Math.round(v.y * H) - h, ecran = () => { renderer.setScissorTest(!seule); renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); };
       avant?.(v, w / h, h * r); renderer.setRenderTarget(null); ecran(); if (!Q.effets) { renderer.render(scene, v.camera); continue; }
       const C = chaine(Math.max(2, Math.floor(w * r)), Math.max(2, Math.floor(h * r))); renderer.setRenderTarget(C.scene); renderer.render(scene, v.camera); const ombre = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; effets(C, v.camera, seule ? soleil : null); jouer(C.m.fin, null); renderer.shadowMap.autoUpdate = ombre;
     }
-    renderer.setScissorTest(false);
+    renderer.setScissorTest(false); renderer.shadowMap.autoUpdate = ombres;
   }
   function effets(C, c, soleil) {
     const m = C.m, W = C.scene.width, HH = C.scene.height;

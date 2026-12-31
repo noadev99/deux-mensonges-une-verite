@@ -5,6 +5,7 @@
 (() => {
   const { esc, P, av, name } = UI, { tone, noise, colorOf, joue: entendre } = MANETTE, vib = (p) => navigator.vibrate?.(p);
   const NOMS = { haut: 'Vertical', gauche: 'Vers la gauche', droite: 'Vers la droite' }, FLECHES = { haut: '↓', gauche: '←', droite: '→' }, DIRS = ['gauche', 'haut', 'droite'];
+  const GARDES = { haut: 'en haut', gauche: 'à gauche', droite: 'à droite' }, FLG = { haut: '↑', gauche: '←', droite: '→' }, VENUE = { haut: 'd\'en haut', gauche: 'de la gauche', droite: 'de la droite' };
 
   // ═══ Bruitages : acier, tambours, flûte et cordes calculés, doublés par les sons enregistrés ═══
   const ENREGISTRES = ['metal', 'swing', 'vent', 'corps', 'poing', 'bottes', 'coeur', 'cloche', 'foule', 'effort1', 'effort2', 'effort3'];
@@ -65,7 +66,7 @@
   }
   const TAILLES = { auto: 'Juste nous', 4: '4', 8: '8', 16: '16' };
   const accueil = (g) => `<div class="sm-accueil"><i>侍</i><h1>Le Duel des samouraïs</h1><p>Tournoi de <b>${g.places} combattants</b>${g.places > g.participants.filter(P).length && (g.taille !== 'auto' || g.participants.length === 1) ? ', les places libres sont tenues par des rōnins' : ''}</p>
-      <div class="sm-gestes">${DIRS.map((d) => `<span><em>${FLECHES[d]}</em>${NOMS[d]}</span>`).join('')}</div><p class="petit">L'attaquant choisit sa direction. Le défenseur refait <b>le même geste que la lame</b>, au dernier moment.<br>${UI.name(UI.state.hostId)} lance le tournoi ou l'entraînement sur son téléphone.</p></div>`;
+      <div class="sm-gestes">${DIRS.map((d) => `<span><em>${FLECHES[d]}</em>${NOMS[d]}</span>`).join('')}</div><p class="petit">L'attaquant choisit sa direction. Le défenseur place son sabre <b>du côté d'où vient la lame</b> : en haut, à gauche ou à droite.<br>${UI.name(UI.state.hostId)} lance le tournoi ou l'entraînement sur son téléphone.</p></div>`;
   // affiche posée sur la scène à la fin d'un duel
   function affiche(g) {
     const c = g.c, w = c.vainqueur, l = w === c.a ? c.b : c.a, tot = UI.gainTotals(c.gains || {}), suite = g.arbre.flat().some((k) => !k.w && k !== g.arbre[g.r]?.[g.m]);
@@ -82,10 +83,20 @@
   // ═══ Téléphone : le sabre ═══
   let man = null, charge = null, joue = false, envoyePret = null, retenu = false, eclair = null, reglage = false;
   function manette() {
-    charge = charge || import('/samourai/manette/telephone.js').then((m) => { man = m.creerManette({ emettre: (d) => { if (!joue && cur?.phase !== 'practice') return; UI.emit('lame', d); if (jeu && !jeu.mort && ici()) jeu.lame({ p: UI.state.you, ...d }); }, surCoup, surGarde: () => { direPret(); peindre(); }, surChange: peindre }); man.R = m.REGLAGES; setTimeout(peindre, 2700); peindre(); return man; }).catch((e) => { charge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
+    charge = charge || import('/samourai/manette/telephone.js').then((m) => { man = m.creerManette({ emettre: (d) => { if (!joue && cur?.phase !== 'practice') return; UI.emit('lame', d); if (jeu && !jeu.mort && ici()) jeu.lame({ p: UI.state.you, ...d }); }, surCoup, surZone, surGarde: () => { direPret(); peindre(); }, surChange: peindre }); man.R = m.REGLAGES; setTimeout(peindre, 2700); role(); peindre(); return man; }).catch((e) => { charge = null; console.error(e); UI.toast('Connexion lente : recharge la page'); });
     return charge;
   }
   const direPret = () => { if (phase !== 'entree' || !joue || !man) return; const ok = !!man.garde; if (ok !== envoyePret) { envoyePret = ok; UI.send('pret', ok); } };
+  // la garde : envoyée à chaque changement, datée à l'heure commune
+  const dater = (t) => Math.round(t + (horloge ? horloge.ecart : secours));
+  function surZone(z) {
+    if (man?.defense && z.dir) vib(18); if (phase === 'practice') { pr.gardes.push(z); if (pr.gardes.length > 12) pr.gardes.shift(); } else if (joue && ['compte', 'combat', 'manche'].includes(phase)) UI.send('garde', { dir: z.dir, at: dater(z.t) });
+  }
+  let cleGarde = '';
+  function role() {
+    if (!man) return; const c = cur?.c; man.defense = phase === 'practice' ? pr.mode === 'parade' : !!(joue && c && c.def === UI.state.you && ['compte', 'combat', 'manche'].includes(phase));
+    const k = joue && ['compte', 'combat'].includes(phase) ? `${cur.round}|${c.manche}|${c.def}` : ''; if (k !== cleGarde) { cleGarde = k; if (k) UI.send('garde', { dir: man.zone, at: dater(performance.now()) }); }
+  }
   function surCoup(c) {
     if (!joue && phase !== 'practice') return; enMain(c.dir, c.force); eclair = { dir: c.dir, t: performance.now() };
     if (phase === 'practice') return essaiCoup(c); if (phase === 'combat') UI.send('geste', { dir: c.dir, feinte: retenu, at: Math.round(c.t + (horloge ? horloge.ecart : secours)) });
@@ -93,17 +104,17 @@
   }
 
   // ═══ Entraînement : attaquer librement, ou parer la lame dessinée sur le téléphone ═══
-  const pr = { mode: 'libre', msg: '', n: 0, bien: 0, coup: null, minuteur: 0 };
-  function exercice() { MANETTE.audio(); pr.mode = pr.mode === 'parade' ? 'libre' : 'parade'; pr.n = pr.bien = 0; pr.msg = ''; clearTimeout(pr.minuteur); pr.coup = null; if (pr.mode === 'parade') prochainCoup(1200); peindre(); }
-  function prochainCoup(d) { clearTimeout(pr.minuteur); pr.minuteur = setTimeout(() => { if (pr.mode !== 'parade' || phase !== 'practice') return; const a = DIRS[Math.floor(Math.random() * 3)], feinte = pr.n > 2 && Math.random() < 0.4, duree = Math.max(760, 1200 - pr.n * 40); pr.msg = ''; pr.coup = { dir: a, puis: feinte ? DIRS.filter((x) => x !== a)[Math.floor(Math.random() * 2)] : null, t: performance.now(), d: duree, impact: performance.now() + duree, geste: null }; pr.n++; animer(); pr.minuteur = setTimeout(jugerEssai, duree + 90); }, d); }
-  function essaiCoup(c) { if (pr.mode !== 'parade') { pr.msg = `${FLECHES[c.dir]} Coup ${NOMS[c.dir].toLowerCase()}`; peindre(); return; } if (pr.coup && !pr.coup.fini) { pr.coup.geste = c; } }
-  function jugerEssai() { const k = pr.coup; if (!k) return; const v = k.puis || k.dir, g = k.geste, e = g ? k.impact - g.t : null; k.fini = true; const bon = g && g.dir === v && e < 450; if (bon) { pr.bien++; SONS.choc(e < 170 ? 0.9 : 0.6, e < 170); } pr.msg = !g ? 'Trop tard : refais le geste de la lame' : g.dir !== v ? `Mauvais côté : elle allait ${FLECHES[v]}${k.puis ? ', c\'était une feinte' : ''}` : e >= 450 ? 'Trop tôt : attends que la lame parte' : e < 170 ? '✨ Parade parfaite !' : '⚔️ Paré !'; peindre(); prochainCoup(1500); }
-  function animer() { const k = pr.coup, z = document.querySelector('.sm-lame-essai'); if (!z || !k || k.fini || phase !== 'practice') { if (z) z.style.opacity = 0; return; } const u = Math.min(1, (performance.now() - k.t) / k.d), d = k.puis && u > 0.42 ? k.puis : k.dir, w = k.puis ? (u > 0.42 ? (u - 0.42) / 0.58 : u / 0.42 * 0.5) : u, p = w < 0.5 ? w * 2 : 1, f = w < 0.5 ? 0 : ((w - 0.5) * 2) ** 1.7; const A = { haut: [0, -34, 0, 40, 90], gauche: [64, 0, -64, 0, 180], droite: [-64, 0, 64, 0, 0] }[d]; z.style.opacity = 1; z.setAttribute('transform', `translate(${110 + A[0] * p + (A[2] - A[0]) * f} ${70 + A[1] * p + (A[3] - A[1]) * f}) rotate(${A[4]})`); requestAnimationFrame(animer); }
+  const pr = { mode: 'libre', msg: '', n: 0, bien: 0, coup: null, minuteur: 0, gardes: [] };
+  function exercice() { MANETTE.audio(); pr.mode = pr.mode === 'parade' ? 'libre' : 'parade'; pr.n = pr.bien = 0; pr.msg = ''; clearTimeout(pr.minuteur); pr.coup = null; pr.gardes = []; role(); if (pr.mode === 'parade') prochainCoup(1800); peindre(); }
+  function prochainCoup(d) { clearTimeout(pr.minuteur); pr.minuteur = setTimeout(() => { if (pr.mode !== 'parade' || phase !== 'practice') return; const a = DIRS[Math.floor(Math.random() * 3)], feinte = pr.n > 2 && Math.random() < 0.4, duree = Math.max(760, 1500 - pr.n * 70); pr.msg = ''; pr.coup = { dir: a, puis: feinte ? DIRS.filter((x) => x !== a)[Math.floor(Math.random() * 2)] : null, t: performance.now(), d: duree, impact: performance.now() + duree }; pr.n++; animer(); pr.minuteur = setTimeout(jugerEssai, duree + 110); }, d); }
+  function essaiCoup(c) { if (pr.mode === 'parade') return; pr.msg = `${FLECHES[c.dir]} Coup ${NOMS[c.dir].toLowerCase()}`; peindre(); }
+  function jugerEssai() { const k = pr.coup; if (!k) return; const v = k.puis || k.dir, l = pr.gardes, p = l.find((x, i) => x.dir === v && x.t <= k.impact + 90 && (l[i + 1]?.t ?? Infinity) >= k.impact - 60); k.fini = true; if (p) { pr.bien++; SONS.choc(p.t > k.impact - 200 ? 0.9 : 0.6, p.t > k.impact - 200); } pr.msg = p ? (p.t > k.impact - 200 ? '✨ Parade parfaite !' : '⚔️ Paré !') : `Elle venait ${VENUE[v]}${k.puis ? ' : c\'était une feinte' : ''}`; peindre(); prochainCoup(1500); }
+  function animer() { const k = pr.coup, z = document.querySelector('.sm-lame-essai'); if (!z || !k || k.fini || phase !== 'practice') { if (z) z.style.opacity = 0; return; } const u = Math.min(1, (performance.now() - k.t) / k.d), d = k.puis && u > 0.42 ? k.puis : k.dir, w = k.puis ? (u > 0.42 ? (u - 0.42) / 0.58 : u / 0.42 * 0.5) : u, p = w < 0.5 ? w * 2 : 1, f = w < 0.5 ? 0 : ((w - 0.5) * 2) ** 1.7; const A = { haut: [0, -46, 0, -10, 90], gauche: [-78, 0, -40, 0, 0], droite: [78, 0, 40, 0, 180] }[d]; z.style.opacity = 1; z.setAttribute('transform', `translate(${110 + A[0] * p + (A[2] - A[0]) * f} ${70 + A[1] * p + (A[3] - A[1]) * f}) rotate(${A[4]})`); requestAnimationFrame(animer); }
 
   // ═══ Affichage du téléphone : mis à jour sans tout redessiner ═══
   const zone = (S) => `<div class="sm-tel" data-etape="jouer">
       <div class="sm-auto"><p>Ton téléphone devient un <b>katana</b>. Il doit pouvoir lire tes <b>mouvements</b>.</p><button data-sm-autoriser>Autoriser les mouvements 📳</button><button class="chipbtn" data-sm-doigt="1">Jouer au doigt à la place</button></div>
-      <div class="sm-zone" data-sm-zone><svg viewBox="0 0 220 140" aria-hidden="true"><g class="fl"><path data-f="gauche" d="M58 70H18M32 54L16 70l16 16"/><path data-f="droite" d="M162 70h40M188 54l16 16-16 16"/><path data-f="haut" d="M110 96v32M96 114l14 16 14-16"/></g><g class="sabre"><path class="l" d="M110 84Q104 44 112 8"/><path class="g" d="M98 86h24"/><path class="p" d="M110 90v26"/></g><g class="sm-lame-essai" style="opacity:0"><path d="M-34 0H34M22-9L36 0 22 9"/></g></svg>
+      <div class="sm-zone" data-sm-zone><svg viewBox="0 0 220 140" aria-hidden="true"><g class="fl"><path data-f="gauche" d="M58 70H18M32 54L16 70l16 16"/><path data-f="droite" d="M162 70h40M188 54l16 16-16 16"/><path data-f="haut" d="M110 96v32M96 114l14 16 14-16"/></g><g class="zn"><path data-z="gauche" d="M20 40V104"/><path data-z="droite" d="M200 40V104"/><path data-z="haut" d="M74 8H146"/></g><g class="sabre"><path class="l" d="M110 84Q104 44 112 8"/><path class="g" d="M98 86h24"/><path class="p" d="M110 90v26"/></g><g class="sm-lame-essai" style="opacity:0"><path d="M-34 0H34M22-9L36 0 22 9"/></g></svg>
         <b data-d="gros"></b><span data-d="petit"></span></div>
       <div class="sm-taps">${DIRS.map((d) => `<button data-sm-tap="${d}" aria-label="${NOMS[d]}">${FLECHES[d]}</button>`).join('')}</div>
       <button class="sm-feinte" data-sm-feinte><b>FEINTE</b><small>garde appuyé, puis lance ton geste : la lame partira… et reviendra</small></button>
@@ -112,17 +123,18 @@
   function peindre() {
     const z = document.querySelector('.sm-tel'), g = cur; if (!z || !g) return; const q = (s) => z.querySelector(s), t = (s, v) => { const e = q(`[data-d=${s}]`); if (e && e.textContent !== v) e.textContent = v; }; if (!man) { t('gros', 'Un instant…'); return; }
     const C = man.capteurs, c = g.c; if (!man.doigt && (C.etat === 'absent' || C.etat === 'refuse')) man.auDoigt(true); z.dataset.etape = !man.doigt && C.aDemander() ? 'autoriser' : 'jouer'; z.classList.toggle('doigt', man.doigt); z.classList.toggle('regle', reglage && !man.doigt);
-    q('.sabre').style.transform = `rotate(${(man.x * 62).toFixed(0)}deg) translateY(${(-man.y * 10).toFixed(0)}px)`; t('capt', man.doigt ? '👆 Au doigt' : C.etat === 'ok' ? '📳 Mouvements' : '📳 Recherche des capteurs…'); const bd = q('.sm-bas [data-sm-doigt]'); bd.dataset.smDoigt = man.doigt ? '0' : '1'; bd.textContent = man.doigt ? 'Utiliser les mouvements' : 'Au doigt';
+    const def = man.defense, zn0 = def ? man.zone : null; if (z.classList.contains('garde') !== def) { z.classList.toggle('garde', def); z.querySelectorAll('[data-sm-tap]').forEach((b) => { b.textContent = (def ? FLG : FLECHES)[b.dataset.smTap]; }); } z.querySelectorAll('[data-z]').forEach((f) => f.classList.toggle('on', f.dataset.z === zn0)); z.querySelectorAll('[data-sm-tap]').forEach((f) => f.classList.toggle('on', def && f.dataset.smTap === zn0));
+    const px = zn0 === 'haut' ? 0 : man.x, py = zn0 && zn0 !== 'haut' ? 0 : Math.max(0, man.y); q('.sabre').style.transform = def ? `translate(${(px * 58).toFixed(0)}px, ${(-py * 44).toFixed(0)}px) rotate(${(-84 * py).toFixed(0)}deg) scale(.7)` : `rotate(${(man.x * 62).toFixed(0)}deg) translateY(${(-man.y * 10).toFixed(0)}px)`; t('capt', man.doigt ? '👆 Au doigt' : C.etat === 'ok' ? '📳 Mouvements' : '📳 Recherche des capteurs…'); const bd = q('.sm-bas [data-sm-doigt]'); bd.dataset.smDoigt = man.doigt ? '0' : '1'; bd.textContent = man.doigt ? 'Utiliser les mouvements' : 'Au doigt';
     const vif = eclair && performance.now() - eclair.t < 400 ? eclair.dir : null; z.querySelectorAll('[data-f]').forEach((f) => f.classList.toggle('on', f.dataset.f === vif));
     const s = q('[data-sm-seuil]'), R = man.R; if (document.activeElement !== s) s.value = Math.round((1 - (man.seuil - R.min) / (R.max - R.min)) * 100);
-    const geste = man.doigt ? 'Glisse ou touche une flèche' : 'Donne un vrai coup de sabre', moi = UI.state.you, att = c?.att === moi; let e = 'attend', T = ['', ''];
-    if (phase === 'practice') { e = pr.mode === 'parade' ? 'defense' : 'garde'; T = pr.mode === 'parade' ? [pr.msg || (pr.coup && !pr.coup.fini ? 'Refais ce geste !' : 'Regarde la flèche…'), pr.n ? `${pr.bien} parade${pr.bien > 1 ? 's' : ''} sur ${pr.coup?.fini ? pr.n : Math.max(0, pr.n - 1)}` : 'Fais le même geste, juste avant qu\'elle arrive au bout'] : [pr.msg || 'Donne un coup !', `${geste} : ↓ ← →`]; }
+    const geste = man.doigt ? 'Glisse ou touche une flèche' : 'Donne un vrai coup de sabre', tenu = man.doigt ? 'Glisse vers le haut, la gauche ou la droite, et reste appuyé' : 'Lève ton téléphone, ou va à gauche ou à droite', moi = UI.state.you, att = c?.att === moi; let e = 'attend', T = ['', ''];
+    if (phase === 'practice') { e = pr.mode === 'parade' ? 'defense' : 'garde'; T = pr.mode === 'parade' ? [pr.msg || (zn0 ? `Garde ${GARDES[zn0]}` : pr.coup && !pr.coup.fini ? 'Va du côté de la flèche !' : 'Regarde la flèche…'), pr.n > 1 || pr.coup?.fini ? `${pr.bien} parade${pr.bien > 1 ? 's' : ''} sur ${pr.coup?.fini ? pr.n : Math.max(0, pr.n - 1)}` : tenu] : [pr.msg || 'Donne un coup !', `${geste} : ↓ ← →`]; }
     else if (g.absent) T = [g.absent === moi ? 'Te revoilà' : 'On attend ton adversaire', 'Sa connexion a été coupée'];
     else if (phase === 'entree') { const ok = man.garde; e = ok ? 'pret' : 'garde'; T = ok ? ['En garde ✔', c.prets.length < 2 ? 'On attend ton adversaire' : 'Le duel commence'] : ['Tiens-le comme un sabre', 'Le haut du téléphone pointé vers l\'écran, un peu levé']; }
-    else if (phase === 'compte') { e = att ? 'attaque' : 'defense'; T = [att ? 'Tu vas attaquer' : 'Tu vas défendre', att ? 'Dès « DUEL ! », choisis ton coup' : 'Observe bien la lame adverse']; }
+    else if (phase === 'compte') { e = att ? 'attaque' : 'defense'; T = [att ? 'Tu vas attaquer' : 'Tu vas défendre', att ? 'Dès « DUEL ! », choisis ton coup' : tenu]; }
     else if (phase === 'combat' && c.etape === 'impact') { const i = c.issue; e = 'attend'; T = i?.type === 'parfaite' ? (i.qui === moi ? ['✨ Parade parfaite !', 'À toi : attaque vite'] : ['Parade parfaite', 'Tu es déséquilibré : défends-toi !']) : i?.type === 'paree' ? (i.qui === moi ? ['⚔️ Paré !', 'À toi d\'attaquer'] : ['Il a paré', 'Prépare ta défense']) : i?.type === 'hesite' ? ['Trop d\'hésitation', 'L\'attaque change de camp'] : ['', '']; if (T[0] === 'Il a paré') T[0] = 'Coup paré'; }
-    else if (phase === 'combat') { e = att ? 'attaque' : 'defense'; T = att ? ['ATTAQUE !', c.etape === 'coup' ? 'Change de direction maintenant pour feinter' : geste] : ['DÉFENDS !', 'Refais le même geste que la lame, au dernier moment']; }
-    else if (phase === 'manche') { const w = c.issue?.qui === moi; e = w ? 'pret' : 'touche'; T = [w ? 'Touché !' : 'Tu es touché', `${c.pts[moi]} – ${c.pts[moi === c.a ? c.b : c.a]} · ${w ? 'tu défends à la reprise' : c.issue?.rate === 'direction' ? `le coup venait ${FLECHES[c.issue.dir]}` : 'tu attaques à la reprise'}`]; }
+    else if (phase === 'combat') { e = att ? 'attaque' : 'defense'; T = att ? ['ATTAQUE !', c.etape === 'coup' ? 'Change de direction maintenant pour feinter' : geste] : zn0 ? [`Garde ${GARDES[zn0]}`, 'Change de côté si la lame change'] : ['DÉFENDS !', tenu]; }
+    else if (phase === 'manche') { const w = c.issue?.qui === moi; e = w ? 'pret' : 'touche'; T = [w ? 'Touché !' : 'Tu es touché', `${c.pts[moi]} – ${c.pts[moi === c.a ? c.b : c.a]} · ${w ? 'tu défends à la reprise' : c.issue?.rate === 'direction' ? `la lame venait ${VENUE[c.issue.dir]}` : 'tu attaques à la reprise'}`]; }
     const zn = q('.sm-zone'); if (zn.dataset.e !== e) zn.dataset.e = e; t('gros', T[0]); t('petit', T[1]); z.classList.toggle('attaque', e === 'attaque' && phase === 'combat');
   }
   setInterval(() => { if (joue || phase === 'practice') peindre(); }, 150);
@@ -132,7 +144,7 @@
     cl('[data-sm-doigt]', async (ev) => { if (!man) return; const v = ev.currentTarget.dataset.smDoigt === '1'; if (!v) { const r = await man.capteurs.demander(); if (r !== 'ok') return UI.toast('Les capteurs ne répondent pas sur ce téléphone'); } man.auDoigt(v); direPret(); });
     cl('[data-sm-reglage]', () => { reglage = !reglage; peindre(); }); z.querySelector('[data-sm-seuil]').addEventListener('input', (e) => { if (man) man.regler(man.R.max - (e.target.value / 100) * (man.R.max - man.R.min)); });
     cl('[data-sm-3d]', (e) => { sans3d = !sans3d; try { localStorage.setItem('samourai-sans-3d', sans3d ? '1' : '0'); } catch (x) { /* stockage bloqué */ } e.currentTarget.textContent = sans3d ? 'Voir en 3D' : 'Sans 3D'; vueIci(); });
-    z.querySelectorAll('[data-sm-tap]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); MANETTE.audio(); man?.taper(b.dataset.smTap); }));
+    z.querySelectorAll('[data-sm-tap]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); MANETTE.audio(); man?.taper(b.dataset.smTap); if (man?.defense) try { b.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } })); z.querySelectorAll('[data-sm-tap]').forEach((b) => { for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { if (man?.defense) man.lacher(); }); });
     const f = z.querySelector('[data-sm-feinte]'), tenir = (v) => { retenu = v; f.classList.toggle('on', v); }; f.addEventListener('pointerdown', (e) => { e.preventDefault(); MANETTE.audio(); vib(15); try { f.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } tenir(true); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) f.addEventListener(n, () => tenir(false));
     const zn = z.querySelector('.sm-zone'); let doigt = null; zn.addEventListener('pointerdown', (e) => { MANETTE.audio(); if (!man?.doigt || doigt != null) return; e.preventDefault(); doigt = e.pointerId; try { zn.setPointerCapture(doigt); } catch (x) { /* rien */ } man.poser(e.clientX, e.clientY); }); zn.addEventListener('pointermove', (e) => { if (e.pointerId === doigt) man.glisser(e.clientX, e.clientY); }); const fin = (e) => { if (e.pointerId === doigt) { doigt = null; man.lacher(); } }; zn.addEventListener('pointerup', fin); zn.addEventListener('pointercancel', fin);
     z.addEventListener('touchstart', (e) => { if (!e.target.closest('input, .chipbtn, .sm-auto')) { if (e.cancelable) e.preventDefault(); } }, { passive: false }); z.addEventListener('contextmenu', (e) => e.preventDefault()); tenir(false); peindre();
@@ -150,7 +162,7 @@
     rules: () => `<ol class="rules">
         <li>Tiens ton téléphone <b>comme un sabre</b>, le haut pointé vers l'écran. Ton samouraï suit tes mouvements.</li>
         <li><b>Attaque</b> : donne un vrai coup vers le bas ↓, la gauche ← ou la droite →.</li>
-        <li><b>Défense</b> : refais <b>le même geste que la lame</b>, juste avant qu'elle touche. Au tout dernier moment, c'est une <b>parade parfaite</b>.</li>
+        <li><b>Défense</b> : place ton sabre <b>du côté d'où vient la lame</b>. <b>Lève</b> le téléphone pour couvrir en haut, amène-le <b>à gauche</b> ou <b>à droite</b> pour couvrir ce côté, et restes-y. Si tu y arrives au dernier moment, c'est une <b>parade parfaite</b>.</li>
         <li><b>Feinte</b> : pars d'un côté, puis change de direction avant que la lame ne tombe. Ou garde le bouton FEINTE appuyé pour retenir ton coup.</li>
         <li>Parer te donne l'attaque. <b>2 touches</b> pour gagner un duel, 3 en finale. Le perdant est éliminé.</li>
         <li>Tiens bien ton téléphone, et garde de la place autour de toi.</li></ol>
@@ -177,7 +189,7 @@
       if (g.phase !== 'practice') { pr.mode = 'libre'; pr.msg = ''; pr.coup = null; clearTimeout(pr.minuteur); } if (g.phase === 'entree' && neuf) { envoyePret = null; }
       if (joue || g.phase === 'tableau' && moiEn(g)) manette(); if (!joue && g.phase !== 'practice') { document.body.classList.remove('samoumode'); retenu = false; }
       const i = g.c?.issue; if (joue && i && i.n !== vu) { vu = i.n; if (i.type === 'touche') vib(i.qui === S.you ? [30, 40, 60] : 260); else if (i.type === 'paree' || i.type === 'parfaite') { vib(i.type === 'parfaite' ? [40, 30, 110] : 60); if (S.tv) acier(0.35, 1.1, 0.6); } } if (g.phase === 'final' && neuf && moiEn(g)) vib(g.c.vainqueur === S.you ? [60, 50, 60, 50, 140] : 420);
-      direPret(); peindre(); vueIci(); if (g.phase === 'intro' && ici()) import('/samourai/ecran.js').catch(() => {});
+      role(); direPret(); peindre(); vueIci(); if (g.phase === 'intro' && ici()) import('/samourai/ecran.js').catch(() => {});
     },
     live: { ready: (S, g) => MANETTE.readyChips(g), versus: (S, g) => (g.c ? versus(g) : '') },
     bind: (S, g, root) => {

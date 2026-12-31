@@ -57,7 +57,7 @@ export const SANS_REFLET = 3;   // calque des objets que le sol ne reflète pas 
 
 export function creerScene(canvas) {
   brumer();
-  let soleil, cible = null; const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1500), dir = new THREE.Vector3(1, 0.3, 0).normalize(); camera.layers.enable(SANS_REFLET);
+  let soleil, cible = null; const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1500), dir = new THREE.Vector3(1, 0.3, 0).normalize(); camera.layers.enable(SANS_REFLET); const camera2 = camera.clone();   // la seconde caméra sert à l'écran partagé
   const refl = { tReflet: { value: null }, mReflet: { value: new THREE.Matrix4() }, fReflet: { value: 0 }, dir: { value: dir }, tVent: { value: 0 } };
   const R = creerRendu(canvas, { nom: 'samourai', style: STYLE, niveaux: NIVEAUX, surTaille(l, h) { camera.aspect = l / h; preparer(); },
     surNiveau(Q) { preparer(); if (soleil && Q.ombre && soleil.shadow.mapSize.x !== Q.ombre) { soleil.shadow.mapSize.set(Q.ombre, Q.ombre); soleil.shadow.map?.dispose(); soleil.shadow.map = null; } } }), { renderer, Q } = R;
@@ -72,7 +72,7 @@ export function creerScene(canvas) {
   // ─── Reflets planaires : la scène est dessinée une seconde fois, vue de sous le sol, puis lue par la matière de la pierre ───
   function preparer() { cible?.dispose(); cible = null; const k = Q?.reflet; if (!k || !R) { refl.fReflet.value = 0; return; } cible = new THREE.WebGLRenderTarget(Math.max(2, Math.round(R.L * renderer.getPixelRatio() * k) || 640), Math.max(2, Math.round(R.H * renderer.getPixelRatio() * k) || 360), { type: THREE.HalfFloatType }); refl.tReflet.value = cible.texture; refl.fReflet.value = REFLET; }
   const mir = new THREE.PerspectiveCamera(), vue = new THREE.Vector3(), haut = new THREE.Vector3(), caches = [];
-  function miroir() {
+  function miroir(camera) {
     if (!cible && Q.reflet) preparer(); if (!cible) return; camera.updateMatrixWorld(); camera.getWorldDirection(vue); haut.set(0, 1, 0).applyQuaternion(camera.quaternion);
     mir.position.set(camera.position.x, -camera.position.y, camera.position.z); mir.up.set(haut.x, -haut.y, haut.z).negate(); vue.set(vue.x, -vue.y, vue.z).add(mir.position); mir.lookAt(vue);
     mir.projectionMatrix.copy(camera.projectionMatrix); mir.projectionMatrixInverse.copy(camera.projectionMatrixInverse); mir.updateMatrixWorld(); mir.matrixWorldInverse.copy(mir.matrixWorld).invert();
@@ -86,15 +86,19 @@ export function creerScene(canvas) {
     soleil.color.set(A.couleur); soleil.intensity = A.force; amb.color.set(A.ciel); amb.groundColor.set(A.sol); amb.intensity = A.amb; contre.color.set(A.ciel); contre.intensity = 0.55; contre.position.set(-dir.x, 0.8, 0.9); scene.fog.color.set(A.brume); scene.fog.near = A.de; scene.fog.far = A.a; renderer.toneMappingExposure = A.expo;
     U.disque.value = 0; aPart.add(ciel); env?.dispose(); env = pmrem.fromScene(aPart, 0, 0.1, 2000); scene.add(ciel); U.disque.value = 1; scene.environment = env.texture; scene.environmentIntensity = A.env; return A;
   }
+  const vues = [{ x: 0, y: 0, l: 0.5, h: 1 }, { x: 0.5, y: 0, l: 0.5, h: 1 }];
   const API = {
-    renderer, scene, camera, Q, dir, refl, ambiance, sols: [], moteur: R, regler: R.regler, demarrer: R.demarrer, surveiller: R.surveiller, get A() { return A; }, get niveau() { return R.niveau; },
-    dessiner(dt, centre, rayon) {
+    renderer, scene, camera, camera2, Q, dir, refl, ambiance, sols: [], moteur: R, regler: R.regler, demarrer: R.demarrer, surveiller: R.surveiller, get A() { return A; }, get niveau() { return R.niveau; },
+    // deux : écran partagé, camera à gauche et camera2 à droite
+    cadre(deux) { R.taille(); const a = R.L / R.H || 16 / 9; camera.aspect = camera2.aspect = deux ? a / 2 : a; return a; },
+    dessiner(dt, centre, rayon, deux = false) {
       U.t.value += dt; refl.tVent.value += dt; if (image++ % 45 === 0) habiller();
       const p = (rayon * 2) / (Q.ombre || 1024), x = Math.round(centre.x / p) * p, z = Math.round(centre.z / p) * p; soleil.target.position.set(x, 0, z); soleil.position.set(x, 0, z).addScaledVector(dir, 45); soleil.target.updateMatrixWorld();
       if (oc.right !== rayon) { oc.left = oc.bottom = -rayon; oc.right = oc.top = rayon; oc.updateProjectionMatrix(); }
-      R.taille(); camera.updateProjectionMatrix(); miroir(); R.rendre(scene, camera, dt, { soleil: dir });
+      API.cadre(deux); camera.updateProjectionMatrix(); if (!deux) { miroir(camera); R.rendre(scene, camera, dt, { soleil: dir }); return; }
+      camera2.updateProjectionMatrix(); vues[0].camera = camera; vues[1].camera = camera2; R.rendre(scene, vues, dt, { avant: (v) => miroir(v.camera), ombreCommune: true });
     },
-    prechauffer() { habiller(); R.taille(); camera.updateProjectionMatrix(); miroir(); R.prechauffer(scene, camera, miroir); },
+    prechauffer() { habiller(); R.taille(); camera.updateProjectionMatrix(); miroir(camera); R.prechauffer(scene, camera, () => miroir(camera)); },
     detruire() { cible?.dispose(); env?.dispose(); pmrem.dispose(); oublierDetails(); R.detruire(); debrumer(); },
   };
   return API;

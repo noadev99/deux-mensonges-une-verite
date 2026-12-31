@@ -47,8 +47,9 @@ export function creerScene(canvas) {
     fog_fragment: `#ifdef USE_FOG\n { vec3 fd = normalize(vFogP - cameraPosition); float k = max(0., vFogDepth - fogNear) / (fogFar - fogNear), q = 1. - exp(-k * (.55 + 2.2 * exp(-max(0., vFogP.y) * .22))); float so = pow(max(0., dot(fd, ${f3(LUNE.toArray())})), 5.); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * (1. + so * 2.2), clamp(q, 0., 1.)); }\n#endif`,
   });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 600), Q = {}; camera.layers.enable(1); scene.fog = new THREE.Fog(0x15142f, 10, 105);
-  let niveau = -1, echelle = 1, L = 0, H = 0, nM = 0, T = 0, composer = null, bloom = null, fige = false;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 600), Q = {}; camera.layers.enable(1); const camera2 = camera.clone();   // la seconde sert à l'écran partagé
+  scene.fog = new THREE.Fog(0x15142f, 10, 105);
+  let niveau = -1, echelle = 1, L = 0, H = 0, nM = 0, T = 0, chaines = {}, fige = false;
   const UC = { lune: { value: LUNE }, t: { value: 0 }, eclair: { value: 0 }, colEclair: { value: new THREE.Color(0.6, 0.6, 1) } }, ciel = new THREE.Mesh(new THREE.SphereGeometry(400, 40, 24), new THREE.ShaderMaterial({ uniforms: UC, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }', fragmentShader: CIEL_F })); ciel.frustumCulled = false; ciel.renderOrder = -10; scene.add(ciel);
 
   // ─── Lumières : la lune à contre-jour (ombres vers la caméra), un appoint chaud côté public, la voûte bleu nuit ───
@@ -59,7 +60,7 @@ export function creerScene(canvas) {
 
   // ─── EFFET 3 : reflet planaire. La scène est redessinée depuis une caméra placée sous le sol, en miroir, avec un plan de coupe au ras du marbre. ───
   const miroir = new THREE.PerspectiveCamera(), matR = new THREE.Matrix4(), plan = new THREE.Plane(), coupe = new THREE.Vector4(), qv = new THREE.Vector4(), cible = V(), vue = V(), n = V(0, 1, 0), cw = V(), rm = new THREE.Matrix4(), reflet = { rt: null, matrice: { value: matR }, tex: { value: null }, sol: null, actif: true };
-  function refleter() {
+  function refleter(camera) {
     if (!reflet.sol || !reflet.rt || !reflet.actif) return; cw.setFromMatrixPosition(camera.matrixWorld); if (cw.y < 0.02) return; rm.extractRotation(camera.matrixWorld); vue.copy(cw); vue.y = -vue.y; cible.set(0, 0, -1).applyMatrix4(rm).add(cw); cible.y = -cible.y;
     miroir.position.copy(vue); miroir.up.set(0, 1, 0).applyMatrix4(rm).reflect(n); miroir.lookAt(cible); miroir.near = camera.near; miroir.far = camera.far; miroir.updateMatrixWorld(); miroir.projectionMatrix.copy(camera.projectionMatrix);
     matR.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(miroir.projectionMatrix).multiply(miroir.matrixWorldInverse);
@@ -71,34 +72,45 @@ export function creerScene(canvas) {
   const UF = { tDiffuse: { value: null }, onde: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, t: { value: 0 }, aspect: { value: 1 }, expo: { value: STYLE.expo }, froid: { value: 0 }, aberr: { value: 0.12 }, eclat: { value: new THREE.Color(0, 0, 0) } };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: UF, vertexShader: PLEIN, fragmentShader: F_FIN(STYLE.image), depthTest: false, depthWrite: false })), plate = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false;
   const etalonnage = { enabled: true, needsSwap: false, clear: false, renderToScreen: true, setSize() {}, dispose() {}, render(r, ecrit, lu) { UF.tDiffuse.value = lu.texture; r.setRenderTarget(this.renderToScreen ? null : ecrit); r.render(quad, plate); } };
-  function monter() {
-    composer?.dispose(); bloom?.dispose(); reflet.rt?.dispose(); const w = Math.max(2, Math.floor(L * renderer.getPixelRatio())), h = Math.max(2, Math.floor(H * renderer.getPixelRatio()));
-    composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Math.min(renderer.capabilities.maxSamples || 0, Q.msaa) })); composer.setPixelRatio(1); composer.setSize(w, h);
-    composer.addPass(new THREE.RenderPass(scene, camera)); const b = STYLE.bloom; bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), b.force, b.rayon, b.seuil); const t0 = bloom.setSize.bind(bloom); bloom.setSize = (x, y) => t0(Math.max(8, Math.round(x * Q.bloom * 2)), Math.max(8, Math.round(y * Q.bloom * 2))); bloom.setSize(w, h); { const m = bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace(/gl_FragColor\s*=\s*([^;]+);/, `gl_FragColor = $1; gl_FragColor.rgb *= min(1., ${b.plafond.toFixed(2)} / max(1e-3, max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b))));`); m.needsUpdate = true; } composer.addPass(bloom); composer.addPass(etalonnage);
-    const rh = Q.reflet; reflet.rt = new THREE.WebGLRenderTarget(Math.round(rh * Math.min(2, Math.max(0.6, w / h))), rh, { type: THREE.HalfFloatType }); reflet.rt.texture.generateMipmaps = true; reflet.rt.texture.minFilter = THREE.LinearMipmapLinearFilter; reflet.tex.value = reflet.rt.texture;
+  const fermer = () => { for (const c of Object.values(chaines)) { c.composer.dispose(); c.bloom.dispose(); } chaines = {}; };
+  // une chaîne d'images pour l'écran entier, une autre pour une moitié : en écran partagé, rien ne déborde chez le voisin
+  function chaine(deux) {
+    const nom = deux ? 'moitie' : 'plein'; if (chaines[nom]) return chaines[nom]; const w = Math.max(2, Math.floor((L * renderer.getPixelRatio()) / (deux ? 2 : 1))), h = Math.max(2, Math.floor(H * renderer.getPixelRatio()));
+    const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Math.min(renderer.capabilities.maxSamples || 0, Q.msaa) })); composer.setPixelRatio(1); composer.setSize(w, h);
+    const rendu = new THREE.RenderPass(scene, camera); composer.addPass(rendu); const b = STYLE.bloom, bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), b.force, b.rayon, b.seuil); const t0 = bloom.setSize.bind(bloom); bloom.setSize = (x, y) => t0(Math.max(8, Math.round(x * Q.bloom * 2)), Math.max(8, Math.round(y * Q.bloom * 2))); bloom.setSize(w, h); { const m = bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace(/gl_FragColor\s*=\s*([^;]+);/, `gl_FragColor = $1; gl_FragColor.rgb *= min(1., ${b.plafond.toFixed(2)} / max(1e-3, max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b))));`); m.needsUpdate = true; } composer.addPass(bloom); composer.addPass(etalonnage); return (chaines[nom] = { composer, bloom, rendu });
   }
-  function taille(force) { if (!force && L && ++nM % 12) return; const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!force && l === L && h === H) return; L = l; H = h; renderer.setPixelRatio(Math.min(Q.ratio, Math.max(1, devicePixelRatio || 1)) * echelle); renderer.setSize(l, h, false); camera.aspect = l / h; UF.aspect.value = l / h; monter(); }
+  function monter() {
+    fermer(); reflet.rt?.dispose(); const w = L, h = H; chaine(false); const rh = Q.reflet; reflet.rt = new THREE.WebGLRenderTarget(Math.round(rh * Math.min(2, Math.max(0.6, w / h))), rh, { type: THREE.HalfFloatType }); reflet.rt.texture.generateMipmaps = true; reflet.rt.texture.minFilter = THREE.LinearMipmapLinearFilter; reflet.tex.value = reflet.rt.texture;
+  }
+  function taille(force) { if (!force && L && ++nM % 12) return; const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!force && l === L && h === H) return; L = l; H = h; renderer.setPixelRatio(Math.min(Q.ratio, Math.max(1, devicePixelRatio || 1)) * echelle); renderer.setSize(l, h, false); camera.aspect = l / h; monter(); }
   function regler(k) { k = Math.max(0, Math.min(3, Math.round(k))); if (k === niveau) return; niveau = k; Object.assign(Q, NIVEAUX[k]); if (lune.shadow.mapSize.x !== Q.ombre) { lune.shadow.mapSize.set(Q.ombre, Q.ombre); lune.shadow.map?.dispose(); lune.shadow.map = null; } if (L) taille(true); }
 
   // qualité automatique : la finesse de l'image baisse d'abord, puis le niveau d'effets
   let somme = 0, nb = 0, reference = 0, depart = null; function surveiller(dt) { if (fige || dt > 0.25) return; somme += dt; nb++; if (somme < 1.6) return; const m = somme / nb; somme = nb = 0; if (reference && m > reference * 0.9 && m < 1 / 26) { echelle = depart[1]; regler(depart[0]); taille(true); fige = true; return; } if (m > 1 / 45) { if (!depart) depart = [niveau, echelle]; if (echelle > 0.74) { reference = 0; echelle -= 0.13; taille(true); } else if (niveau > 0) { reference = m; echelle = 1; regler(niveau - 1); taille(true); } } else reference = 0; memoire.set('sorciers', [niveau, Math.round(echelle * 100) / 100]); }
   const ondes = []; const p3 = V();
+  function vue1(dt, camera, deux) {
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld(); UF.aspect.value = camera.aspect; for (let i = 0; i < 4; i++) { const o = ondes[i], u = UF.onde.value[i]; if (!o) { u.w = 0; continue; } p3.copy(o.p).project(camera); u.set(p3.x * 0.5 + 0.5, p3.y * 0.5 + 0.5, o.r, p3.z < 1 ? o.f : 0); }
+    refleter(camera); const C = chaine(deux); C.rendu.camera = camera; C.composer.render(dt);
+  }
   const API = {
-    renderer, scene, camera, Q, lune, appoint, voute, reflet, UF, ciel: UC, get niveau() { return niveau; }, get T() { return T; }, surveiller,
+    renderer, scene, camera, camera2, Q, lune, appoint, voute, reflet, UF, ciel: UC, get niveau() { return niveau; }, get T() { return T; }, surveiller,
     demarrer(force) { if (force != null) { fige = true; regler(force); return; } const m = memoire.get('sorciers'); if (m) { echelle = m[1]; regler(m[0]); } else regler(mobile() ? 1 : 3); }, environnement,
     // onde de choc : anneau de distorsion à l'écran, à partir d'un point du monde
     onde(p, force = 1, vitesse = 0.9) { if (ondes.length > 3) ondes.shift(); ondes.push({ p: p.clone(), r: 0.01, f: force, v: vitesse }); },
     eclat(c, k) { UF.eclat.value.set(c).multiplyScalar(k); }, foudre(k, c) { UC.eclair.value = Math.max(UC.eclair.value, k); if (c) UC.colEclair.value.set(c); },
-    dessiner(dt) {
-      T += dt; taille(); UC.t.value = T; UC.eclair.value *= Math.exp(-dt * 5); UF.t.value = Math.floor(T * 24) % 97; UF.eclat.value.multiplyScalar(Math.exp(-dt * 9)); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-      for (let i = 0; i < 4; i++) { const o = ondes[i], u = UF.onde.value[i]; if (!o) { u.w = 0; continue; } o.r += dt * o.v; o.f *= Math.exp(-dt * 3.2); p3.copy(o.p).project(camera); u.set(p3.x * 0.5 + 0.5, p3.y * 0.5 + 0.5, o.r, p3.z < 1 ? o.f : 0); } while (ondes.length && ondes[0].f < 0.02) ondes.shift();
-      renderer.info.reset(); refleter(); composer.render(dt);
+    // deux : écran partagé, camera à gauche et camera2 à droite
+    cadre(deux) { const a = L / H || canvas.clientWidth / canvas.clientHeight || 16 / 9; camera.aspect = camera2.aspect = deux ? a / 2 : a; return a; },
+    dessiner(dt, deux = false) {
+      T += dt; taille(); UC.t.value = T; UC.eclair.value *= Math.exp(-dt * 5); UF.t.value = Math.floor(T * 24) % 97; UF.eclat.value.multiplyScalar(Math.exp(-dt * 9)); API.cadre(deux);
+      for (const o of ondes) { o.r += dt * o.v; o.f *= Math.exp(-dt * 3.2); } while (ondes.length && ondes[0].f < 0.02) ondes.shift();
+      renderer.info.reset(); if (!deux) return vue1(dt, camera, false); const m = Math.round(L / 2), ombres = renderer.shadowMap.autoUpdate; renderer.setScissorTest(true);
+      [camera, camera2].forEach((c, i) => { const x = i ? m : 0, l = i ? L - m : m; renderer.setViewport(x, 0, l, H); renderer.setScissor(x, 0, l, H); if (i) renderer.shadowMap.autoUpdate = false; vue1(dt, c, true); }); renderer.shadowMap.autoUpdate = ombres; renderer.setScissorTest(false); renderer.setViewport(0, 0, L, H);
     },
     // tout est dessiné une fois pendant le chargement, même ce qui est caché : aucun à-coup au premier sort. Puis l'appareil est chronométré.
     prechauffer() {
       taille(true); const c = [], f = []; scene.traverse((o) => { if (!o.visible) { c.push(o); o.visible = true; } if (o.frustumCulled) { f.push(o); o.frustumCulled = false; } }); API.dessiner(0); for (const o of c) o.visible = false; for (const o of f) o.frustumCulled = true; if (fige || memoire.get('sorciers')) return;
       const gl = renderer.getContext(), px = new Uint8Array(4), mesure = () => { API.dessiner(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const a = performance.now(); for (let i = 0; i < 4; i++) { API.dessiner(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - a) / 4; }, ms = mesure(); if (ms > 22 && niveau > 0) regler(niveau - (ms > 42 && niveau > 1 ? 2 : 1));
     },
-    detruire() { Object.assign(THREE.ShaderChunk, ORIGINE); composer?.dispose(); bloom?.dispose(); reflet.rt?.dispose(); env?.dispose(); pmrem.dispose(); quad.geometry.dispose(); quad.material.dispose(); ciel.geometry.dispose(); ciel.material.dispose(); lune.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    detruire() { Object.assign(THREE.ShaderChunk, ORIGINE); fermer(); reflet.rt?.dispose(); env?.dispose(); pmrem.dispose(); quad.geometry.dispose(); quad.material.dispose(); ciel.geometry.dispose(); ciel.material.dispose(); lune.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   }; return API;
 }

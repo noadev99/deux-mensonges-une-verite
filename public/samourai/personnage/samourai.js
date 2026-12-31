@@ -132,13 +132,16 @@ export function creerSamourai({ couleur = '#b3362b', graine = 1 }) {
   // ─── Animation ───
   const P = { H: GARDE.H.clone(), q: GARDE.q.clone(), p: 0, v: 0, b: 0, a: 0, r: 0 }, B = { H: V(), q: new THREE.Quaternion() }, tmp = { H: V(), q: new THREE.Quaternion() };
   Object.assign(P, { ...AUTRES.fourreau, H: AUTRES.fourreau.H.clone(), q: AUTRES.fourreau.q.clone() });
-  let mode = 'fourreau', tm = 0, vie = R() * 9, raideur = 14, coup = null, parade = null, recul = 0, reculC = 0, av = 0, avP = 0, marche = 0, live = { x: 0, y: 0 }, lv = { x: 0, y: 0 }, chute = 0, regard = 0, pose0 = 1;
+  let mode = 'fourreau', tm = 0, vie = R() * 9, raideur = 14, coup = null, parade = null, recul = 0, reculC = 0, av = 0, avP = 0, marche = 0, live = { x: 0, y: 0, d: false, z: null }, lv = { x: 0, y: 0 }, chute = 0, regard = 0, pose0 = 1;
   const pieds = [{ x: -0.24, z: -0.13, d: 0, a: 0, k: 1 }, { x: 0.2, z: 0.13, d: 0, a: 0, k: 1 }], eG = V(), eD = V(), cG = V(), cD = V(), hG = V(), hD = V(), pol = V(), han = V(), gen = V(), pi = V(), ax = V(), qa = new THREE.Quaternion(), eul = new THREE.Euler();
   const tendre = (g, a, b) => { t3.subVectors(b, a); g.position.copy(a).addScaledVector(t3, 0.5); g.quaternion.setFromUnitVectors(Y, t3.normalize()); };
   function viser() {                                                            // la pose voulue à cet instant
     if (mode === 'coup') return lire(CLES[coup.dir], coup.k, B);
     if (mode === 'parade') return mixer(B, PARADES[parade], PARADES[parade], 0);
-    if (mode === 'garde') { mixer(B, GARDE, GARDE, 0); const s = Math.sin(vie * 1.7) * 0.008; B.H.y += s; // la lame suit le téléphone
+    if (mode === 'garde') { mixer(B, GARDE, GARDE, 0); const s = Math.sin(vie * 1.7) * 0.008; B.H.y += s;
+      // en défense, la garde suit le téléphone : en haut, à gauche ou à droite
+      if (live.d) { const z = live.z || (lv.y > Math.abs(lv.x) ? 'haut' : lv.x < 0 ? 'gauche' : 'droite'); return mixer(B, B, PARADES[z], live.z ? 1 : borne(Math.max(lv.y, Math.abs(lv.x))) * 0.45); }
+      // en attaque, la lame suit le téléphone
       if (Math.abs(lv.x) + Math.abs(lv.y) > 0.01) { const c = lv.x < 0 ? CLES.droite : CLES.gauche; mixer(tmp, B, c[2][1], borne(Math.abs(lv.x)) * 0.55); if (lv.y > 0) mixer(tmp, tmp, CLES.haut[2][1], borne(lv.y) * 0.8); if (lv.y < 0) mixer(tmp, tmp, CLES.haut[5][1], borne(-lv.y) * 0.4); mixer(B, tmp, tmp, 0); B.a = 0; } return B; }
     if (mode === 'degaine') { const k = tm / 0.75; return k < 0.5 ? mixer(B, AUTRES.fourreau, AUTRES.tire, doux(k * 2)) : mixer(B, AUTRES.tire, GARDE, doux(k * 2 - 1)); }
     if (mode === 'victoire') { const S2 = [[0, GARDE], [0.5, AUTRES.leve], [0.85, AUTRES.secoue], [1.9, AUTRES.secoue], [2.6, AUTRES.fier], [3.6, AUTRES.fier], [4.4, AUTRES.salut], [5.6, AUTRES.salut], [6.4, AUTRES.fier], [99, AUTRES.fier]]; return lire(S2, Math.max(0, tm - 0.4), B); }
@@ -186,7 +189,7 @@ export function creerSamourai({ couleur = '#b3362b', graine = 1 }) {
     // k : 0 garde → 0,5 armé → 1 impact → 2 geste fini
     coup(dir, k, r = 34) { if (mode !== 'coup') tm = 0; mode = 'coup'; coup = { dir, k }; raideur = r; }, parer(dir) { mode = 'parade'; parade = dir; tm = 0; raideur = 30; }, rebond(fort) { mode = fort ? 'vacille' : 'rebond'; tm = 0; raideur = 20; reculC = fort ? 0.42 : 0.16; }, pousser(d) { reculC = d; }, retenir() { mode = 'garde'; tm = 0; raideur = 13; },
     toucher() { mode = 'touche'; tm = 0; raideur = 15; reculC = 0.32; }, mourir() { mode = 'mort'; tm = 0; raideur = 13; reculC = 0.26; }, gagner() { mode = 'victoire'; tm = 0; raideur = 10; reculC = -0; },
-    lame(x, y) { live.x = borne(x, -1, 1); live.y = borne(y, -1, 1); },
+    lame(x, y, d = false, z = null) { live.x = borne(x, -1, 1); live.y = borne(y, -1, 1); live.d = d; live.z = PARADES[z] ? z : null; if (d && mode === 'garde') raideur = 24; else if (d && mode === 'parade' && z && z !== parade) mode = 'garde'; },
     // extrémités de la lame dans le monde
     segment(a, b, k = 1) { arme.updateWorldMatrix(true, false); arme.localToWorld(a.set(0.02, 0, 0)); arme.localToWorld(b.set(LAME * k, courbure(LAME * k), 0)); }, poitrine(o) { return torse.localToWorld(o.set(0.17, 0.26, 0)); }, visage(o) { return tete.localToWorld(o.set(0.1, 0.03, 0)); },
     maj(dt, vent = 0) { poser(dt, vent); }, detruire() { racine.traverse((o) => o.geometry?.dispose()); jeter.forEach((m) => m.dispose()); arme.userData.m.forEach((m) => m.dispose()); racine.parent?.remove(racine); },

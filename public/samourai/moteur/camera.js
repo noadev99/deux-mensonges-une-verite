@@ -1,5 +1,5 @@
-// ⚔️ Le cadreur. Pendant un échange, la caméra est toujours de trois quarts derrière l'ATTAQUANT :
-// sa gauche est donc la gauche de l'image, et le défenseur n'a qu'à refaire le geste qu'il voit.
+// ⚔️ Le cadreur. Pendant un échange, chacun voit le duel DERRIÈRE SON samouraï (plan « dos ») : sa gauche est la gauche de l'image,
+// et la lame adverse arrive du côté où il doit placer sa garde. À deux joueurs sur la télé, il y a donc deux caméras, une par moitié d'écran.
 import * as THREE from '../../golf/vendor/three.js';
 import { doux, melange } from '../../duel/moteur/matieres.js';
 export const ECART = 1.12;                     // distance de chacun au centre de la cour
@@ -11,6 +11,7 @@ const PLANS = {
   entree: (t, s) => { const k = Math.min(t, 3); return [V(s * (E - 1.5 - k * 0.12), 0.72 + k * 0.2, -s * (1.25 - k * 0.1)), V(s * (E + 1.6 - k * 0.45), 1.15, 0), 38]; },
   deux: (t) => [V(Math.sin(t * 0.2) * 0.3, 1.35, 4.5 - Math.min(t, 6) * 0.05), V(0, 1.12, 0), 40],
   compte: (t, s) => { const k = doux(t / 3.4), a = melange(1.57, Math.atan2(1.55, 3.35), k), r = melange(4.4, 3.69, k); return [V(s * Math.cos(a) * r, melange(1.15, 1.95, k), -s * Math.sin(a) * r * (s < 0 ? 1 : 1)), V(-s * 0.45 * k, 1.2, 0), melange(40, 43, k)]; },
+  dos: (t, s) => [V(s * 3.2, 1.86, -s * 1.36), V(-s * 0.5, 1.22, 0), 38],
   garde: (t, s) => [V(s * (3.35 - Math.min(t, 8) * 0.02), 1.95, -s * 1.55), V(-s * 0.45, 1.2, 0), 43],
   coup: (t, s) => { const k = doux(t / 0.8); return [V(s * (3.35 - k * 0.25), 1.95 - k * 0.12, -s * 1.55), V(-s * 0.5, 1.22, 0), 43 - k * 2]; },
   paree: (t, s) => [V(s * 2.3, 1.62, -s * 2.15), V(-s * 0.1, 1.25, 0), 41],
@@ -33,7 +34,7 @@ export function creerCamera(camera) {
     secouer(f) { choc = Math.max(choc, f); },
     maj(dt) {
       t += dt; T += dt; const as = camera.aspect, [a, b, f] = (PLANS[nom] || PLANS.deux)(t, cote, as < 1 ? { ...o, decale: 0 } : o); let F = f;
-      if (as < 1.6) { const m = Math.min(1.6 / as, nom === 'essai' ? 2 : 1.75), rec = nom === 'essai' ? 1.25 : as < 1 ? 1.22 : 1; if (nom === 'resultat' && as < 1) b.y = 0.5; a.sub(b).multiplyScalar(rec).add(b); a.y = Math.max(0.35, a.y); F = (Math.atan((Math.tan((f * Math.PI) / 360) * m) / rec) * 360) / Math.PI; }
+      if (as < 1.6) { const m = Math.min(1.6 / as, nom === 'essai' ? 2 : 1.75), rec = nom === 'essai' ? 1.25 : as < 1 && nom !== 'dos' ? 1.22 : 1; if (nom === 'resultat' && as < 1) b.y = 0.5; a.sub(b).multiplyScalar(rec).add(b); a.y = Math.max(0.35, a.y); F = (Math.atan((Math.tan((f * Math.PI) / 360) * m) / rec) * 360) / Math.PI; }
       if (fin < 1) { fin = Math.min(1, fin + dt / dur); const k = doux(fin), [a0, d0, y0] = pol(p0), [a1, d1, y1] = pol(a); let da = a1 - a0; while (da > Math.PI) da -= 6.28318; while (da < -Math.PI) da += 6.28318; if (Math.abs(da) > 2.6 && Math.sin(a0 + da / 2) < 0) da -= Math.sign(da) * 6.28318; const an = a0 + da * k, d = melange(d0, d1, k) + Math.sin(k * Math.PI) * Math.abs(da) * 0.16; p.set(Math.cos(an) * d, melange(y0, y1, k), Math.sin(an) * d); r.lerpVectors(r0, b, k); fov = melange(f0, F, k); } else { p.copy(a); r.copy(b); fov = F; }
       choc *= Math.exp(-dt * 8); const m = (q) => Math.sin(T * q) * 0.5 + Math.sin(T * q * 1.7 + 1) * 0.5; camera.position.copy(p); camera.position.x += m(1.1) * 0.008 + m(63) * choc; camera.position.y += m(1.4) * 0.008 + m(71) * choc; camera.fov = fov; camera.lookAt(r); camera.rotation.z += m(47) * choc * 0.3;
     },

@@ -421,15 +421,16 @@ io.on('connection', (socket) => {
     for (const sid of cibles) io.to(sid).volatile.emit('bras', msg);
   });
   // ⚔️ Samouraïs : position de la lame en direct (x : gauche −1 → droite +1 · y : baissée −1 → levée +1), pour que le katana suive le téléphone
-  let lastLame = 0, lastCoup = 0;
+  let lastLame = 0, lastCoup = 0, lastZone = 0, derniereZone = null;
   socket.on('lame', (c) => {
     if (!room || !player || room.phase !== 'playing' || room.gameId !== 'samourai') return;
     const now = Date.now(), cibles = room.screens.size ? [...room.screens] : [...room.players.values()].filter((p) => p !== player && p.connected && p.socketId).map((p) => p.socketId);
-    // un coup de sabre a sa propre limite : il ne se perd jamais derrière une simple position
-    if (c?.g) { if (now - lastCoup < 100) return; lastCoup = now; } else if (now - lastLame < (room.screens.size ? 25 : Math.max(40, 12 * cibles.length))) return;
-    lastLame = now;
-    const n = (v) => Math.max(-1, Math.min(1, Number(v) || 0)), msg = { p: player.id, x: n(c?.x), y: n(c?.y), g: ['haut', 'gauche', 'droite'].includes(c?.g) ? c.g : null };
-    for (const sid of cibles) (msg.g ? io.to(sid) : io.to(sid).volatile).emit('lame', msg);
+    // un coup de sabre, ou un changement de garde, a sa propre limite : il ne se perd jamais derrière une simple position
+    const zone = ['haut', 'gauche', 'droite'].includes(c?.z) ? c.z : null, change = zone !== derniereZone;
+    if (c?.g) { if (now - lastCoup < 100) return; lastCoup = now; } else if (zone !== derniereZone && now - lastZone >= 30) lastZone = now; else if (now - lastLame < (room.screens.size ? 25 : Math.max(40, 12 * cibles.length))) return;
+    lastLame = now; derniereZone = zone;
+    const n = (v) => Math.max(-1, Math.min(1, Number(v) || 0)), msg = { p: player.id, x: n(c?.x), y: n(c?.y), g: ['haut', 'gauche', 'droite'].includes(c?.g) ? c.g : null, z: zone, d: !!c?.d };
+    for (const sid of cibles) (msg.g || change ? io.to(sid) : io.to(sid).volatile).emit('lame', msg);
   });
   // 🔮 Sorciers : position de la baguette en direct (x, y de −1 à +1, a : agitation) ; g : sort reconnu pendant l'entraînement
   let lastBaguette = 0, lastSort = 0;
