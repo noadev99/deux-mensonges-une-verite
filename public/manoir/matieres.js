@@ -52,13 +52,13 @@ export function oublier() { if (T) { T.A.dispose(); T.B.dispose(); } T = null; t
 // ─── La matière unique de la maison ─── iA : étage de l'image, façon de la poser, part de reflet, lueur propre
 // façon 0 : fil du bois dans la longueur · 1 : motif droit (murs) · 2 : image entière sur la face · 3 à 6 : un quart de l'image (portraits) · 7 : miroir
 export function matiereMaison(n) {
-  const t = textures(n), ref = { value: null };
-  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { tA: { value: t.A }, tB: { value: t.B }, lune: ref, luneM: { value: new THREE.Matrix4() } },
+  const t = textures(n);
+  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { tA: { value: t.A }, tB: { value: t.B } },
     vertexShader: `in vec4 iA; out vec3 mPl, mNl, vW, vN, vC; flat out vec3 mE; flat out vec4 mI; flat out float mG; out float mBo;
       void main(){ mat3 im = mat3(instanceMatrix); mE = vec3(length(im[0]), length(im[1]), length(im[2])); mPl = position * mE; mNl = normal; mI = iA; mG = fract(sin(dot(instanceMatrix[3].xyz, vec3(12.99, 78.23, 37.7))) * 43758.5); mBo = step(.499, min(abs(position.x), min(abs(position.y), abs(position.z)))); vC = instanceColor;
         vN = im * (normal / (mE * mE)); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    // trois images à la fois : couleur et rugosité · relief et métal · lueur, reflet, ombre de la lune, miroir
-    fragmentShader: `precision highp sampler2DArray; precision highp sampler2DShadow; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2; uniform sampler2DArray tA, tB; uniform sampler2DShadow lune; uniform mat4 luneM;
+    // trois images à la fois : couleur et rugosité · relief et métal · lueur, reflet, creux (plus sombres), miroir
+    fragmentShader: `precision highp sampler2DArray; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2; uniform sampler2DArray tA, tB;
       in vec3 mPl, mNl, vW, vN, vC; flat in vec3 mE; flat in vec4 mI; flat in float mG; in float mBo; const float ECH[${ORDRE.length}] = float[${ORDRE.length}](${ECHELLE.map((v) => v.toFixed(2)).join(',')});
       void main(){ vec3 a = abs(mNl); vec2 p, e, u; if (a.y > a.x && a.y > a.z) { p = vec2(mPl.x, -mPl.z); e = mE.xz; } else if (a.x > a.z) { p = vec2(-sign(mNl.x) * mPl.z, mPl.y); e = mE.zy; } else { p = vec2(sign(mNl.z) * mPl.x, mPl.y); e = mE.xy; } int k = int(mI.x + .5); float f = mI.y;
         if (f > 1.5) { u = p / e + .5; if (f > 2.5 && f < 6.5) { float q = f - 3.; u = (clamp(u, .01, .99) + vec2(mod(q, 2.), floor(q / 2.))) * .5; } }
@@ -69,6 +69,5 @@ export function matiereMaison(n) {
         vec3 c = vC * A.rgb * 2.1 * mix(.55, 1., B.a) * (1. + ar * .55 * (1. - B.b)); float ru = clamp(A.a + ar * .1, .06, 1.);
         vec3 n0 = normalize(vN), q0 = dFdx(vW), q1 = dFdy(vW); vec2 s0 = dFdx(u), s1 = dFdy(u); vec3 a1 = cross(q1, n0), a0 = cross(n0, q0), tt = a1 * s0.x + a0 * s1.x, bb = a1 * s0.y + a0 * s1.y; float dt = max(dot(tt, tt), dot(bb, bb)), sc = dt == 0. ? 0. : inversesqrt(dt); vec2 q = (B.xy * 2. - 1.) * (mNl.y > .9 ? .4 : 1.); vec3 n = normalize(tt * q.x * sc + bb * q.y * sc + n0 * max(.35, sqrt(max(0., 1. - dot(q, q)))));
         vec3 dn = fwidth(n), g = max(abs(dFdx(n0)), abs(dFdy(n0))); ru = min(1., sqrt(ru * ru + min(dot(dn, dn) * .9, .5))); ru = min(1., max(ru, .0525) + max(g.x, max(g.y, g.z)));
-        vec4 l = luneM * vec4(vW + n0 * .03, 1.); l.xyz /= l.w; l.z -= .0006; float o = 0.; vec2 px = 1.6 / vec2(textureSize(lune, 0)); for (int i = 0; i < 12; i++) { float r = sqrt((float(i) + .5) / 12.), t = float(i) * 2.39996; o += texture(lune, vec3(l.xy + vec2(cos(t), sin(t)) * r * px * 1.6, min(l.z, 1.))); }
-        bool mir = f > 6.5; o0 = vec4(sqrt(clamp(c * .5, 0., 1.)), ru); o1 = vec4(n, B.b); o2 = vec4(mI.w, step(.9, mNl.y) * step(abs(vW.y), .06) * mI.z, o / 12., mir ? 1. : 0.); }` });
+        bool mir = f > 6.5; o0 = vec4(sqrt(clamp(c * .5, 0., 1.)), ru); o1 = vec4(n, B.b); o2 = vec4(mI.w, step(.9, mNl.y) * step(abs(vW.y), .06) * mI.z, mix(.45, 1., B.a), mir ? 1. : 0.); }` });
 }

@@ -48,7 +48,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 | 🤠 Le Duel de cowboys (manette) — rue du Far West en 3D sur l'écran partagé ; bras baissé, au signal « FEU ! » le premier dont le bras arrive à 90° tire ; feintes imprévisibles de plus en plus nombreuses (tonnerre, cris, shérif, faux « FEU ! ») ; faux départ = duel perdu ; les spectateurs parient | 2–12 |
 | ⚔️ Le Duel des samouraïs (manette) — tournoi au katana dans un jardin japonais en 3D ; le téléphone est le sabre : coup vertical, à gauche ou à droite ; l'autre pare en tenant son téléphone du côté d'où vient la lame (haut, gauche, droite) ; feintes, parades parfaites, tableau à 4, 8 ou 16 (des rōnins complètent) | 1–16 |
 | 💎 Le Casse du musée (manette, 3D) — de nuit, une équipe veut le diamant du musée : on penche son téléphone pour avancer, on évite les lasers, on fait le moins de bruit possible. L'un de vous est le gardien : son téléphone affiche les vraies images des caméras, le plan des bruits et quatre commandes | 1–8 |
-| 👻 Le Manoir (manette, 3D) — dans un manoir plongé dans le noir, les téléphones sont des lampes torches : allumez cinq bougies avant l'aube et délivrez ceux qui sont figés. L'un de vous dirige le fantôme en secret ; à la fin, on vote | 1–8 |
+| 👻 Le Manoir (manette, 3D) — dans un manoir plongé dans le noir, ton téléphone, ce sont tes yeux et ta lampe torche, à la première personne : allumez cinq bougies avant l'aube et délivrez ceux qui sont figés. L'un de vous dirige le fantôme en secret ; à la fin, on vote | 1–8 |
 | 🎪 Le Funambule — bataille en 3D au-dessus du vide : chacun a sa plateforme, sa bille et son canon tournant. On penche le téléphone pour garder sa bille, on appuie sur TIRER pour faire tomber celles des autres. Cinq armes, six dangers annoncés, robots, 3 arènes. Sur la télé ou directement sur les téléphones | 1–16 |
 | ⛳ Le Golf (manette, 3D) — le téléphone est le club : vrai swing détecté par les capteurs, 11 parcours en 3D de 3 trous (campagne, désert, neige, archipel, cerisiers, volcan, canyon, ville néon, Lune, bonbons, jungle), à choisir ou au hasard, practice avant de jouer | 1–4 |
 | 🖼️ L'Image cachée — 10 images à l'écran, tous ont la même sauf un qui n'a rien : démasquez-le | 3–12 |
@@ -140,8 +140,10 @@ Samouraïs et tennis : quand deux personnes s'affrontent sur la télé, l'écran
 
 - **Règles** : `public/manoir/regles.js` (lampes, spectre, bougies, figés, robots, personnage de camouflage du fantôme), menées par `games/manoir.js` ; le serveur décide de tout, 30 fois par seconde. Équilibre selon le nombre d'explorateurs : `EQUILIBRE`. Plan de la maison, meubles et cachettes : `plan.js`.
 - **Secret du rôle** : la télé ne reçoit jamais le nom du fantôme avant le verdict, ni la position du spectre tant qu'il n'est pas éclairé. Chaque téléphone reçoit un message privé au même rythme (`manoir-moi`). Des tests le vérifient.
-- **Écran partagé** : `ecran.js` (chef d'orchestre), `scene.js` (rendu), `surfaces.js` (la maison, dessinée une fois puis gardée en mémoire ; seules les lumières et les personnages sont recalculés), `decor.js` (maison et meubles), `matieres.js`, `lumieres.js` (lampes arrêtées par les murs), `spectre.js` (fantôme, fumée, poussière, flammes, glace), `sons.js` (bruits placés dans l'espace). Tout est fabriqué par le code. Sans télé, chaque téléphone affiche la scène au-dessus de sa manette.
-- **Téléphone** : un joystick, un gros bouton, un petit, et une phrase qui dit quoi faire (`consigne`, `lecon`). `manette/lampe.js` : la lampe éclaire devant soi en marchant ; à l'arrêt, tourner le téléphone la dirige et `manette/cadran.js` (le plan, dessiné pareil pour les deux rôles).
+- **Vue à la première personne** : chaque téléphone affiche ce que voient les yeux de son personnage. `oeil.js` calcule la caméra sur place, à chaque image, avec les mêmes fonctions de marche que le serveur (`marcher`, `flotter` dans `regles.js`) ; les réponses du serveur corrigent ensuite la position en douceur. Le regard n'attend jamais le réseau.
+- **Commandes** : `manette/regard.js` transforme l'orientation du téléphone en regard (un degré de téléphone = un degré de caméra, sans lissage, debout ou couché ; « assis » multiplie par 1,8), `manette/commandes.js` (joystick à gauche, trois boutons, doigt ou souris et clavier en secours), `manette/interface.js` (textes, repères, calibration au début de chaque nuit, bouton « Recentrer »). `manette/lampe.js` ne sert plus qu'au Casse du musée.
+- **Télé** : `film.js` filme la nuit avec des caméras à hauteur d'œil, qui suivent une personne puis une autre. Jamais de vue du dessus, et rien ne trahit le fantôme.
+- **Rendu** : `ecran.js` (chef d'orchestre), `scene.js` (passes d'image), `surfaces.js` (maison, ombre de la lampe), `decor.js` (pièces, portes, tiroirs, objets à pousser), `matieres.js`, `lumieres.js` (lampes, pile, lune), `mains.js`, `spectre.js`, `sons.js` (bruits placés autour de soi ; avec une télé, c'est elle qui sonne).
 - **Régler l'image**, dans l'ordre des six effets :
   1. instances : `decor.js`
   2. matières PBR (couleur, rugosité, relief) : `matieres.js`
@@ -149,7 +151,7 @@ Samouraïs et tennis : quand deux personnes s'affrontent sur la télé, l'écran
   4. bloom : `STYLE.bloom`, `scene.js`
   5. lumière volumétrique : `STYLE.volume`, `scene.js`
   6. étalonnage : `STYLE.expo`, `STYLE.image`
-- **Fluidité** : positions envoyées 30 fois par seconde ; la marge d'attente s'adapte au réseau (`recevoir` dans `ecran.js`, 50 à 300 ms). Qualité choisie au départ, puis baissée si l'image traîne (`NIVEAUX` et `surveiller` dans `scene.js`). Pendant la nuit, la caméra doit rester immobile : sinon la maison est redessinée à chaque image.
+- **Fluidité** : seules les pièces visibles sont dessinées (`visibles` dans `plan.js`). Tout est fabriqué et dessiné une fois pendant les règles (`prechauffer`), pour que la nuit commence sans blocage. Qualité choisie au départ, puis baissée si l'image traîne (`NIVEAUX` et `surveiller` dans `scene.js`).
 - **Tests** : `npm run test:manoir`, `node tests/manoir-partie.mjs android tv` (ou `iphone`, `sans`)
 
 ## 🎾 Le Tennis : Grand Chelem (3D)

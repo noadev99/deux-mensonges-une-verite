@@ -23,8 +23,10 @@ const RECETTES = {
   acier: [0.5, (u, v, o) => { const a = fbm(u, v, 6, 5, 1), r1 = br(u * 256, v * 7, 256, 3), r2 = br(u * 9 + v * 9, v * 256, 256, 5), [d1, , id] = cel(u, v, 22, 8), coup = id > 0.62 ? doux((0.3 - d1) / 0.12) : 0, sale = doux((fbm(u, v, 5, 5, 14) - 0.5) / 0.22); o.h = 0.5 - coup * 0.5 + (r1 + r2) * 0.05; const k = 0.8 - sale * 0.12 - coup * 0.08; o.r = k; o.g = k * 0.985; o.b = k * 0.96; o.ru = 0.2 + sale * 0.24 + (r1 * r2) * 0.22 + coup * 0.1 + a * 0.05; o.m = 1 - sale * 0.12; }],
 };
 let T = null, taille = 0;
-export function textures(n = 512) { if (T && taille >= n) return T; oublier(); taille = n; const petit = { tissu: 1, bois: 1, acier: 1, tuile: 1 }; T = Object.fromEntries(Object.entries(RECETTES).map(([k, [r, f]]) => [k, fabriquer(petit[k] ? Math.min(256, n) : k === 'gravier' ? n * 2 : n, r, f)])); return T; }
-export function oublier() { if (T) for (const t of Object.values(T)) for (const x of Object.values(t)) x.dispose(); T = null; taille = 0; }
+// chaque matière est fabriquée la première fois qu'on la demande : un personnage n'attend pas le gravier ni les tuiles
+const PETIT = { tissu: 1, bois: 1, acier: 1, tuile: 1 };
+export function textures(n = 512) { if (T && taille >= n) return T; oublier(); taille = n; const faites = {}; T = {}; for (const [k, [r, f]] of Object.entries(RECETTES)) Object.defineProperty(T, k, { enumerable: true, get: () => faites[k] || (faites[k] = fabriquer(PETIT[k] ? Math.min(256, n) : k === 'gravier' ? n * 2 : n, r, f)) }); Object.defineProperty(T, 'faites', { value: faites }); return T; }
+export function oublier() { if (T) for (const t of Object.values(T.faites)) for (const x of Object.values(t)) x.dispose(); T = null; taille = 0; }
 
 // Matière posée d'après la position dans le monde (selon la face) : aucune image étirée. deuxieme : mélange avec une autre matière par taches (terre et gravier).
 export function minerale(nom, echelle, o = {}, { relief = 1, deuxieme = null, local = false, plus = '', debut = '', unif = {} } = {}) {

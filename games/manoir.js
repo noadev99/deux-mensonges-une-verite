@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // 👻 Le Manoir : qui est le fantôme ? — jeu asymétrique en 3D, 1 à 8 joueurs
 // Le SERVEUR fait vivre le manoir (public/manoir/regles.js) et garde les secrets : la télé ne reçoit jamais l'identité du fantôme,
-// ni la position du spectre tant qu'aucune lampe ne l'éclaire. Chaque téléphone reçoit ses propres informations, au même rythme pour tous.
+// ni la position du spectre tant qu'aucune lampe ne l'éclaire. Chaque téléphone montre ce que voit son personnage : il reçoit les mêmes images publiques que la télé, et ses propres informations, au même rythme pour tous.
 // ─────────────────────────────────────────────────────────────────────────────
 const { awards, active, initScores, practiceReady, allReady } = require('./_utils');
 const B = require('../public/manoir/regles.js');
@@ -38,10 +38,10 @@ function tourner(ctx, g, S) {
   ctx.boucle(33, () => {
     if (g.sim !== S || g.phase !== 'play') return 'stop';
     const now = Date.now(); retard = Math.min(0.25, retard + (now - avant) / 1000); avant = now; let pas = 0; while (retard >= B.DT) { S.avancer(); retard -= B.DT; pas++; }
-    const e = S.S.evts.splice(0); if (e.length) { ctx.flux('manoir', { k: g.startedAt, e }); for (const x of e) if (x.e === 'gele' || x.e === 'delivre') ctx.buzz(g.tous[x.i], x.e === 'gele' ? [120, 60, 120] : [60, 40, 60]); }
+    const e = S.S.evts.splice(0); if (e.length) { ctx.partout('manoir', { k: g.startedAt, e }); for (const x of e) if (x.e === 'gele' || x.e === 'delivre') ctx.buzz(g.tous[x.i], x.e === 'gele' ? [120, 60, 120] : [60, 40, 60]); }
     if (S.S.fini) { aube(ctx, g); return 'etat'; }
     // une image du manoir à chaque pas (30 par seconde) : les gestes se voient tout de suite. Les messages privés partent tous en même temps, pour ne rien trahir.
-    if (pas) ctx.flux('manoir', { k: g.startedAt, i: S.image() }, true); if (tic++ % 2 === 0) { for (const id of g.players) ctx.prive(id, 'manoir-moi', { k: g.startedAt, ...S.prive(id) }); }
+    if (pas) ctx.partout('manoir', { k: g.startedAt, i: S.image() }, true); if (pas && tic++ % 2 === 0) { for (const id of g.players) ctx.prive(id, 'manoir-moi', { k: g.startedAt, ...S.prive(id) }); }
     return '';
   });
 }
@@ -89,8 +89,8 @@ function stateFor(ctx, g, pid) {
     result: devoile ? g.result : ['fin', 'vote'].includes(g.phase) ? { gagnant: g.result.gagnant, raison: g.result.raison, bougies: g.result.bougies } : null, awards: g.phase === 'end' ? g.awards : undefined };
 }
 module.exports = {
-  id: 'manoir', color: '#8fa6ea', name: 'Le Manoir', emoji: '👻', tagline: 'Vos téléphones sont des lampes torches. L\'un de vous est le fantôme. Qui ?',
-  description: 'Jeu d\'ambiance en 3D : dans un manoir plongé dans le noir, allumez cinq bougies avant l\'aube et délivrez ceux que le fantôme a figés. Mais une personne de la bande dirige le fantôme en secret depuis son téléphone. À la fin, on vote. À jouer avec une télé ou un ordinateur.',
+  id: 'manoir', color: '#8fa6ea', name: 'Le Manoir', emoji: '👻', tagline: 'Votre téléphone, ce sont vos yeux. L\'un de vous est le fantôme. Qui ?',
+  description: 'Jeu d\'horreur en 3D, à la première personne : tourne ton téléphone, tu regardes autour de toi. Dans un manoir plongé dans le noir, allumez cinq bougies avant l\'aube et délivrez ceux que le fantôme a figés. Mais une personne de la bande dirige le fantôme en secret. À la fin, on vote. Avec ou sans télé.',
   minPlayers: 1, maxPlayers: MAX, duration: '8 min', realtime: true,
   options: [
     { key: 'manches', label: 'Nuits', default: '3', choices: [{ value: '1', label: '1 nuit', hint: 'Une seule nuit, environ 6 minutes.' }, { value: '3', label: '3 nuits', hint: 'Le fantôme change à chaque nuit.' }, { value: '5', label: '5 nuits', hint: 'Pour que presque tout le monde soit le fantôme.' }] },

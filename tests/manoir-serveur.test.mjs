@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 const J = createRequire(import.meta.url)('../games/manoir.js');
 function table(n, options = {}) {
   const vraie = Date.now; let T = 1e12; Date.now = () => T; const joueurs = Array.from({ length: n }, (_, i) => ({ id: `j${i}`, connected: true })), S = { l: [], b: [], fini: null, flux: [], prive: [] };
-  const ctx = { room: {}, players: () => joueurs, connected: () => joueurs.filter((p) => p.connected), player: (id) => joueurs.find((p) => p.id === id), option: (k) => options[k], rounds: (k) => k, buzz() {}, flux: (k, m) => S.flux.push(m), prive: (id, k, m) => S.prive.push([id, m]), destinataires: () => 1, schedule: (ms, f) => S.l.push({ t: T + ms, f }), boucle: (ms, f) => S.b.push(f), endGame: (s) => { S.fini = s; } };
+  const ctx = { room: {}, players: () => joueurs, connected: () => joueurs.filter((p) => p.connected), player: (id) => joueurs.find((p) => p.id === id), option: (k) => options[k], rounds: (k) => k, buzz() {}, flux: (k, m) => S.flux.push(m), partout: (k, m) => S.flux.push(m), prive: (id, k, m) => S.prive.push([id, m]), destinataires: () => 1, schedule: (ms, f) => S.l.push({ t: T + ms, f }), boucle: (ms, f) => S.b.push(f), endGame: (s) => { S.fini = s; } };
   const g = J.create(ctx), agir = (id, type, v) => J.onAction(ctx, g, id, type, v, { isHost: id === 'j0' });
   const passer = (s, jusque) => { for (let k = 0; k < s * 30 && g.phase !== jusque; k++) { T += 33; for (const m of S.l.filter((m) => m.t <= T)) { S.l.splice(S.l.indexOf(m), 1); m.f(); } S.b = S.b.filter((f) => f() !== 'stop'); } };
   return { ctx, g, S, joueurs, agir, passer, etat: (id) => J.stateFor(ctx, g, id), rendre: () => { Date.now = vraie; } };

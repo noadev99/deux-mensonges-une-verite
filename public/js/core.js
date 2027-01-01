@@ -55,7 +55,7 @@ const UI = (() => {
   }
   // écran qui affiche le jeu (télé, ou téléphone quand il n'y a pas de télé) → la 3D ; téléphone manette → sa manette
   const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', samourai: 'samourai', sorciers: 'sorciers', petanque: 'petanque', tennis: 'tennis', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres', braquage: 'braquage', manoir: 'manoir', casse: 'casse' };
-  const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], samourai: ['/samourai/manette/telephone.js'], sorciers: ['/sorciers/manette/panneau.js'], petanque: ['/petanque/manette/panneau.js'], tennis: ['/tennis/manette/panneau.js'], golf: ['/golf/manette/telephone.js'], manoir: ['/manoir/manette/cadran.js', '/manoir/manette/lampe.js'], casse: ['/casse/manette/inclinaison.js'] };
+  const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], samourai: ['/samourai/manette/telephone.js'], sorciers: ['/sorciers/manette/panneau.js'], petanque: ['/petanque/manette/panneau.js'], tennis: ['/tennis/manette/panneau.js'], golf: ['/golf/manette/telephone.js'], manoir: ['/manoir/ecran.js', '/manoir/manette/commandes.js'], casse: ['/casse/manette/inclinaison.js'] };
   let preparation = null;
   function preparerJeu(s) {
     clearTimeout(preparation);

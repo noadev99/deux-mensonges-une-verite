@@ -148,6 +148,8 @@ function ctx(room) {
     // leger : un message perdu n'est pas renvoyé (le suivant le remplace)
     // sauf : joueurs qui ne doivent pas recevoir ce message (un gardien ne voit pas la position des voleurs)
     flux: (nom, msg, leger, sauf) => { const non = sauf?.length ? sauf.map((id) => room.players.get(id)?.socketId) : null; for (const sid of ecouteurs(room)) if (!non || room.screens.has(sid) || !non.includes(sid)) (leger ? io.to(sid).volatile : io.to(sid)).emit(nom, msg); },
+    // à l'écran partagé ET à tous les téléphones (jeux où chacun a sa propre vue)
+    partout: (nom, msg, leger) => { for (const sid of new Set([...room.screens, ...[...room.players.values()].filter((p) => p.connected && p.socketId).map((p) => p.socketId)])) (leger ? io.to(sid).volatile : io.to(sid)).emit(nom, msg); },
     prive: (pid, nom, msg) => { const p = room.players.get(pid); if (p?.connected && p.socketId) io.to(p.socketId).emit(nom, msg); },   // à un seul téléphone
     destinataires: () => ecouteurs(room).length,
     // Boucle serveur : s'arrête toute seule quand la partie change. fn renvoie 'stop', 'etat' (nouvel écran) ou 'doux' (simple mise à jour).
