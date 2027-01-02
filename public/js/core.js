@@ -9,7 +9,7 @@ const UI = (() => {
     ['🤥 Bluff et déduction', ['casse', 'manoir', 'deux-mensonges', 'intrus', 'infiltres', 'image', 'dico', 'complot', 'alliances', 'butin']],
     ['😂 Pour rigoler', ['chute', 'qui-de-nous', 'sondage', 'classement', 'dessin', 'note', 'patate', 'valise']],
     ['🧠 Quiz et devinettes', ['buzzer', 'mime', 'imitateur', 'fredonnette', 'trombi', 'petitbac', 'curseur', 'etiquette']],
-    ['🤝 En équipe', ['demineur']],
+    ['🤝 En équipe', ['battle', 'demineur']],
     ['🎮 Action : le téléphone devient une manette', ['braquage', 'ring', 'bolides', 'drapeau', 'duel', 'samourai', 'sorciers', 'funambule', 'tennis', 'petanque', 'golf']],
   ];
   // +100 / −50 (jamais « +-50 »)
@@ -35,6 +35,9 @@ const UI = (() => {
   let SCREEN = (new URLSearchParams(location.search).get('ecran') || '').toUpperCase();
   if (SCREEN) document.body.classList.add('tv');
   const joinUrl = (code) => `${location.origin}/?salon=${code}`;
+  // 🏆 La Battle des équipes : le QR code de la télé (/?battle=CODE) fait entrer sans pseudo ; la télé garde l'émission en mémoire pour la rendre au serveur s'il redémarre
+  const battle = () => (new URLSearchParams(location.search).get('battle') || '').toUpperCase();
+  const emissionGardee = (code) => { try { const e = JSON.parse(localStorage.getItem('battle')); return e && e.code === code && Date.now() - e.quand < 6 * 3600e3 ? e : null; } catch (e) { return null; } };
   const qrImg = (code, cls = '') => `<img class="qr ${cls}" src="/api/qr?u=${encodeURIComponent(joinUrl(code))}" alt="QR code pour rejoindre le salon ${code}">`;
   let showQr = false; // QR code affiché dans le salon (téléphone)
   let homeMode = 'phone'; // accueil : « sur mon téléphone » ou « mode télé »
@@ -54,7 +57,7 @@ const UI = (() => {
     }
   }
   // écran qui affiche le jeu (télé, ou téléphone quand il n'y a pas de télé) → la 3D ; téléphone manette → sa manette
-  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', samourai: 'samourai', sorciers: 'sorciers', petanque: 'petanque', tennis: 'tennis', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres', braquage: 'braquage', manoir: 'manoir', casse: 'casse' };
+  const ECRANS = { ring: 'rondins', bolides: 'kart', drapeau: 'plage', demineur: 'demineur', etiquette: 'prix', duel: 'duel', samourai: 'samourai', sorciers: 'sorciers', petanque: 'petanque', tennis: 'tennis', funambule: 'funambule', golf: 'golf', infiltres: 'infiltres', braquage: 'braquage', manoir: 'manoir', casse: 'casse', battle: 'battle' };
   const MANETTES = { bolides: ['/kart/manette/volant.js'], drapeau: ['/plage/secousse.js'], duel: ['/duel/manette/telephone.js'], samourai: ['/samourai/manette/telephone.js'], sorciers: ['/sorciers/manette/panneau.js'], petanque: ['/petanque/manette/panneau.js'], tennis: ['/tennis/manette/panneau.js'], golf: ['/golf/manette/telephone.js'], manoir: ['/manoir/manette/cadran.js', '/manoir/manette/lampe.js'], casse: ['/casse/manette/inclinaison.js'] };
   let preparation = null;
   function preparerJeu(s) {
@@ -254,10 +257,21 @@ const UI = (() => {
     let saved = JSON.parse(localStorage.getItem('session') || 'null');
     // Lien d'invitation (QR code de la télé, lien partagé) vers un AUTRE salon :
     // il passe avant l'ancien salon gardé en mémoire.
-    const invited = (new URLSearchParams(location.search).get('salon') || '').toUpperCase();
+    const invited = (new URLSearchParams(location.search).get('salon') || '').toUpperCase() || battle();
     if (saved && invited && saved.code !== invited && !S) { localStorage.removeItem('session'); saved = null; }
     if (saved) socket.emit('rejoin', saved);
+    else if (battle()) entrer('La Battle des équipes', 'On entre sur le plateau…');
     else if (lastKey !== 'home') renderHome(); // ne pas effacer un pseudo en cours de saisie
+  });
+  // ─── Entrer dans la Battle par son QR code : pas de pseudo, et on patiente si la télé n'est pas encore là ───
+  let rappel = null, cherche = 0;
+  const plateau = (titre, texte) => { lastKey = 'plateau'; window.BATTLE?.habiller(); $app.className = ''; $app.innerHTML = `<div class="btl btl-entree"><h1>${titre}</h1><p>${texte}</p></div>`; };
+  function entrer(titre, texte) { clearTimeout(rappel); if (titre) plateau(titre, texte); if (socket.connected && !S) socket.emit('join', { code: battle(), sansNom: true }); }
+  socket.on('entreeFermee', ({ code, ouvert } = {}) => {
+    if (S || code !== battle()) return;
+    if (ouvert) { history.replaceState(null, '', `/?salon=${code}`); return renderHome(); } // ce salon joue à autre chose : entrée habituelle, avec un pseudo
+    plateau('L\'émission n\'est pas ouverte', 'Vérifiez que la télé affiche bien la Battle des équipes. Cette page réessaie toute seule.');
+    clearTimeout(rappel); rappel = setTimeout(() => entrer(), 4000);
   });
   // « Créer » ou « Rejoindre » touché alors que la connexion n'est pas prête (ou tombe juste là) : la demande n'est jamais perdue
   let demande = null;
@@ -274,6 +288,7 @@ const UI = (() => {
     document.body.classList.add('tv');
   });
   socket.on('watchFailed', () => {
+    const emission = emissionGardee(SCREEN); if (emission) return demander('createScreen', { jeu: 'battle', reprise: emission }); // le serveur a redémarré en pleine Battle : on la lui rend
     lastKey = 'tvmissing';
     S = null;
     window.SALLE?.sync(null);
@@ -291,6 +306,11 @@ const UI = (() => {
   socket.on('rejoinFailed', ({ code } = {}) => {
     if (S && S.code !== code) return; // on vient de créer/rejoindre un autre salon entre-temps
     const had = !!S;
+    if (code && code === battle()) { // la télé est peut-être en train de rendre l'émission au serveur : on réessaie pendant une minute, avec la même place
+      cherche = cherche || Date.now(); S = null; clearTimeout(rappel);
+      if (Date.now() - cherche < 60000) { plateau('On retrouve l\'émission…', 'Gardez cette page ouverte.'); rappel = setTimeout(() => { const s = localStorage.getItem('session'); if (s && socket.connected) socket.emit('rejoin', JSON.parse(s)); }, 2000); return; }
+      cherche = 0; localStorage.removeItem('session'); return entrer('La Battle des équipes', 'On entre sur le plateau…');
+    }
     localStorage.removeItem('session');
     S = null;
     renderHome();
@@ -335,6 +355,7 @@ const UI = (() => {
     try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* refusé (batterie faible…) : pas grave */ }
   }
   socket.on('joined', (d) => {
+    clearTimeout(rappel); cherche = 0;
     localStorage.setItem('session', JSON.stringify(d));
     // l'adresse suit le salon rejoint (un vieux lien d'invitation ne nous en fera pas sortir)
     if (new URLSearchParams(location.search).get('salon')) history.replaceState(null, '', `/?salon=${d.code}`);
@@ -375,6 +396,10 @@ const UI = (() => {
   });
 
   // ─── Accueil ──────────────────────────────────────────────────────────────
+  const carteBattle = () => `<div class="card center" style="background:linear-gradient(160deg,#6b3fe0,#2a1467);color:#fff;display:grid;gap:12px;justify-items:center">
+          <span style="width:92px">${ICONS.game('battle')}</span><h2 style="margin:0;font-size:1.9rem;line-height:1.05">La Battle des équipes</h2>
+          <p style="margin:0">Le jeu télévisé de la soirée : 2 à 5 équipes, un seul téléphone par équipe, environ 35 minutes.</p>
+          <button class="full" id="ouvrirBattle">Ouvrir l'émission sur cet écran</button></div>`;
   function renderHome() {
     lastKey = 'home';
     window.SALLE?.sync(null);
@@ -394,6 +419,7 @@ const UI = (() => {
         <div class="logo"><span>Soirée</span><br><span>Jeux</span></div>
         <div class="boxes">${boxes}</div>
         ${tabs}
+        ${carteBattle()}
         <div class="card stack center">
           <h2 style="margin:0">Le jeu en grand sur la télé</h2>
           <p class="muted" style="margin:0">Ouvre cette page sur l'ordi branché à la télé. Il affiche un QR code : chacun le scanne avec son téléphone, qui devient sa manette. <b>Le premier à rejoindre devient l'hôte</b> et lance les jeux.</p>
@@ -403,6 +429,7 @@ const UI = (() => {
           <div class="row"><input id="tvcode" class="codeinput" maxlength="4" placeholder="ABCD" autocomplete="off" /><button class="alt" id="tvgo" style="flex:0 0 auto">Afficher</button></div>
         </details>`;
       document.getElementById('createScreen').onclick = () => demander('createScreen');
+      document.getElementById('ouvrirBattle').onclick = () => demander('createScreen', { jeu: 'battle' });
       document.getElementById('tvgo').onclick = () => { const c = document.getElementById('tvcode').value.trim().toUpperCase(); if (c.length === 4) location.href = `/?ecran=${c}`; };
       $app.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { homeMode = b.dataset.mode; renderHome(); }));
       return;
@@ -445,8 +472,8 @@ const UI = (() => {
     const ferme = (x) => nFor(x) < x.minPlayers || nFor(x) > x.maxPlayers;
     const jouables = S.games.filter((x) => !ferme(x) || x.id === S.gameId), verrous = S.games.filter((x) => ferme(x) && x.id !== S.gameId);
     const tuile = (x) => `<button class="gtile ${x.id === S.gameId ? 'sel' : ''} ${ferme(x) ? 'few' : ''}" data-game="${x.id}" style="--c:${x.color}" ${ferme(x) && x.id !== S.gameId ? 'aria-disabled="true"' : ''}>
-          <span class="gt-art">${ICONS.game(x.id)}</span><span class="gt-name">${esc(x.name)}</span>${nFor(x) < x.minPlayers ? `<small>🔒 ${x.minPlayers} joueurs min.</small>` : nFor(x) > x.maxPlayers ? `<small>🔒 ${x.maxPlayers} max.</small>` : `<small>${x.minPlayers}–${x.maxPlayers} joueurs</small>`}</button>`;
-    const fits = S.games.filter((x) => nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && x.id !== S.gameId);
+          <span class="gt-art">${ICONS.game(x.id)}</span><span class="gt-name">${esc(x.name)}</span>${nFor(x) < x.minPlayers ? `<small>🔒 ${x.minPlayers} joueurs min.</small>` : nFor(x) > x.maxPlayers ? `<small>🔒 ${x.maxPlayers} max.</small>` : `<small>${x.libre ? 'en équipes' : `${x.minPlayers}–${x.maxPlayers} joueurs`}</small>`}</button>`;
+    const fits = S.games.filter((x) => !x.libre && nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && x.id !== S.gameId);
     return `
       <div class="lob-head">
         <div class="lob-code"><span class="code-label">Code du salon</span><div class="code sm">${[...S.code].map((c) => `<span>${c}</span>`).join('')}</div></div>
@@ -471,7 +498,7 @@ const UI = (() => {
           <span class="gp-art">${ICONS.game(g.id)}</span>
           <div class="gp-info"><div class="gp-kicker">${isHost() ? 'Le jeu choisi' : `${name(S.hostId)} a choisi`}</div>
             <div class="gp-name">${esc(g.name)}</div><div class="gp-tag">${esc(g.tagline)}</div>
-            <div class="m"><span>${ICON.players}${g.minPlayers} à ${g.maxPlayers}</span><span>${ICON.clock}${esc(g.duration)}</span>${g.requiresTv ? '<span>📺 sur la télé</span>' : ''}</div></div>
+            <div class="m"><span>${ICON.players}${esc(g.monde || `${g.minPlayers} à ${g.maxPlayers}`)}</span><span>${ICON.clock}${esc(g.duration)}</span>${g.requiresTv ? '<span>📺 sur la télé</span>' : ''}</div></div>
         </div>
         ${isHost() ? '<button class="ghost full gp-changer" data-voir-jeux>🎲 Changer de jeu</button>' : ''}
         ${optionsCard(g)}
@@ -509,7 +536,7 @@ const UI = (() => {
         ${isHost() ? '<button class="ghost full" data-core="stopMarathon">Fermer</button>' : ''}</div>`;
     }
     if (!isHost()) return '';
-    const ok = S.games.filter((x) => nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && (!x.requiresTv || S.tv));
+    const ok = S.games.filter((x) => !x.libre && nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && (!x.requiresTv || S.tv));
     const est = (x) => Math.round(x.est[0] + x.est[1] * mForm.rounds);
     for (const id of [...mForm.games]) if (!ok.some((x) => x.id === id)) mForm.games.delete(id);
     const chosen = ok.filter((x) => mForm.games.has(x.id));
@@ -743,7 +770,7 @@ const UI = (() => {
       ? { games: [...mForm.games], rounds: mForm.rounds } : { minutes: mForm.minutes, rounds: mForm.rounds }));
     on('[data-random-game]', () => {
       const nFor = (x) => S.players.filter((p) => p.connected && (!p.kb || x.keyboard)).length;
-      const list = S.games.filter((x) => nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && x.id !== S.gameId);
+      const list = S.games.filter((x) => !x.libre && nFor(x) >= x.minPlayers && nFor(x) <= x.maxPlayers && x.id !== S.gameId);
       if (list.length) socket.emit('selectGame', list[Math.floor(Math.random() * list.length)].id);
     });
     on('[data-leave]', quitter);

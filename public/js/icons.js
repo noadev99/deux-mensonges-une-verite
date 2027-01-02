@@ -290,6 +290,12 @@ const ICONS = (() => {
       <circle cx="38" cy="34" r="6" fill="#ff6fa3"/>
       <path d="M4 14q8-4 16 0t16 0M10 22q6-3 12 0" stroke="#4fc3f7" stroke-width="3"/>`),
 
+    // 🏆 la coupe sous les projecteurs, entre deux équipes
+    battle: art(`
+      <path d="M4 4l20 24M60 4L40 28" stroke="#ffe27a" stroke-width="7" opacity=".75"/>
+      <path d="M17 17H8q0 16 13 17M47 17h9q0 16-13 17" stroke-width="5"/><path d="M17 12h30v14q0 15-15 17-15-2-15-17z" fill="#ffc933"/><path d="M28 42h8v8h-8z" fill="#ffa51f" stroke-width="3"/>
+      <path d="M12 60V50h19v10z" fill="#ff3d55"/><path d="M33 60V50h19v10z" fill="#2e8dff"/><path d="M24 18v8q0 5 3 8" stroke="#fff" stroke-width="3.500"/>`),
+
     // ⛳ un green, un drapeau et la balle
     golf: art(`
       <ellipse cx="32" cy="49" rx="28" ry="10" fill="#4cc46a"/>

@@ -17,7 +17,7 @@ const app = express();
 const server = http.createServer(app);
 // Un téléphone en veille ou sur une autre appli n'est déclaré absent qu'après ~1 min
 const io = new Server(server, { pingInterval: 20000, pingTimeout: 40000 });
-const MAX_PLAYERS = 16;
+const MAX_PLAYERS = 16, MAX_LIBRE = 40; // MAX_LIBRE : jeux à entrée libre (la Battle des équipes), où l'on arrive sans pseudo, même en cours de partie
 // Numéro de la bouille dessinée côté client (public/js/icons.js → ICONS.avatar)
 const AVATARS = Array.from({ length: 16 }, (_, i) => i);
 const COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#38d9a9', '#4dabf7', '#748ffc', '#da77f2', '#f783ac', '#a9e34b'];
@@ -58,15 +58,18 @@ function newPlayer(room, name, look) {
   return p;
 }
 
-function newRoom() {
+function newRoom(code) {
   const r = {
-    code: newCode(), players: new Map(), hostId: null, phase: 'lobby',
+    code: code || newCode(), players: new Map(), hostId: null, phase: 'lobby',
     gameId: catalog[0].id, wantedGame: catalog[0].id, game: null, gameEnded: false, history: [], oral: false, screens: new Set(), options: {}, used: new Map(),
   };
   rooms.set(r.code, r);
   return r;
 }
 
+// Jeu à entrée libre en cours, avec sa télé : le salon vit tant que la télé est là, même sans aucun téléphone
+const libre = (room) => room.phase === 'playing' && !!GAMES[room.gameId]?.entreeLibre;
+const tenu = (room) => libre(room) && room.screens.size > 0;
 const connected = (room) => [...room.players.values()].filter((p) => p.connected);
 
 // Retire seulement les joueurs absents depuis plus de 20 min (partis pour de bon)
@@ -79,11 +82,11 @@ const EST = {
   'deux-mensonges': [12, 0], 'qui-de-nous': [1, 1], intrus: [1, 2.5], dico: [1, 2.5], chute: [1, 2.5], patate: [1, 1.5],
   classement: [1, 2.5], dessin: [12, 0], note: [3, 2], butin: [1, 1.5], complot: [22, 0], alliances: [14, 0],
   ring: [2, 1.2], image: [1, 2.5], trombi: [2, 3], bolides: [2, 2.5], drapeau: [1, 1.2], demineur: [2, 5], buzzer: [2, 0.6], mime: [3, 6], imitateur: [1, 2],
-  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], samourai: [10, 0], sorciers: [12, 0], petanque: [18, 0], tennis: [12, 0], manoir: [2, 5.5], casse: [2, 6.5], braquage: [8, 0], funambule: [2, 1.5], golf: [3, 5],
+  infiltres: [1, 5], sondage: [1, 1], etiquette: [1, 0.8], curseur: [1, 1.5], petitbac: [1, 2.5], valise: [8, 0], fredonnette: [1, 1.2], duel: [2, 0.4], samourai: [10, 0], sorciers: [12, 0], petanque: [18, 0], tennis: [12, 0], manoir: [2, 5.5], casse: [2, 6.5], battle: [38, 0], braquage: [8, 0], funambule: [2, 1.5], golf: [3, 5],
 };
 const estMinutes = (id, rounds) => { const [f, r] = EST[id] || [10, 0]; return Math.round(f + r * rounds); };
-const catalog = Object.values(GAMES).map(({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral, options, requiresTv, keyboard }) =>
-  ({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral: !!oral, options: options || [], requiresTv: !!requiresTv, keyboard: !!keyboard, est: EST[id] || [10, 0] }));
+const catalog = Object.values(GAMES).map(({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral, options, requiresTv, keyboard, entreeLibre, public: monde }) =>
+  ({ id, name, emoji, color, tagline, description, minPlayers, maxPlayers, duration, oral: !!oral, options: options || [], requiresTv: !!requiresTv, keyboard: !!keyboard, libre: !!entreeLibre, monde, est: EST[id] || [10, 0] }));
 
 // Options d'un jeu choisies par l'hôte (ex. thème des questions), avec les valeurs par défaut
 function gameOptions(room, gameId = room.gameId) {
@@ -303,9 +306,9 @@ function notifyGame(room) {
   if (room.phase === 'playing' && room.game) GAMES[room.gameId].onPlayersChanged?.(ctx(room), room.game);
 }
 
-function startGame(room) {
+function startGame(room, reprise) {
   const mod = GAMES[room.gameId];
-  room.game = mod.create(ctx(room));
+  room.game = mod.create(ctx(room), reprise);
   room.gameEnded = false;
   room.phase = 'playing';
 }
@@ -313,6 +316,7 @@ function startGame(room) {
 // ─── Sockets ─────────────────────────────────────────────────────────────────
 io.on('connection', (socket) => {
   socket.emit('hello', { build: BUILD }); // permet aux pages périmées de se recharger
+  socket.use((m, suite) => { if (m[1] === null) m[1] = undefined; suite(); }); // un message sans détail arrive du navigateur avec « null » : on le traite comme « rien », sinon une réception qui lit ses détails ferait tomber le serveur
   let room = null;
   let player = null;
 
@@ -340,19 +344,20 @@ io.on('connection', (socket) => {
     attach(r, p);
   });
 
-  socket.on('join', ({ name, code, look, kb } = {}) => {
+  socket.on('join', ({ name, code, look, kb, sansNom } = {}) => {
     name = String(name || '').trim();
     code = String(code || '').trim().toUpperCase();
     const r = rooms.get(code);
-    if (!r) return err('Salon introuvable');
+    if (!r) return sansNom ? socket.emit('entreeFermee', { code }) : err('Salon introuvable');
+    const anonyme = !!sansNom && !name; if (anonyme) { if (!libre(r)) return socket.emit('entreeFermee', { code, ouvert: true }); let n = 1; while ([...r.players.values()].some((p) => p.name === `Téléphone ${n}`)) n++; name = `Téléphone ${n}`; }
     if (!name) return err('Choisis un pseudo');
     // Même pseudo qu'un joueur absent → on lui rend sa place (téléphone changé, session perdue…)
     const same = [...r.players.values()].find((p) => p.name.toLowerCase() === name.toLowerCase());
     if (same && !same.connected) { if (look) same.look = cleanLook(look); return attach(r, same); }
     if (same) return err('Ce pseudo est déjà pris');
-    if (r.phase !== 'lobby') return err('Une partie est en cours : attends la fin, ou reprends ta place avec ton ancien pseudo');
-    if (r.players.size >= MAX_PLAYERS) return err('Salon plein');
-    const p = newPlayer(r, name, look);
+    if (r.phase !== 'lobby' && !libre(r)) return err('Une partie est en cours : attends la fin, ou reprends ta place avec ton ancien pseudo');
+    if (r.players.size >= (libre(r) ? MAX_LIBRE : MAX_PLAYERS)) return err('Salon plein');
+    const p = newPlayer(r, name, look); if (anonyme) p.sansNom = true;
     if (kb) p.kb = true; // joueur au clavier sur l'ordi de la télé
     if (!r.hostId || !r.players.has(r.hostId)) r.hostId = p.id; // salon créé par un écran : le 1er joueur est l'hôte
     attach(r, p);
@@ -371,7 +376,7 @@ io.on('connection', (socket) => {
     r.players.delete(player.id);
     if (r.hostId === player.id) r.hostId = connected(r)[0]?.id ?? null;
     room = player = null;
-    if (r.players.size === 0) return rooms.delete(r.code);
+    if (r.players.size === 0 && !tenu(r)) return rooms.delete(r.code);
     notifyGame(r);
     broadcast(r);
   });
@@ -469,12 +474,20 @@ io.on('connection', (socket) => {
     if (changed) broadcast(r);
   });
 
-  socket.on('createScreen', () => {
+  // jeu : la télé ouvre directement ce jeu (la Battle des équipes) ; reprise : après un redémarrage du serveur, la télé lui rend l'émission en cours
+  socket.on('createScreen', ({ jeu, reprise } = {}) => {
     if (watching) watching.screens.delete(socket.id);
-    const r = newRoom();
+    const mod = GAMES[jeu]?.entreeLibre ? GAMES[jeu] : null, code = mod && reprise && /^[A-Z]{4}$/.test(reprise.code) ? reprise.code : null, deja = code && rooms.get(code), r = deja || newRoom(code);
     watching = r;
     r.screens.add(socket.id);
     socket.emit('screenCreated', { code: r.code });
+    if (mod && !deja) {
+      r.gameId = r.wantedGame = mod.id;
+      for (const j of (code && Array.isArray(reprise.joueurs) ? reprise.joueurs : []).slice(0, MAX_LIBRE)) {
+        if (!/^[\w-]{8,60}$/.test(String(j?.id))) continue; const p = newPlayer(r, String(j.name || 'Téléphone'), null); r.players.delete(p.id); p.id = j.id; p.sansNom = !!j.sansNom; p.connected = false; p.leftAt = Date.now(); r.players.set(p.id, p);
+      }
+      startGame(r, code ? reprise : undefined);
+    }
     broadcast(r);
   });
   socket.on('watch', ({ code } = {}) => {
@@ -563,7 +576,7 @@ io.on('connection', (socket) => {
   socket.on('startMarathon', ({ games, minutes, rounds } = {}) => {
     if (!isHost() || room.phase !== 'lobby') return;
     const r = Math.max(3, Math.min(5, Number(rounds) || 3));
-    const ok = Object.values(GAMES).filter((g) => playable(room, g));
+    const ok = Object.values(GAMES).filter((g) => !g.entreeLibre && playable(room, g));
     let list;
     if (Array.isArray(games) && games.length) list = games.filter((id) => ok.some((g) => g.id === id));
     else {
@@ -612,6 +625,8 @@ io.on('connection', (socket) => {
 
   // Toutes les actions de jeu passent par ici → module du jeu
   socket.on('action', ({ type, payload, v } = {}) => {
+    const ecran = !player && aux();                         // certains jeux se pilotent entièrement depuis l'ordinateur de la télé
+    if (ecran && ecran.phase === 'playing' && ecran.game && GAMES[ecran.gameId].onEcran) { const res = GAMES[ecran.gameId].onEcran(ctx(ecran), ecran.game, String(type || ''), payload); if (res?.error) return err(res.error); broadcast(ecran); return; }
     if (!player && type === 'next') {                       // l'écran partagé peut seulement démarrer après les règles et passer l'entraînement, au nom de l'hôte
       const r = aux(), g = r?.phase === 'playing' && r.game, h = r?.hostId; if (!g || !h || !(g.phase === 'intro' || g.practice || g.phase === 'practice') || (v != null && v !== r.v)) return;
       const res = GAMES[r.gameId].onAction(ctx(r), g, h, 'next', undefined, { isHost: true }); if (res?.error) return err(res.error); broadcast(r); return;
@@ -652,8 +667,8 @@ io.on('connection', (socket) => {
       }, 45000);
     }
     if (connected(r).length === 0) {
-      setTimeout(() => { if (rooms.get(r.code) === r && connected(r).length === 0) rooms.delete(r.code); }, 10 * 60 * 1000);
-      return;
+      setTimeout(() => { if (rooms.get(r.code) === r && connected(r).length === 0 && !tenu(r)) rooms.delete(r.code); }, 10 * 60 * 1000);
+      if (!tenu(r)) return;
     }
     notifyGame(r);
     broadcast(r);
