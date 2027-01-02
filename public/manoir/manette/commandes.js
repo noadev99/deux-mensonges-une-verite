@@ -9,18 +9,22 @@ export const angleEcran = () => screen.orientation?.angle ?? ((window.orientatio
 const memoire = { lire: () => { try { return JSON.parse(localStorage.getItem('mn-regard')) || null; } catch { return null; } }, garder: (v) => { try { localStorage.setItem('mn-regard', JSON.stringify(v)); } catch { /* navigation privée */ } } };
 
 export function creerCommandes({ envoyer, vibrer = () => {} }) {
-  const regard = creerRegard(), C = { regard, joy: { x: 0, y: 0 }, a: false, b: false, bas: false, mode: 'attente', n: 0, envois: [], gain: memoire.lire()?.gain || 1, calibrage: null }; let calme = 0, derniere = null, el = null, oublis = [], dernier = '', quand = 0, presse = false;
+  const regard = creerRegard(), C = { regard, joy: { x: 0, y: 0 }, a: false, b: false, bas: false, mode: 'attente', n: 0, envois: [], gain: memoire.lire()?.gain || 1, calibrage: null }; let calme = 0, aRegler = false, derniere = null, el = null, oublis = [], dernier = '', quand = 0, presse = false;
   const capteurs = (C.capteurs = creerCapteurs((q, w, dt, t) => {
     if (C.mode === 'attente' || C.mode === 'doigt') { if (C.mode === 'attente') regard.q = q; return; } regard.mesurer(q, t, angleEcran()); derniere = performance.now();
-    // calibration : on attend que la main soit calme, jamais plus de trois secondes
-    if (C.calibrage) { const k = C.calibrage; calme = Math.hypot(w[0], w[1], w[2]) < 0.5 ? calme + dt : Math.max(0, calme - dt * 2); k.part = Math.min(1, Math.max(calme / k.duree, (performance.now() - k.debut) / 3000)); if (k.part >= 1 && regard.calibrer(angleEcran())) { C.calibrage = null; k.ok(true); } }
+    if (aRegler && regard.calibrer(angleEcran())) aRegler = false; if (C.calibrage) { calme = Math.hypot(w[0], w[1], w[2]) < 0.5 ? calme + dt : Math.max(0, calme - dt * 2); avancer(C.calibrage); }
   }));
-  // ─── Calibration ─── la position du moment devient « droit devant »
-  C.calibrer = (duree = 0.7) => new Promise((ok) => { if (C.mode !== 'capteurs') { ok(false); return; } calme = 0; C.calibrage?.ok(false); C.calibrage = { duree, debut: performance.now(), part: 0, ok }; });
+  // ─── Calibration ─── la position du moment devient « droit devant » : on attend que la main soit calme, jamais plus de trois secondes
+  function avancer(k) { const passe = (performance.now() - k.debut) / 3000; k.part = Math.min(1, Math.max(calme / k.duree, passe)); if (k.part < 1) return; const ok = regard.calibrer(angleEcran()); if (!ok && passe < 1.1) return; aRegler = !ok; C.calibrage = null; k.ok(true); }
+  C.calibrer = (duree = 0.7) => new Promise((ok) => {
+    if (C.mode !== 'capteurs') { ok(false); return; } calme = 0; aRegler = false; C.calibrage?.ok(false); const k = (C.calibrage = { duree, debut: performance.now(), part: 0, ok });
+    // un téléphone posé, parfaitement immobile, n'envoie plus rien : ce silence vaut du calme. Et s'il n'a encore rien dit, on joue quand même : sa première mesure donnera « droit devant »
+    const veille = setInterval(() => { if (C.calibrage !== k) { clearInterval(veille); return; } if (derniere && performance.now() - derniere > 90) calme += 0.05; avancer(k); }, 50);
+  });
   C.recentrer = () => { if (C.mode === 'capteurs') regard.calibrer(angleEcran()); else { regard.lv = 0; } vibrer(15); };
   C.choisir = (gain) => { C.gain = gain; regard.gain = gain; memoire.garder({ gain }); };
   // à appeler pendant un appui (iPhone l'exige). Renvoie true si le téléphone dirige le regard
-  C.activer = async () => { const r = await capteurs.demander(); C.mode = r === 'ok' ? 'capteurs' : 'doigt'; regard.gain = C.gain; return r === 'ok'; };
+  C.activer = async () => { const r = await capteurs.demander(); C.mode = r === 'ok' ? 'capteurs' : 'doigt'; derniere = performance.now(); regard.gain = C.gain; return r === 'ok'; };
   C.auDoigt = () => { C.mode = 'doigt'; capteurs.arreter(); };
   C.reprendre = () => { if (C.mode === 'capteurs') capteurs.demarrer(); };
   C.muet = () => C.mode === 'capteurs' && derniere && performance.now() - derniere > 1500;   // plus aucune mesure : le doigt reprend la main

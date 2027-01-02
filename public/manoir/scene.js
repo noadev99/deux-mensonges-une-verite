@@ -5,7 +5,8 @@ import * as THREE from '../golf/vendor/three.js';
 import { U, GLSL, LAMPES, PORTEE, DEMI } from './lumieres.js';
 import { creerSurfaces } from './surfaces.js';
 export const STYLE = {
-  expo: 1.3, bloom: { force: 0.42, rayon: 0.62, seuil: 1.05, plafond: 5 },          // seuil au-dessus de 1 : seules les flammes, les lampes et les manifestations débordent
+  expo: 1.3, tele: 1.25,                                                            // tele : la télé se regarde de loin, dans un salon souvent éclairé ; son image est plus claire
+  bloom: { force: 0.42, rayon: 0.62, seuil: 1.05, plafond: 5 },          // seuil au-dessus de 1 : seules les flammes, les lampes et les manifestations débordent
   volume: 0.05, image: { contraste: 1.1, saturation: 1.0, vignette: 0.55, grain: 0.032, ombres: [0.002, 0.006, 0.02], lumieres: [0.02, 0.006, -0.016] },   // ombres bleu nuit, lumières orangées
 };
 const NIVEAUX = [
@@ -83,24 +84,25 @@ export function creerScene(canvas, force) {
   function taille(oblige) { if (!oblige && L && ++nM % 12) return; const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!oblige && l === L && h === H) return; L = l; H = h; renderer.setPixelRatio(Math.min(Q.ratio, Math.max(1, devicePixelRatio || 1), Math.sqrt((Q.points * 1e6) / Math.max(1, l * h))) * echelle); renderer.setSize(l, h, false); camera.aspect = l / h; monter(); }
   function regler(k) { k = Math.max(0, Math.min(3, Math.round(k))); if (k === niveau) return; niveau = k; const tex = Q.tex; Object.assign(Q, NIVEAUX[k]); if (tex) Q.tex = tex; matsV.forEach((m) => m.dispose()); matsV = cones.map((c, i) => (c.material = new THREE.ShaderMaterial({ uniforms: { ...UV2, i: { value: i } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: F_VOL(Q.pas) }))); matLune?.dispose(); matLune = Q.lunes ? new THREE.ShaderMaterial({ uniforms: { ...UV2, invVP: { value: new THREE.Matrix4() }, oeil: { value: V() } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec3 vW; void main(){ vW = vec3(0.); gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: F_LUNES(Q.lunes).replace(/cameraPosition/g, 'oeil').replace('uniform mat4 invVP;', 'uniform mat4 invVP; uniform vec3 oeil;') }) : null; if (L) taille(true); }
   // Qualité automatique : dès que l'image traîne (moins de 50 par seconde sur une demi-seconde), la finesse baisse, puis le niveau d'effets. Très lente : deux crans d'un coup.
-  // Un écran bloqué à 30 images par seconde ne gagne rien à baisser : au bout du compte on lui rend la qualité de départ.
-  let somme = 0, nb = 0, repos = 0, depart = null, avant = 0; const appliquer = (n, e) => { echelle = e; if (n !== niveau) regler(n); taille(true); repos = 0.5; };
+  // Téléphone en économie d'énergie, navigateur bridé : trente images par seconde quoi qu'on fasse. On mesure une fois ce que coûte vraiment une image : si elle tient largement dans ce temps, on ne touche à rien.
+  let somme = 0, nb = 0, repos = 0, avant = 0, bride = null; const cout = () => { const gl = renderer.getContext(), px = new Uint8Array(4), une = () => { API.dessiner(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; une(); const a = performance.now(); for (let i = 0; i < 4; i++) une(); return (performance.now() - a) / 4; };   // en millisecondes, attente de l'écran non comprise
+  const appliquer = (n, e) => { echelle = e; if (n !== niveau) regler(n); taille(true); repos = 0.5; bride = null; };
   function surveiller(dt) {
-    if (fige || !(dt > 0)) return; dt = Math.min(dt, 0.5); if (repos > 0) { repos -= dt; somme = nb = 0; return; } somme += dt; nb++; if (somme < 0.6 || nb < 3) return; const m = somme / nb; somme = nb = 0; if (m < 1 / 50) { avant = 0; memoire.set('manoir3', [niveau, Math.round(echelle * 100) / 100]); return; }
-    if (!avant) { avant = m; return; } if (!depart) depart = [niveau, echelle, m]; avant = 0;
-    if (niveau === 0 && echelle <= 0.62) { if (m > 0.031 && m < 0.036 && depart[2] < 0.036) appliquer(depart[0], depart[1]); fige = true; return; }
+    if (fige || !(dt > 0)) return; dt = Math.min(dt, 0.5); if (repos > 0) { repos -= dt; somme = nb = 0; return; } somme += dt; nb++; if (somme < 0.6 || nb < 3) return; const m = somme / nb, trente = m > 0.031 && m < 0.036; somme = nb = 0; if (m < 1 / 50) { avant = 0; memoire.set('manoir3', [niveau, Math.round(echelle * 100) / 100]); return; }
+    if (!avant) { avant = m; return; } avant = 0; if (trente) { bride ??= cout(); if (bride < 22) return; }
+    if (niveau === 0 && echelle <= 0.62) { fige = true; return; }
     if (m > 1 / 25 && niveau > 1) appliquer(niveau - 2, 1); else if (echelle > 0.85 && m < 1 / 32) appliquer(niveau, 0.8); else if (niveau > 0) appliquer(niveau - 1, 1); else appliquer(0, Math.max(0.6, echelle - 0.2));
   }
   const API = {
     renderer, scene, camera, surf, Q, UF, regler, taille, lune, voute, face, REPOS, cachesReflet, seulReflet, surveiller, besoin: { sol: true, mur: true }, maLampe: -1,   // besoin : reflets utiles ici · maLampe : celle qui a sa carte d'ombres
-    get niveau() { return niveau; }, get T() { return T; }, get dims() { return [L, H]; },
+    get niveau() { return niveau; }, get bride() { return bride; }, get T() { return T; }, get dims() { return [L, H]; },
     dessiner(dt) {
       T += dt; taille(); U.uT.value = T; UF.t.value = Math.floor(T * 24) % 97; UF.eclat.value.multiplyScalar(Math.exp(-dt * 7)); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); renderer.info.reset(); nI++;
       surf.ombrer(API.maLampe, Q.ombre); /* le sol et les miroirs se rafraîchissent à tour de rôle */ const sol = plans.sol.rt && API.besoin.sol, mur = plans.mur.rt && API.besoin.mur; U.uRefOn.value = sol ? 1 : 0; if (sol && (nI % 2 || nI < 3 || !plans.sol.vu)) { refleter(plans.sol); } plans.sol.vu = sol; U.uMirOn.value = mur ? 1 : 0; if (mur && (nI % 2 === 0 || nI < 3 || !plans.mur.vu)) refleter(plans.mur); plans.mur.vu = mur; composer.render(dt);
     },
     prechauffer() {
       taille(true); const c = []; scene.traverse((o) => { if (!o.visible) { c.push(o); o.visible = true; } }); const l = U.uL.value.map((v) => v.clone()), rendre = () => U.uL.value.forEach((v, i) => v.copy(l[i])); /* quatre lampes dans la grande salle, comme pendant une nuit */ U.uL.value.forEach((v, i) => v.set(-3 + i * 0.8, 1.3, 1.5 - (i % 3) * 1.2, i < 4 ? 1 : 0)); /* tout ce que la nuit utilisera est dessiné une fois ici : ombre de la lampe, sol et miroirs compris, pour que rien ne bloque l'image plus tard */ const b0 = { ...API.besoin }, m0 = API.maLampe; API.besoin.sol = API.besoin.mur = true; API.maLampe = 0; for (let i = 0; i < 4; i++) API.dessiner(0); Object.assign(API.besoin, b0); API.maLampe = m0; for (const o of c) o.visible = false; if (fige || memoire.get('manoir3')) { rendre(); return; }
-      const gl = renderer.getContext(), px = new Uint8Array(4), mesure = () => { API.dessiner(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const a = performance.now(); for (let i = 0; i < 4; i++) { API.dessiner(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - a) / 4; }, PRET = 12.5; API.essais = []; for (let ms = mesure(), k = 0; ms > PRET && niveau > 0 && k < 3; k++) { API.essais.push([niveau, Math.round(ms * 10) / 10]); regler(niveau - (ms > PRET * 2.2 && niveau > 1 ? 2 : 1)); taille(true); ms = mesure(); } rendre();
+      const PRET = 12.5; API.essais = []; for (let ms = cout(), k = 0; ms > PRET && niveau > 0 && k < 3; k++) { API.essais.push([niveau, Math.round(ms * 10) / 10]); regler(niveau - (ms > PRET * 2.2 && niveau > 1 ? 2 : 1)); taille(true); ms = cout(); } rendre();
     },
     detruire() { surf.detruire(); vue?.detruire(); for (const P of Object.values(plans)) P.vue?.detruire(); UV2.hasard.value.dispose(); composer?.dispose(); bloom?.dispose(); rtScene?.depthTexture?.dispose(); rtScene?.dispose(); volRT?.dispose(); for (const P of Object.values(plans)) P.rt?.dispose(); U.uRef.value = U.uMir.value = null; matsV.forEach((m) => m.dispose()); matLune?.dispose(); HULL.dispose(); quad.geometry.dispose(); matFin.dispose(); matMele.dispose(); vide.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   }; regler(niveauDepart(force)); return API;

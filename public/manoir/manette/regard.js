@@ -33,7 +33,8 @@ export function creerRegard({ la = -Math.PI / 2, gain = 1 } = {}) {
   // doigt sur l'écran : tourne en plus du téléphone ; la hauteur ne suit le doigt que sans capteurs
   R.glisser = (dx, dy, doigt) => { base += dx; R.la += dx; if (doigt) R.lv = borne(R.lv + dy, -HAUT_MAX, HAUT_MAX); };
   R.viser = (v) => { base += v - R.la; R.la = v; };
-  // regard à l'instant de l'image : la mesure tombe entre deux images, on la prolonge de quelques millisecondes
-  R.a = (t) => { const d = R.pret && R.quand ? borne((t - R.quand) / 1000, 0, 0.018) : 0; return { la: R.la + R.vLa * d, lv: borne(R.lv + R.vLv * d, -HAUT_MAX, HAUT_MAX) }; };
+  // regard à l'instant de l'image : la mesure tombe entre deux images, on la prolonge de quelques millisecondes.
+  // Un téléphone posé, parfaitement immobile, n'envoie plus rien : la prolongation s'efface, et l'on voit exactement la dernière mesure
+  R.a = (t) => { const age = R.pret && R.quand ? Math.max(0, (t - R.quand) / 1000) : 0, d = Math.min(age, 0.018) * borne(2 - age / 0.06, 0, 1); return { la: R.la + borne(R.vLa, -14, 14) * d, lv: borne(R.lv + borne(R.vLv, -14, 14) * d, -HAUT_MAX, HAUT_MAX) }; };
   return R;
 }

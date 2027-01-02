@@ -16,7 +16,7 @@ const F_FOND = `${LIRE} ${GLSL} uniform vec3 cLune, cFace, dFace, cCiel, cSol, v
     gl_FragColor = vec4(c + mC * mS.r, 1.); }`;
 // un miroir ne s'éclaire pas, il renvoie l'image : les lampes et les flammes n'y ajoutent rien
 const MIROIR = 'if (texelFetch(g2, ivec2(gl_FragCoord.xy), 0).a > .5) discard;';
-const F_LAMPE = `${LIRE} ${GLSL} flat varying int vI; void main(){ if (!lire()) discard; ${MIROIR} float f = mnLampe(vI, mP); if (f < .002) discard; vec3 v = uL[vI].xyz - mP; float d = length(v); gl_FragColor = vec4(eclat(v / d, mnTeinte(vI) * f * 9.5 / (1.25 + d * .16)), 1.); }`;
+const F_LAMPE = `${LIRE} ${GLSL} flat varying int vI; void main(){ if (!lire()) discard; ${MIROIR} float f = mnEclaire(vI, mP); if (f < .002) discard; vec3 v = uL[vI].xyz - mP; float d = length(v); gl_FragColor = vec4(eclat(v / d, mnTeinte(vI) * f * 9.5 / (1.25 + d * .16)), 1.); }`;
 // boules de lumière : le peu de clarté qui revient sur la personne à la lampe, les bougies, les feux
 const F_BOULE = `${LIRE} ${GLSL} flat varying int vI; void main(){ if (!lire()) discard; ${MIROIR} vec3 cd = mC, s;
     if (vI < ${LAMPES}) { vec3 w = mP - uL[vI].xyz; float r = dot(w, w); if (r > 2.6) discard; s = cd * vec3(1., .85, .62) * uL[vI].w * .22 * (1. - r / 2.6); }
