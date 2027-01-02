@@ -30,6 +30,8 @@
     "test:petanque": "node --test tests/petanque-*.test.mjs",
     "test:manoir": "node --test tests/manoir-*.test.mjs",
     "test:casse": "node --test tests/casse-*.test.mjs",
+    "test:battle": "node --test tests/battle-*.test.mjs",
+    "test:battle:partie": "node tests/battle-partie.mjs",
     "test:casse:partie": "node tests/casse-partie.mjs",
     "test:tennis": "node --test tests/tennis-*.test.mjs",
     "test:samourai": "node --test tests/samourai-*.test.mjs",

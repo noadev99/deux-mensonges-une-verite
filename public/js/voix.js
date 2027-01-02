@@ -62,13 +62,13 @@ window.VOIX = (() => {
   const hache = (t) => { let h = 7; for (const x of t) h = (h * 31 + x.charCodeAt(0)) >>> 0; return h; };
   // la même réplique partout, et pas deux fois de suite la même quand l'évènement revient
   const choisir = (l, evt, quand) => l[(hache(`${S?.code}|${S?.gameId}|${evt}`) + Math.floor(quand / 5000)) % l.length];
-  // { jeu, prio, quand (heure du serveur), texte: false (le jeu affiche déjà la phrase) }
+  // { jeu, prio, quand (heure du serveur), texte: false (le jeu affiche déjà la phrase), n: numéro de la variante (sinon, choisie d'après l'heure) }
   function dire(evt, o = {}) {
     if (!S || !parleIci()) return false; const R = reglage(); if (!R.on && !R.st) return false;
     const jeu = o.jeu || S.gameId, prio = o.prio || PRIO[evt] || NORMAL, quand = o.quand ?? heure();
     catalogue().then((c) => {
       const l = c?.jeux[jeu]?.[evt]; if (!l?.length || !S) return;
-      const d = { suite: choisir(l, evt, quand), prio, quand, texte: o.texte !== false, perime: quand + (prio === AMBIANCE ? 700 : 2600), jeu };
+      const d = { suite: o.n != null ? l[o.n % l.length] : choisir(l, evt, quand), prio, quand, texte: o.texte !== false, perime: quand + (prio === AMBIANCE ? 700 : 2600), jeu };
       if (prio === AMBIANCE) { if (performance.now() - dernierAmb < 6000) return; dernierAmb = performance.now(); }
       proposer(d);
     });
@@ -145,7 +145,8 @@ window.VOIX = (() => {
     if (ecart != null && age > 3000) return;                       // page rechargée en cours de manche : on ne répète pas
     const ph = s.game?.phase, debut = !avant || avant.phase !== 'playing' || avant.gameId !== s.gameId;
     if (s.game?.practice) return;
-    dire(debut ? 'intro' : ph, { quand });
+    if (ph === 'reprise') return;                                  // la Battle reprend après une coupure : elle a sa propre phrase
+    dire(debut ? 'intro' : ph, { quand, texte: s.gameId !== 'battle' });
   }
   // grand écran jamais touché : le navigateur interdit tout son, on le dit
   let rappel = null;

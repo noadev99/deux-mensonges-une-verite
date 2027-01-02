@@ -19,6 +19,7 @@ Plateforme de jeux de soirée entre amis, chacun sur son téléphone.
 ## Jeux
 | Jeu | Joueurs |
 |---|---|
+| 🏆 La Battle des équipes (télé obligatoire, 3D) — le jeu télévisé de la soirée : 2 à 5 équipes, un seul téléphone par équipe, tout le reste sur la télé. Dix épreuves au choix (blind test, image mystère, juste prix, mime, mémoire flash, réponse populaire, fredonnez, au plus proche, imitateur, buzzer), classement animé, et un grand duel final | 4–30 personnes |
 | 🎭 2 Mensonges, 1 Vérité — devine qui a écrit, puis la vraie anecdote | 3–16 |
 | 🗳️ Qui de nous ? — « qui est le plus susceptible de… », vote secret | 3–16 |
 | 🥸 Les Infiltrés — tout le monde a le même mot, sauf 1 joueur sans mot et 1 à 3 infiltrés (4–5 joueurs : 1, 6–7 : 2, 8 : 3) qui ont un mot proche sans le savoir ; un indice chacun, vote, élimination, et on recommence. Planque et table en 3D, vraies cartes qui se lèvent et se retournent | 4–8 |
@@ -79,6 +80,27 @@ Ajouter un jeu : voir [games/README.md](games/README.md).
 
 Tout le contenu en grande quantité est dans `games/contenu/*.txt` : une ligne = une entrée, rangée sous un titre `# NOM`
 (les `|` séparent les champs, par ex. `Question ?|Réponse`). Les doublons sont retirés automatiquement.
+
+## 🏆 La Battle des équipes (jeu télévisé, 3D)
+
+**Lancer une soirée** : sur l'ordinateur branché à la télé, onglet « 📺 Télé » de l'accueil, puis « Ouvrir l'émission sur cet écran ». Chaque équipe scanne le QR code avec un téléphone et touche sa couleur : ni pseudo, ni compte. Un téléphone de plus peut toucher « Je suis la personne qui anime » et tout commander ; sinon, tout s'enchaîne seul. Sur l'ordinateur, les boutons en bas à droite font la même chose.
+
+- **Déroulé** : `games/battle/moteur.js` (équipes, minuteur unique, pause, points, jokers, finale, sauvegarde). Points d'une manche : 100, 70, 50, puis 20 ; la dernière manche compte double ; un joker ×2 par équipe. Programmes de 20, 35 ou 45 minutes : `PROGRAMMES`.
+- **Ajouter une épreuve** : un fichier dans `games/battle/epreuves/`, puis une ligne dans son `index.js`, qui explique le format. `_quiz.js` et `_passages.js` font déjà tout le travail pour un quiz ou une épreuve où les équipes passent à leur tour.
+- **Ajouter des questions** : `games/battle/banques/`. Chaque sondage porte sa source et son lien ; chaque photo, son auteur et sa licence. Les tests refusent une question qui n'a pas quatre réponses différentes.
+- **Musique** : aucun extrait protégé. L'orchestre de la télé joue des airs du domaine public (`orchestre.js`, partitions dans `airs.js`), et de vrais enregistrements libres viennent de Wikimedia Commons. « Vos musiques » lit des fichiers de l'ordinateur sans les envoyer. Avec le mode DJ, la personne qui anime lance les tubes depuis sa propre application.
+- **Écran partagé** : `public/battle/ecran.js` (chef d'orchestre), `affichage.js` et `tele.css` (les textes, lisibles à quatre mètres), `realisation.js` (caméras, lumières, sons et voix de chaque moment), `musique.js`, `moteur/` (le plateau 3D). **Téléphones** : `public/games/battle.js` et `style.css`.
+- **Si le serveur redémarre** : la télé garde l'émission en mémoire et la lui rend ; les téléphones retrouvent seuls leur équipe et leurs points. La manche interrompue recommence.
+- **Régler l'image**, dans l'ordre des six effets :
+  1. instances (public, projecteurs, confettis) : `moteur/personnes.js`, `moteur/lumieres.js`, `moteur/effets.js`
+  2. matières PBR (couleur, rugosité, relief) : `moteur/plateau.js`, `moteur/pupitres.js`
+  3. reflet du sol : `miroir` dans `moteur/rendu.js`
+  4. bloom : `halo` dans `moteur/rendu.js` ; force des lumières à chaque moment : `REGIES` dans `moteur/scene.js`
+  5. faisceaux et brume : `moteur/lumieres.js`
+  6. étalonnage (ACES, contraste, vignette, grain) : `FIN` dans `moteur/rendu.js`
+- **Fluidité** : la finesse de l'image baisse d'abord, puis le niveau d'effets (`surveiller` dans `moteur/rendu.js`) ; « Image des jeux 3D », dans les réglages de l'écran, impose un niveau.
+- **Suspense** : `QUAND`, dans `public/games/battle.js`, donne l'instant où la télé montre chaque résultat ; les téléphones l'attendent avant d'afficher le leur. À ajuster si une animation de la télé change de durée.
+- **Tests** : `npm run test:battle`, et `npm run test:battle:partie -- android anime toutes` (ou `iphone`, `seule`) pour une émission entière avec cinq téléphones simulés et une coupure du serveur.
 
 ## 🎥 Deux caméras dans les jeux face à face
 
